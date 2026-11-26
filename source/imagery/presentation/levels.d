@@ -442,14 +442,14 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
   `LevelsError.none` on success. Structural/parameter/ROI errors and a
         too-small budget are classified before allocation; allocation/import
         failure returns `allocationFailure` when it is returned normally.
-        No status implies success except `none`. In particular,
-        `LevelsError.init == LevelsError.notAttempted` is NOT a success.
+        Only `none` means success. The default value
+        `LevelsError.init == LevelsError.notAttempted` is not success.
 
   Complexity:
-  O(ROI pixels * input channels), O(ROI pixels * channels)
-    new owned float payload plus descriptor metadata.
+  O(ROI pixels * channels) time. The result is a new owned float payload
+    plus descriptor metadata.
 
-  Examples:
+  Example:
   ---
     import core.stdc.stdlib : malloc;
     import raster : OwnedByteResource, PlaneByteLayout, RasterLease,
@@ -541,10 +541,52 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
         true, maxResultBytes, published);
 }
 
+/// Adjust only the second pixel: mask byte 0 keeps a pixel, 255 applies Levels.
+unittest
+{
+    // Build a 2x1 single-plane ubyte raster that holds `first` and `second`.
+    RasterLease!ubyte makePair(ubyte first, ubyte second)
+    {
+        auto memory = cast(ubyte*)malloc(2);
+        assert(memory !is null);
+        OwnedByteResource backing;
+        assert(tryAdoptMallocResource(memory, 2, backing));
+        PlaneByteLayout[] layout = [PlaneByteLayout(0, 2, 1)];
+        RasterLease!ubyte lease;
+        assert(tryImportOwnedRaster!ubyte(
+            backing, layout, Region2D(0, 0, 2, 1), lease).ok);
+        bool writable;
+        {
+            scope auto writer = lease.tryWritableView(writable);
+            assert(writable);
+            assert(writer.trySetSample(0, 0, 0, first));
+            assert(writer.trySetSample(0, 1, 0, second));
+        }
+        return lease;
+    }
+
+    auto input = makePair(64, 64);
+    auto mask = makePair(0, 255);
+    bool[1] chosen = [true];
+    RasterLease!float output;
+    // gamma 2 changes every pixel the mask selects.
+    auto status = tryLevelsOwned!ubyte(
+        input.view(), Region2D(0, 0, 2, 1), chosen[],
+        Levels(0, 1, 2, 0, 1), mask.view(), 2 * float.sizeof, output);
+    assert(status == LevelsError.none);
+
+    scope auto view = output.view();
+    float kept, adjusted;
+    assert(view.trySample(0, 0, 0, kept));
+    assert(view.trySample(0, 1, 0, adjusted));
+    assert(kept > 0.2509f && kept < 0.2511f); // 64 / 255, unchanged
+    assert(adjusted > kept);                   // gamma 2 brightens the pixel
+}
+
 
 // Executable copy of the unmasked Ddoc consumer example above. The larger
 // independent DUB consumer covers layouts, masks, source types and ROI laws.
-/// Exercise the public operation and its explicit result status.
+// Exercise the public operation and its explicit result status.
 unittest
 {
     auto memory = cast(ubyte*)malloc(1);
