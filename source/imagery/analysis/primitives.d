@@ -32,23 +32,16 @@ private float px(scope const(float)[] p, size_t w, size_t h, long x, long y) @sa
 }
 
 /++
- Soften a dense scalar image with a separable Gaussian blur.
+ Soften an image by replacing each pixel with a weighted average of its neighbors; nearer neighbors count more (a Gaussian blur).
+ Use it to reduce noise or fine detail, for example before finding edges. A larger `sigma` averages over a wider area. Boundary pixels are replicated, and the discrete support radius is round(3*sigma). Supply a finite positive sigma with a representable kernel size. This convenience form allocates a kernel and a full temporary plane on each valid call.
 
- Larger sigma smooths over a wider pixel neighborhood. Boundary pixels are
- replicated, and the discrete support radius is round(3*sigma). Supply a
- finite positive sigma with a representable kernel size. This convenience
- form allocates a kernel and a full temporary plane on each valid call.
-
- The destination is already allocated; it is not resized. Empty/mismatched
- shape, sigma that does not compare greater than zero, or a short destination
- returns without writing. Source dimensions must have a representable product.
- No mask or NoData policy is inferred.
+ The destination is already allocated; it is not resized. Empty/mismatched shape, sigma that does not compare greater than zero, or a short destination returns without writing. Source dimensions must have a representable product. No mask or NoData policy is inferred.
 
  Params:
    src = Read-only input samples in row-major order; shape must match the supplied dimensions.
    width = Image or grid width in pixels.
    height = Image or grid height in pixels.
-   sigma = Finite positive Gaussian standard deviation in pixels; the temporary kernel must fit addressable storage.
+   sigma = Standard deviation of the blur in pixels; larger values blur more. Finite and positive, and the temporary kernel must fit addressable storage.
    dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void gaussianBlur(scope const(float)[] src, size_t width, size_t height, float sigma, ref float[] dst) @safe {
@@ -75,31 +68,28 @@ void gaussianBlur(scope const(float)[] src, size_t width, size_t height, float s
 
 
 /++
- Bounded parallel Gaussian blur using separate horizontal and vertical passes.
+ Soften an image like `gaussianBlur`, spreading the rows over several worker threads.
+ The blur runs as one horizontal and one vertical pass. Use it for large images; `workers` limits the number of threads.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  sigma = Finite positive Gaussian standard deviation in pixels; the temporary kernel must fit addressable storage.
+  sigma = Standard deviation of the blur in pixels; larger values blur more. Finite and positive, and the temporary kernel must fit addressable storage.
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
-  workers = Upper limit on row workers; zero delegates the choice to raster-d.
+  workers = Upper limit on the number of worker threads; zero lets raster-d choose.
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes a completed blur, callbackFailed includes invalid input validation.
+ `ParallelRowsResult.completed` when the blur is finished; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult gaussianBlurParallel(scope const(float)[] src,size_t w,size_t h,float sigma,ref float[] dst,size_t workers=0,size_t chunk=1) @trusted {
     if(!valid(w,h,src)||dst.length<src.length||sigma<=0)return ParallelRowsResult.callbackFailed;auto r=cast(size_t)(sigma*3.0f+0.5f);auto k=new float[](r*2+1);float sum=0;foreach(i;0..k.length){auto d=cast(float)(cast(long)i-cast(long)r);k[i]=exp(-(d*d)/(2*sigma*sigma));sum+=k[i];}foreach(ref v;k)v/=sum;auto tmp=new float[](src.length);auto a=parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float v=0;foreach(i;0..k.length){auto xx=cast(long)x+cast(long)i-cast(long)r;if(xx<0)xx=0;else if(xx>=cast(long)w)xx=cast(long)w-1;v+=src[y*w+cast(size_t)xx]*k[i];}tmp[y*w+x]=v;}return true;});if(a!=ParallelRowsResult.completed)return a;return parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float v=0;foreach(i;0..k.length){auto yy=cast(long)y+cast(long)i-cast(long)r;if(yy<0)yy=0;else if(yy>=cast(long)h)yy=cast(long)h-1;v+=tmp[cast(size_t)yy*w+x]*k[i];}dst[y*w+x]=v;}return true;});
 }
 
 /++
- Remove isolated bright or dark pixels with a 3x3 scalar median.
-
- Boundary pixels are replicated. The destination must already hold at least
- the input sample count and must not overlap the input. Invalid nonempty-shape
- validation or a short destination returns without writing. This allocating
- convenience form uses temporary neighborhood storage.
+ Remove isolated bright or dark pixels, such as speckle noise, by replacing each pixel with the median of the 3x3 pixels around it.
+ The median is the middle value of the nine, so a single outlier does not change the result. Boundary pixels are replicated. The destination must already hold at least the input sample count and must not overlap the input. An invalid shape or a short destination returns without writing. This allocating convenience form uses temporary neighborhood storage.
 
  Params:
    src = Read-only input samples in row-major order; shape must match the supplied dimensions.
@@ -125,14 +115,15 @@ void medianBlur(scope const(float)[] src, size_t width, size_t height, ref float
 alias medianFilter = medianBlur;
 
 /++
- Edge-preserving bilateral filter for scalar planes.
+ Smooth an image while keeping its edges sharp.
+ Each output pixel is a weighted average of the pixels around it. A neighbor counts more when it is close and when its value is similar, so pixels on the far side of an edge hardly contribute. The window radius is round(2.5 * `spatialSigma`) pixels, and boundary pixels are replicated. An invalid shape, a nonpositive sigma or a short destination returns without writing.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   width = Image or grid width in pixels.
   height = Image or grid height in pixels.
-  spatialSigma = Finite positive spatial standard deviation in pixels.
-  rangeSigma = Finite positive intensity standard deviation in input sample units.
+  spatialSigma = How far neighbors reach, in pixels; larger values average over a wider area. Finite and positive.
+  rangeSigma = How different a neighbor's value may be and still count, in input sample units; larger values blur across stronger edges. Finite and positive.
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void bilateralFilter(scope const(float)[] src, size_t width, size_t height,
@@ -152,20 +143,16 @@ void bilateralFilter(scope const(float)[] src, size_t width, size_t height,
 }
 
 /++
- Smooth a scalar image with a local linear model of a guide plane.
-
- This one-pass approximation computes local mean, variance and covariance for
- each output pixel. It does not perform a second neighborhood average of the
- linear coefficients. Both planes share the same dense shape; boundaries are
- replicated. Supply a finite positive regularizer and disjoint output storage.
+ Smooth an image while following the edges of a second image, the guide.
+ In each neighborhood the filter fits a straight-line relation between the guide and `src` and applies it to the guide pixel, so edges in the guide stay sharp in the result. This one-pass approximation computes local mean, variance and covariance for each output pixel. It does not perform a second neighborhood average of the linear coefficients. Both planes share the same dense shape; boundaries are replicated. An invalid shape, a nonpositive `epsilon` or a short destination returns without writing; supply disjoint output storage.
 
  Params:
    src = Read-only input samples in row-major order; shape must match the supplied dimensions.
    guide = Read-only guide plane with the same shape as src.
    width = Image or grid width in pixels.
    height = Image or grid height in pixels.
-   radius = Neighborhood support radius in pixels.
-   epsilon = Finite nonnegative regularizer or denominator threshold in the formula’s numeric domain.
+   radius = Half-width of the square neighborhood in pixels; the neighborhood is 2*radius+1 pixels wide.
+   epsilon = Finite positive regularizer. Larger values smooth more and follow the guide less.
    dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void guidedFilter(scope const(float)[] src, scope const(float)[] guide,
@@ -184,17 +171,15 @@ void guidedFilter(scope const(float)[] src, scope const(float)[] guide,
 }
 
 /++
- Sobel horizontal/vertical gradients.
-  Returns horizontal and vertical brightness changes for an image.
-  The unnormalized 3x3 stencil gives gx=8 on a unit horizontal ramp.
-  Source edges replicate. Supply finite scalar samples in declared units.
+ Measure how fast brightness changes at each pixel, to the right (`gx`) and downward (`gy`), with a Sobel filter.
+ The values are large along edges between light and dark areas and near zero in flat areas. Use the result to find edges, for example as input to `cannyFromGradient`. The 3x3 stencil is not normalized: on a ramp that brightens by 1 per pixel, `gx` is 8. Source edges replicate. Supply finite scalar samples in declared units. An invalid shape or a short output returns without writing.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   width = Image or grid width in pixels.
   height = Image or grid height in pixels.
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
+  gx = Output: horizontal brightness change per pixel; positive where the image brightens toward the right. At least as long as `src`.
+  gy = Output: vertical brightness change per pixel; positive where the image brightens toward higher row numbers (downward). At least as long as `src`.
 +/
 void sobel(scope const(float)[] src, size_t width, size_t height, ref float[] gx, ref float[] gy) @safe {
     if (!valid(width,height,src) || gx.length < src.length || gy.length < src.length) return;
@@ -213,15 +198,15 @@ void sobel(scope const(float)[] src, size_t width, size_t height, ref float[] gx
 
 
 /++
- Sobel gradients for 8-bit preview images. Outputs remain float so callers
-  can feed them directly into the Canny stages.
+ Measure brightness changes like `sobel`, for an 8-bit image.
+ The outputs are floats, so they can feed the Canny steps (`cannyFromGradient`) directly. `gx` is positive where the image brightens toward the right and `gy` where it brightens downward. An invalid shape or a short output returns without writing.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
+  gx = Output: horizontal brightness change per pixel; positive where the image brightens toward the right. At least as long as `src`.
+  gy = Output: vertical brightness change per pixel; positive where the image brightens toward higher row numbers (downward). At least as long as `src`.
 +/
 void sobelUbyte(scope const(ubyte)[] src,size_t w,size_t h,ref float[] gx,ref float[] gy) @safe {
     if(w==0||h==0||src.length!=w*h||gx.length<src.length||gy.length<src.length)return; immutable int[3][3] kx=[[-1,0,1],[-2,0,2],[-1,0,1]]; immutable int[3][3] ky=[[-1,-2,-1],[0,0,0],[1,2,1]];
@@ -229,19 +214,20 @@ void sobelUbyte(scope const(ubyte)[] src,size_t w,size_t h,ref float[] gx,ref fl
 }
 
 /++
- Compute unnormalized 3x3 Sobel derivatives from bytes using bounded row workers. Output planes must be disjoint from the input and each other; completion joins all workers.
+ Measure brightness changes like `sobelUbyte`, using several worker threads.
+ The 3x3 stencil is not normalized. The output planes must not overlap the input or each other. The call returns after all workers have finished.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
-  workers = Upper limit on row workers; zero delegates the choice to raster-d.
+  gx = Output: horizontal brightness change per pixel; positive where the image brightens toward the right. At least as long as `src`.
+  gy = Output: vertical brightness change per pixel; positive where the image brightens toward higher row numbers (downward). At least as long as `src`.
+  workers = Upper limit on the number of worker threads; zero lets raster-d choose.
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes finished derivatives.
+ `ParallelRowsResult.completed` when both planes are finished; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult sobelUbyteParallel(scope const(ubyte)[] src,size_t w,size_t h,ref float[] gx,ref float[] gy,size_t workers=0,size_t chunk=1) @trusted {
     if(w==0||h==0||src.length!=w*h||gx.length<src.length||gy.length<src.length)return ParallelRowsResult.callbackFailed;
@@ -249,26 +235,27 @@ ParallelRowsResult sobelUbyteParallel(scope const(ubyte)[] src,size_t w,size_t h
 }
 
 /++
- Bounded parallel Sobel gradients.
+ Measure brightness changes like `sobel`, using several worker threads.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
-  workers = Upper limit on row workers; zero delegates the choice to raster-d.
+  gx = Output: horizontal brightness change per pixel; positive where the image brightens toward the right. At least as long as `src`.
+  gy = Output: vertical brightness change per pixel; positive where the image brightens toward higher row numbers (downward). At least as long as `src`.
+  workers = Upper limit on the number of worker threads; zero lets raster-d choose.
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes finished derivatives.
+ `ParallelRowsResult.completed` when both planes are finished; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult sobelParallel(scope const(float)[] src,size_t w,size_t h,ref float[] gx,ref float[] gy,size_t workers=0,size_t chunk=1) @trusted {
     if(!valid(w,h,src)||gx.length<src.length||gy.length<src.length)return ParallelRowsResult.callbackFailed;immutable int[3][3] kx=[[-1,0,1],[-2,0,2],[-1,0,1]];immutable int[3][3] ky=[[-1,-2,-1],[0,0,0],[1,2,1]];return parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float ax=0,ay=0;foreach(dy;-1..2)foreach(dx;-1..2){auto v=px(src,w,h,cast(long)x+dx,cast(long)y+dy);ax+=v*kx[dy+1][dx+1];ay+=v*ky[dy+1][dx+1];}auto p=y*w+x;gx[p]=ax;gy[p]=ay;}return true;});
 }
 
 /++
- Laplacian response of a scalar plane.
+ Measure how much each pixel differs from the average of its four neighbors (left, right, above, below).
+ The result is the sum of the four neighbors minus four times the pixel. It is positive where a pixel is darker than its surroundings, negative where it is brighter, and zero in flat areas and on even slopes. Use it to find edges and small bright or dark spots. Boundary pixels are replicated. An invalid shape or a short destination returns without writing.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
@@ -280,7 +267,8 @@ void laplacian(scope const(float)[] src, size_t width, size_t height, ref float[
 /// Compatibility spelling retained for direct module users.
 alias laplace = laplacian;
 /++
- Subtract the second Gaussian-smoothed image from the first. Supply valid finite positive scales and a nonempty dense image; this allocating convenience form does not validate both scales before preparing its temporary images.
+ Keep the detail between two sizes: blur the image twice and subtract.
+ The image is blurred with `sigma1` and with `sigma2`, and the second result is subtracted from the first. Use it to find blobs and edges of a chosen size; flat areas give zero. Supply valid finite positive scales and a nonempty dense image; this allocating convenience form does not validate both scales before preparing its temporary images.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
@@ -293,27 +281,28 @@ alias laplace = laplacian;
 void differenceOfGaussians(scope const(float)[] src,size_t width,size_t height,float sigma1,float sigma2,ref float[] dst) @safe { auto a=new float[](src.length);auto b=new float[](src.length);gaussianBlur(src,width,height,sigma1,a);gaussianBlur(src,width,height,sigma2,b);if(dst.length<src.length)return;foreach(i;0..src.length)dst[i]=a[i]-b[i]; }
 
 /++
- Gradient magnitude and direction, the first Canny pipeline stage.
+ Measure how steeply brightness changes at each pixel and in which direction.
+ `magnitude` is the steepness, in input units per pixel. `direction` is the angle, in radians, in which brightness rises fastest, measured from the positive x axis toward increasing y (downward). The gradient comes from `sobel`, so the magnitude uses the same unnormalized scale. This is the first step of Canny edge detection.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
   magnitude = Row-major gradient magnitude plane in input units per pixel.
-  direction = Row-major gradient angles in radians.
+  direction = Output: gradient angle per pixel in radians, in (-pi, pi], measured from the positive x axis toward increasing y.
 +/
 void gradientMagnitude(scope const(float)[] src,size_t w,size_t h,ref float[] magnitude,ref float[] direction) @safe { if(magnitude.length<src.length||direction.length<src.length)return;auto gx=new float[](src.length);auto gy=new float[](src.length);sobel(src,w,h,gx,gy);foreach(i;0..src.length){magnitude[i]=sqrt(gx[i]*gx[i]+gy[i]*gy[i]);direction[i]=atan2(gy[i],gx[i]);} }
 
 /++
- First, parallelizable Canny phase: computes gradient components and
-  magnitude. The result may be partitioned by row/tile with a one-pixel halo.
+ Compute the brightness gradient at every pixel, the first of the two Canny steps.
+ The outputs are the horizontal and vertical Sobel components `gx` and `gy` and their magnitude. The work can be split by row or tile when each piece has a one-pixel halo, a border of one extra pixel around it.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
+  gx = Output: horizontal brightness change per pixel; positive where the image brightens toward the right. At least as long as `src`.
+  gy = Output: vertical brightness change per pixel; positive where the image brightens toward higher row numbers (downward). At least as long as `src`.
   magnitude = Row-major gradient magnitude plane in input units per pixel.
 +/
 void cannyGradient(scope const(float)[] src, size_t w, size_t h,
@@ -323,20 +312,20 @@ void cannyGradient(scope const(float)[] src, size_t w, size_t h,
 }
 
 /++
- Bounded parallel variant of cannyGradient. Workers write disjoint rows.
+ Compute the gradients like `cannyGradient`, using several worker threads that write disjoint rows.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
+  gx = Output: horizontal brightness change per pixel; positive where the image brightens toward the right. At least as long as `src`.
+  gy = Output: vertical brightness change per pixel; positive where the image brightens toward higher row numbers (downward). At least as long as `src`.
   magnitude = Row-major gradient magnitude plane in input units per pixel.
-  workerLimit = Upper limit on row workers; zero delegates the choice to raster-d.
+  workerLimit = Upper limit on the number of worker threads; zero lets raster-d choose.
   minimumChunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes finished gradients and magnitude.
+ `ParallelRowsResult.completed` when the gradients and magnitude are finished; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult cannyGradientParallel(scope const(float)[] src, size_t w, size_t h,
     ref float[] gx, ref float[] gy, ref float[] magnitude,
@@ -357,20 +346,18 @@ ParallelRowsResult cannyGradientParallel(scope const(float)[] src, size_t w, siz
 }
 
 /++
- Second, deterministic Canny phase from precomputed gradients/magnitude.
-  Uses inclusive two-neighbor nonmaximum suppression in four direction
-  sectors and eight-connected weak-to-strong propagation. The outermost
-  sample ring is suppressed. Full connectivity is global, not a fixed halo.
+ Finish Canny edge detection from precomputed gradients: thin the edges, keep the strong ones and keep the weak ones that touch them.
+ First, only the strongest pixel across each edge survives (non-maximum suppression, comparing with two neighbors in four direction sectors, with ties kept). Then every thinned pixel at or above `high` becomes an edge, and so does any weaker pixel at or above `low` that connects to one through eight-connected neighbors (hysteresis). The outermost sample ring is suppressed. Connectivity is global; a fixed halo is not enough.
 
  Params:
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
-  magnitude = Row-major gradient magnitude plane in input units per pixel.
+  gx = Horizontal gradient component, for example from `cannyGradient`.
+  gy = Vertical gradient component, for example from `cannyGradient`.
+  magnitude = Gradient magnitude per pixel, for example from `cannyGradient`.
   w = Image width in pixels.
   h = Image height in pixels.
-  low = Nonnegative weak-edge magnitude threshold, no greater than high.
-  high = Strong-edge magnitude threshold, at least low.
-  edges = Preallocated row-major byte edge output; zero is background.
+  low = Weak-edge threshold: a thinned pixel at or above it counts as an edge only when it connects to a strong edge. Nonnegative, no greater than `high`.
+  high = Strong-edge threshold: a thinned pixel at or above it is always an edge. At least `low`.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 +/
 void cannyFromGradient(scope const(float)[] gx, scope const(float)[] gy,
     scope const(float)[] magnitude, size_t w, size_t h, float low, float high,
@@ -379,61 +366,59 @@ void cannyFromGradient(scope const(float)[] gx, scope const(float)[] gy,
     auto state=new ubyte[](magnitude.length); foreach(y;1..(h>1?h-1:1)) foreach(x;1..(w>1?w-1:1)){auto p=at(w,x,y),ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=magnitude[at(w,x-1,y)];b=magnitude[at(w,x+1,y)];}else if(ay>=ax*2.4142f){a=magnitude[at(w,x,y-1)];b=magnitude[at(w,x,y+1)];}else if(gx[p]*gy[p]>=0){a=magnitude[at(w,x-1,y-1)];b=magnitude[at(w,x+1,y+1)];}else{a=magnitude[at(w,x+1,y-1)];b=magnitude[at(w,x-1,y+1)];}if(magnitude[p]>=a&&magnitude[p]>=b)state[p]=magnitude[p]>=high?2:(magnitude[p]>=low?1:0);} edges[]=0;auto q=new size_t[](magnitude.length);size_t head,tail;foreach(i;0..state.length)if(state[i]==2){edges[i]=1;q[tail++]=i;}while(head<tail){auto p=q[head++],x=p%w,y=p/w;foreach(dy;-1..2)foreach(dx;-1..2){auto nx=cast(long)x+dx,ny=cast(long)y+dy;if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(edges[n]==0&&state[n]>=1){edges[n]=1;q[tail++]=n;}}}} }
 
 /++
- Compact Canny-style binary edge mask (gradient threshold + hysteresis).
-  Creates a one-byte edge mask. `low` and `high` control weak and strong edges.
-  Finite scalar input is required. No Gaussian smoothing is implicit;
-  thresholds use unnormalized Sobel magnitude in source units. NMS is
-  inclusive in four sectors; the outer sample ring is suppressed. Hysteresis
-  is eight-connected across the complete supplied domain. Independent tiles
-  require a separate global connectivity pass, not a fixed halo alone.
+ Find the edges in an image: places where brightness changes sharply, such as the boundary of a field or the side of a road.
+ The result is a byte mask with one on edge pixels, thinned to about one pixel in width, and zero elsewhere. Pixels with a gradient of at least `high` are surely edges. Weaker pixels, at least `low`, count only when they connect to a sure edge. This is Canny edge detection: Sobel gradients, thinning (non-maximum suppression) and hysteresis thresholding.
+
+ Finite scalar input is required. No Gaussian smoothing is applied; blur a noisy image first, for example with `gaussianBlur`. Thresholds use the unnormalized Sobel magnitude in source units. The outer sample ring is suppressed. Hysteresis is eight-connected across the complete supplied domain. Independent tiles require a separate global connectivity pass, not a fixed halo alone.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  low = Nonnegative weak-edge magnitude threshold, no greater than high.
-  high = Strong-edge magnitude threshold, at least low.
-  edges = Preallocated row-major byte edge output; zero is background.
+  low = Weak-edge threshold: a thinned pixel at or above it counts as an edge only when it connects to a strong edge. Nonnegative, no greater than `high`.
+  high = Strong-edge threshold: a thinned pixel at or above it is always an edge. At least `low`.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 +/
 void canny(scope const(float)[] src,size_t w,size_t h,float low,float high,ref ubyte[] edges) @safe { if(!valid(w,h,src)||edges.length<src.length||low<0||high<low)return;auto gx=new float[](src.length);auto gy=new float[](src.length);sobel(src,w,h,gx,gy);auto m=new float[](src.length);foreach(i;0..src.length)m[i]=sqrt(gx[i]*gx[i]+gy[i]*gy[i]);auto thin=new float[](src.length);foreach(y;1..(h>1?h-1:1))foreach(x;1..(w>1?w-1:1)){auto p=at(w,x,y), ax=abs(gx[p]), ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[at(w,x-1,y)];b=m[at(w,x+1,y)];}else if(ay>=ax*2.4142f){a=m[at(w,x,y-1)];b=m[at(w,x,y+1)];}else if((gx[p]*gy[p])>=0){a=m[at(w,x-1,y-1)];b=m[at(w,x+1,y+1)];}else{a=m[at(w,x+1,y-1)];b=m[at(w,x-1,y+1)];}if(m[p]>=a&&m[p]>=b)thin[p]=m[p];}edges[]=0;auto q=new size_t[](src.length);size_t head,tail;foreach(i;0..thin.length)if(thin[i]>=high){edges[i]=1;q[tail++]=i;}while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w;foreach(dy;-1..2)foreach(dx;-1..2){auto nx=cast(long)x+dx,ny=cast(long)y+dy;if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(edges[n]==0&&thin[n]>=low){edges[n]=1;q[tail++]=n;}}}} }
 
 /++
- Fast interactive edge preview: parallel gradients plus NMS, without
-   hysteresis propagation. Use `canny` for a final connected edge map.
+ Mark edges quickly, for an interactive preview.
+ A pixel is marked when its gradient is at least `threshold` and is a local maximum across the edge. Unlike `canny`, weak edges are not connected to strong ones (no hysteresis); use `canny` for a final edge map. The gradients are computed in parallel.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  threshold = Nonnegative preview edge-magnitude threshold.
-  edges = Preallocated row-major byte edge output; zero is background.
-  workers = Upper limit on row workers; zero delegates the choice to raster-d.
+  threshold = Nonnegative gradient magnitude from which a pixel counts as an edge.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
+  workers = Upper limit on the number of worker threads; zero lets raster-d choose.
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes a finished non-hysteresis preview.
+ `ParallelRowsResult.completed` when the preview is finished; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult cannyPreview(scope const(float)[] src,size_t w,size_t h,float threshold,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted { if(!valid(w,h,src)||edges.length<src.length||threshold<0)return ParallelRowsResult.callbackFailed;auto gx=new float[](src.length),gy=new float[](src.length),m=new float[](src.length);auto s=cannyGradientParallel(src,w,h,gx,gy,m,workers,chunk);if(s!=ParallelRowsResult.completed)return s;edges[]=0;return parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[p-1];b=m[p+1];}else if(ay>=ax*2.4142f){a=m[p-w];b=m[p+w];}else if(gx[p]*gy[p]>=0){a=m[p-w-1];b=m[p+w+1];}else{a=m[p-w+1];b=m[p+w-1];}if(m[p]>=threshold&&m[p]>=a&&m[p]>=b)edges[p]=1;}return true;}); }
 
 /++
- 8-bit preview variant that avoids float input conversion.
+ Mark edges for a preview like `cannyPreview`, from an 8-bit image without first converting it to float.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  threshold = Nonnegative preview edge-magnitude threshold.
-  edges = Preallocated row-major byte edge output; zero is background.
-  workers = Upper limit on row workers; zero delegates the choice to raster-d.
+  threshold = Nonnegative gradient magnitude from which a pixel counts as an edge.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
+  workers = Upper limit on the number of worker threads; zero lets raster-d choose.
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes a finished byte-source preview.
+ `ParallelRowsResult.completed` when the preview is finished; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult cannyPreviewUbyte(scope const(ubyte)[] src,size_t w,size_t h,float threshold,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted { if(w==0||h==0||src.length!=w*h||edges.length<src.length||threshold<0)return ParallelRowsResult.callbackFailed;auto gx=new float[](src.length),gy=new float[](src.length);sobelUbyte(src,w,h,gx,gy);auto threshold2=threshold*threshold;edges[]=0;return parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]),m=gx[p]*gx[p]+gy[p]*gy[p];float a,b;if(ax>=ay*2.4142f){auto q=p-1,r=p+1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else if(ay>=ax*2.4142f){auto q=p-w,r=p+w;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else if(gx[p]*gy[p]>=0){auto q=p-w-1,r=p+w+1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else{auto q=p-w+1,r=p+w-1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}if(m>=threshold2&&m>=a&&m>=b)edges[p]=1;}return true;}); }
 
 /++
- Mark the four-connected region whose values differ from the seed by at most tolerance. On a valid request the destination is cleared, then included samples are marked one. Invalid shapes, short masks, out-of-bounds seeds or negative tolerance return without writing.
+ Select the region around a starting pixel whose values are close to the starting value.
+ Starting at (`seedX`, `seedY`), the fill spreads to the four neighbors (left, right, above, below) as long as a pixel differs from the seed value by at most `tolerance`. On a valid request the destination is cleared first, then the selected pixels are set to one. An invalid shape, a short mask, a seed outside the image or a negative tolerance returns without writing.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
@@ -442,7 +427,7 @@ ParallelRowsResult cannyPreviewUbyte(scope const(ubyte)[] src,size_t w,size_t h,
   seedX = Seed column in the source grid.
   seedY = Seed row in the source grid.
   tolerance = Nonnegative absolute difference from the seed in source scalar units.
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
+  mask = Output byte mask of the image size: one for pixels in the region, zero elsewhere.
 +/
 void floodFill(scope const(float)[] src,size_t w,size_t h,size_t seedX,size_t seedY,float tolerance,ref ubyte[] mask) @safe { if(!valid(w,h,src)||mask.length<src.length||seedX>=w||seedY>=h||tolerance<0)return;mask[]=0;auto q=new size_t[](src.length);size_t head,tail;q[tail++]=at(w,seedX,seedY);mask[q[0]]=1;auto seed=src[q[0]];while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w;foreach(k;0..4){long nx=cast(long)x,ny=cast(long)y;final switch(k){case 0:nx--;break;case 1:nx++;break;case 2:ny--;break;case 3:ny++;break;}if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(mask[n]==0&&abs(src[n]-seed)<=tolerance){mask[n]=1;q[tail++]=n;}}}} }
 
@@ -457,17 +442,14 @@ void floodFill(scope const(float)[] src,size_t w,size_t h,size_t seedX,size_t se
 
 
 /++
- Approximate watershed regions by propagating labels from local minima.
-
- The implementation repeatedly scans the grid rather than using a priority
- queue. Competing fronts retain label zero. Use the resulting labels as an
- approximate partition, with zero also representing unresolved boundaries.
+ Split an image into regions the way water basins divide a landscape, treating brightness as height.
+ Every pixel with no lower neighbor starts a region. The regions then grow outward over their neighbors. A pixel that two different regions reach stays at label zero, so zero also marks unresolved boundaries. Because every such pixel starts its own region, flat areas produce many small regions. Use the result as an approximate partition. The implementation repeatedly scans the grid rather than using a priority queue.
 
  Params:
    src = Read-only input samples in row-major order; shape must match the supplied dimensions.
    w = Image width in pixels.
    h = Image height in pixels.
-   labels = Label storage/callback; zero denotes excluded pixels and positive labels identify components.
+   labels = Output: region label per pixel, 1 and up for regions and 0 for unresolved boundaries.
 +/
 void watershed(scope const(float)[] src, size_t w, size_t h, ref uint[] labels) @safe {
     if (!valid(w,h,src) || labels.length < src.length) return; labels[] = 0; uint next;
@@ -476,19 +458,18 @@ void watershed(scope const(float)[] src, size_t w, size_t h, ref uint[] labels) 
 }
 
 /++
- Frontier-compatible entry point. It preserves the reference FIFO result
-  while giving tiled executors a stable seam for replacing connectivity
-  propagation without changing gradient/NMS contracts.
+ Finish Canny edge detection like `cannyFromGradient`, through the entry point meant for tile-based code.
+ The result is the same as that of `cannyFromGradient`. The function exists so that a tiled executor can replace the way weak edges are connected to strong ones without changing the gradient or thinning steps.
 
  Params:
-  gx = Horizontal derivative plane; destination for gradient computation, input for later Canny phases.
-  gy = Vertical derivative plane; destination for gradient computation, input for later Canny phases.
-  magnitude = Row-major gradient magnitude plane in input units per pixel.
+  gx = Horizontal gradient component, for example from `cannyGradient`.
+  gy = Vertical gradient component, for example from `cannyGradient`.
+  magnitude = Gradient magnitude per pixel, for example from `cannyGradient`.
   w = Image width in pixels.
   h = Image height in pixels.
-  low = Nonnegative weak-edge magnitude threshold, no greater than high.
-  high = Strong-edge magnitude threshold, at least low.
-  edges = Preallocated row-major byte edge output; zero is background.
+  low = Weak-edge threshold: a thinned pixel at or above it counts as an edge only when it connects to a strong edge. Nonnegative, no greater than `high`.
+  high = Strong-edge threshold: a thinned pixel at or above it is always an edge. At least `low`.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 +/
 void cannyFromGradientFrontier(scope const(float)[] gx, scope const(float)[] gy,
     scope const(float)[] magnitude, size_t w, size_t h, float low, float high,
@@ -499,18 +480,15 @@ void cannyFromGradientFrontier(scope const(float)[] gx, scope const(float)[] gy,
 }
 
 /++
- Propagates strong Canny seeds through weak candidates in wavefronts. State
-  values are 0 (background), 1 (weak), and 2 (strong seed). This is the
-  tile-connectivity primitive; NMS remains a separate producer.
-  Two size_t arrays of domain size bound wavefront storage (16 bytes/sample
-  on x86-64, excluding caller state/edges and allocator overhead). Buffers are
-  allocated once per call and reused across waves; no successor is dropped.
+ Connect weak edge pixels to strong ones, the last step of Canny edge detection.
+ `state` marks every pixel as background (0), weak candidate (1) or strong seed (2). Every strong seed becomes an edge, and so does every weak candidate that connects to a seed through eight-connected weak candidates. The function spreads outward from the seeds in waves. Tile-based code uses it for the connectivity step; the thinning (non-maximum suppression) is produced separately.
+ Two size_t arrays of domain size bound wavefront storage (16 bytes/sample on x86-64, excluding caller state/edges and allocator overhead). Buffers are allocated once per call and reused across waves; no successor is dropped.
 
  Params:
   state = Dense Canny state: zero background, one weak candidate, two strong seed.
   w = Image width in pixels.
   h = Image height in pixels.
-  edges = Preallocated row-major byte edge output; zero is background.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 +/
 void cannyFrontierFromState(scope const(ubyte)[] state, size_t w, size_t h,
     ref ubyte[] edges) @safe {
@@ -563,21 +541,21 @@ void cannyFrontierFromState(scope const(ubyte)[] state, size_t w, size_t h,
 }
 
 /++
- Parallel staged Canny: gradient, NMS/state classification and serial
-   frontier propagation. The final propagation is deterministic.
+ Find edges like `canny`, using several worker threads for the gradient and thinning steps.
+ The final step, which connects weak edges to strong ones, runs on one thread and gives the same result on every run.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  low = Nonnegative weak-edge magnitude threshold, no greater than high.
-  high = Strong-edge magnitude threshold, at least low.
-  edges = Preallocated row-major byte edge output; zero is background.
-  workers = Upper limit on row workers; zero delegates the choice to raster-d.
+  low = Weak-edge threshold: a thinned pixel at or above it counts as an edge only when it connects to a strong edge. Nonnegative, no greater than `high`.
+  high = Strong-edge threshold: a thinned pixel at or above it is always an edge. At least `low`.
+  edges = Output byte mask of the image size: one on an edge, zero elsewhere.
+  workers = Upper limit on the number of worker threads; zero lets raster-d choose.
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Row-execution status; completed denotes finished edges after the serial connectivity phase.
+ `ParallelRowsResult.completed` when the edges are finished, including the serial connectivity step; `callbackFailed` otherwise, including invalid input.
 +/
 ParallelRowsResult cannyParallel(scope const(float)[] src,size_t w,size_t h,float low,float high,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted {
     if(!valid(w,h,src)||edges.length<src.length||low<0||high<low)return ParallelRowsResult.callbackFailed;
@@ -586,19 +564,17 @@ ParallelRowsResult cannyParallel(scope const(float)[] src,size_t w,size_t h,floa
 }
 
 /++
- Deterministic grid SLIC-like superpixel assignment (compact baseline).
-  This scalar baseline makes four exhaustive assignment/centroid passes,
-  with squared scalar contrast plus squared pixel distance/spacing² and
-  first-seed ties. Caller normalization determines the contrast weight.
-  It does not implement color SLIC, connectivity enforcement or stable IDs
-  across independently cropped regions. Work is O(4*N*ceil(w/s)*ceil(h/s)).
+ Divide an image into small, compact patches of similar value, called superpixels.
+ Seed points sit on a regular grid, `spacing` pixels apart. Each pixel joins the seed that is nearest in value and position, and the seeds then move to the center of their patches; this repeats four times. Labels start at 1.
+
+ This is a scalar baseline of SLIC (simple linear iterative clustering). It makes four exhaustive assignment/centroid passes, with squared scalar contrast plus squared pixel distance/spacing² and first-seed ties. Caller normalization determines the contrast weight. It does not implement color SLIC, connectivity enforcement or stable IDs across independently cropped regions. Work is O(4*N*ceil(w/s)*ceil(h/s)).
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  spacing = Positive approximate superpixel center spacing in pixels.
-  labels = Label storage/callback; zero denotes excluded pixels and positive labels identify components.
+  spacing = Distance between seed points in pixels, positive; patches are about this wide.
+  labels = Output: patch label per pixel, starting at 1.
 +/
 void slic(scope const(float)[] src,size_t w,size_t h,size_t spacing,ref uint[] labels) @safe
 {
@@ -646,42 +622,40 @@ void slic(scope const(float)[] src,size_t w,size_t h,size_t spacing,ref uint[] l
 }
 
 /++
- Expand bright byte structures with a square-neighborhood maximum.
-
- Works on grayscale bytes as well as binary masks. Boundary samples are
- replicated. Radius is in pixels; zero copies the input. Source and destination
- must be disjoint. Empty/mismatched shape or a short destination returns without
- writing.
+ Make bright areas larger: each output byte is the maximum of the bytes in the square of side 2*`radius`+1 around its pixel.
+ Small dark gaps and holes inside bright areas fill in. It works on grayscale bytes as well as binary masks. Boundary samples are replicated. A radius of zero copies the input. Source and destination must be disjoint. An empty or mismatched shape or a short destination returns without writing.
 
  Params:
    src = Read-only input samples in row-major order; shape must match the supplied dimensions.
    w = Image width in pixels.
    h = Image height in pixels.
-   radius = Neighborhood support radius in pixels.
+   radius = Half-width of the square in pixels; the square is 2*radius+1 pixels wide.
    dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void dilate(scope const(ubyte)[] src,size_t w,size_t h,size_t radius,ref ubyte[] dst) @safe { morph(src,w,h,radius,true,dst); }
 /++
- Replace each byte sample by the minimum in a square of radius pixels, replicating boundary pixels. Supply disjoint source and destination buffers. Invalid shapes or short destinations return without writing.
+ Make bright areas smaller: each output byte is the minimum of the bytes in the square of side 2*`radius`+1 around its pixel.
+ Small bright specks disappear and dark areas grow. Boundary samples are replicated. Supply disjoint source and destination buffers. An invalid shape or a short destination returns without writing.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
-  radius = Neighborhood support radius in pixels.
+  radius = Half-width of the square in pixels; the square is 2*radius+1 pixels wide.
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void erode(scope const(ubyte)[] src,size_t w,size_t h,size_t radius,ref ubyte[] dst) @safe { morph(src,w,h,radius,false,dst); }
 private ubyte maskPx(scope const(ubyte)[] s,size_t w,size_t h,long x,long y) @safe pure nothrow @nogc { if(x<0)x=0;else if(x>=cast(long)w)x=cast(long)w-1;if(y<0)y=0;else if(y>=cast(long)h)y=cast(long)h-1;return s[at(w,cast(size_t)x,cast(size_t)y)]; }
 private void morph(scope const(ubyte)[] s,size_t w,size_t h,size_t r,bool maxOp,ref ubyte[] d) @safe { if(w==0||h==0||s.length!=w*h||d.length<s.length)return;foreach(y;0..h)foreach(x;0..w){ubyte v=maxOp?0:255;foreach(dy;-(cast(long)r)..cast(long)(r+1))foreach(dx;-(cast(long)r)..cast(long)(r+1)){auto z=maskPx(s,w,h,cast(long)x+dx,cast(long)y+dy);if(maxOp&&z>v)v=z;if(!maxOp&&z<v)v=z;}d[at(w,x,y)]=v;}}
 /++
- Remove small bright structures by square erosion followed by dilation. Allocates a temporary byte plane. Supply valid nonempty dimensions and a destination of at least the source length.
+ Remove small bright specks and thin bright lines while keeping larger bright shapes at about their original size.
+ It erodes the image and then dilates it with the same square. Allocates a temporary byte plane. Supply valid nonempty dimensions and a destination of at least the source length.
 
  Params:
   s = Read-only dense row-major byte samples.
   w = Image width in pixels.
   h = Image height in pixels.
-  r = Square-element support radius in pixels.
+  r = Half-width of the square in pixels; the square is 2*r+1 pixels wide.
   d = Preallocated byte destination with at least w*h entries.
 +/
 void opening(scope const(ubyte)[] s,size_t w,size_t h,size_t r,ref ubyte[] d) @safe {auto t=new ubyte[](s.length);erode(s,w,h,r,t);dilate(t,w,h,r,d);}
@@ -696,13 +670,14 @@ void opening(scope const(ubyte)[] s,size_t w,size_t h,size_t r,ref ubyte[] d) @s
 }
 
 /++
- Fill small dark gaps by square dilation followed by erosion. Allocates a temporary byte plane. Supply valid nonempty dimensions and a destination of at least the source length.
+ Fill small dark holes and gaps inside bright areas while keeping the outline of larger shapes.
+ It dilates the image and then erodes it with the same square. Allocates a temporary byte plane. Supply valid nonempty dimensions and a destination of at least the source length.
 
  Params:
   s = Read-only dense row-major byte samples.
   w = Image width in pixels.
   h = Image height in pixels.
-  r = Square-element support radius in pixels.
+  r = Half-width of the square in pixels; the square is 2*r+1 pixels wide.
   d = Preallocated byte destination with at least w*h entries.
 +/
 void closing(scope const(ubyte)[] s,size_t w,size_t h,size_t r,ref ubyte[] d) @safe {auto t=new ubyte[](s.length);dilate(s,w,h,r,t);erode(t,w,h,r,d);}
@@ -714,16 +689,17 @@ alias open = opening;
 alias close = closing;
 
 /++
- Connected components of a binary mask; returns component labels and count.
+ Give each group of touching nonzero pixels in a mask its own number.
+ Two pixels touch when they are neighbors to the left, right, above or below (four-connected). The first group gets label 1, the next 2, and so on; background pixels get 0. The function returns the number of groups.
 
  Params:
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
+  mask = Byte mask of length `w * h`; nonzero pixels belong to a group.
   w = Image width in pixels.
   h = Image height in pixels.
-  labels = Label storage/callback; zero denotes excluded pixels and positive labels identify components.
+  labels = Output: label per pixel, 0 for background and 1 and up for groups. At least as long as `mask`.
 
  Returns:
- Number of four-connected nonzero-mask components, or zero for invalid storage. Label zero is background.
+ The number of groups. Zero when the mask has no nonzero pixel, and also when the storage is invalid (a mask whose length differs from `w * h`, or a short `labels`); check the sizes first.
 +/
 size_t connectedComponents(scope const(ubyte)[] mask,size_t w,size_t h,ref uint[] labels) @safe { if(mask.length!=w*h||labels.length<mask.length)return 0; labels[]=0; uint next=0; auto q=new size_t[](mask.length); foreach(i;0..mask.length)if(mask[i]!=0&&labels[i]==0){++next;size_t head=0,tail=1; q[0]=i;labels[i]=next;while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w; foreach(k;0..4){long nx=cast(long)x,ny=cast(long)y; final switch(k){case 0:nx--;break;case 1:nx++;break;case 2:ny--;break;case 3:ny++;break;}if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(mask[n]!=0&&labels[n]==0){labels[n]=next;q[tail++]=n;}}}}}return next; }
 
@@ -738,28 +714,27 @@ size_t connectedComponents(scope const(ubyte)[] mask,size_t w,size_t h,ref uint[
 
 
 /++
- Normalized difference index (e.g. NDVI = (NIR-Red)/(NIR+Red)).
+ Compare two bands pixel by pixel as (a - b) / (a + b).
+ For nonnegative inputs the result lies between -1 and 1. Remote sensing uses it for indices such as NDVI = (NIR - Red) / (NIR + Red), which is high over dense vegetation. Where the absolute value of a + b is at most `epsilon`, the result is zero. If the lengths of `a` and `b` differ or `dst` is shorter, nothing is written.
 
  Params:
   a = First read-only band plane.
   b = Second read-only band plane with the same length as a.
-  epsilon = Finite nonnegative regularizer or denominator threshold in the formula’s numeric domain.
+  epsilon = Threshold for the denominator: where |a + b| is at most this value, the result is zero. Finite and nonnegative.
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void normalizedDifference(scope const(float)[] a,scope const(float)[] b,float epsilon,ref float[] dst) @safe { if(a.length!=b.length||dst.length<a.length)return;foreach(i;0..a.length){auto d=a[i]+b[i];dst[i]=abs(d)<=epsilon?0:(a[i]-b[i])/d;} }
 
 /++
- Normalized difference with explicit validity and alpha planes. Invalid
-  masked outputs are set to NaN so consumers cannot mistake them for zero.
-  Like normalizedDifference, a denominator with absolute value at most epsilon
-  produces zero; that convention is independent of mask validity.
+ Compute `normalizedDifference` for the valid pixels and write NaN for the others.
+ A pixel is invalid when `validity` or `alpha` is supplied and its entry is zero or missing; pass an empty array to skip either check. Invalid outputs are NaN so that consumers cannot mistake them for zero. Like `normalizedDifference`, a denominator with absolute value at most `epsilon` produces zero; that convention is independent of mask validity.
 
  Params:
   a = First read-only band plane.
   b = Second read-only band plane with the same length as a.
-  validity = Explicit validity data/callback; nonzero is valid and is independent of alpha.
-  alpha = Optional byte alpha plane; zero has no contribution.
-  epsilon = Finite nonnegative regularizer or denominator threshold in the formula’s numeric domain.
+  validity = Optional byte plane; zero marks an invalid pixel. Pass an empty array to skip the check. Independent of alpha.
+  alpha = Optional byte alpha plane; zero marks a pixel with no contribution, which is written as NaN. Pass an empty array to skip the check.
+  epsilon = Threshold for the denominator: where |a + b| is at most this value, the result is zero. Finite and nonnegative.
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 +/
 void normalizedDifferenceValid(scope const(float)[] a, scope const(float)[] b,
