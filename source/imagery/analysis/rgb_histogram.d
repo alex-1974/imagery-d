@@ -568,7 +568,7 @@ RgbHistogramError tryRgbHistogram256(
   published = Output: the histogram, replaced only on success.
 
  Returns:
- `RgbHistogramError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `RgbHistogramError.none` on success; any other value names the failure.
 +/
 RgbHistogramError tryRgbHistogram256WithValidity(
     scope RasterView!ubyte rgb,

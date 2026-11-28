@@ -193,7 +193,7 @@ SourceOverError tryBlendSourceOver(
   resultValid = Output: whether the result contains a valid contributor; reset to false on entry and may change before a later reported error.
 
  Returns:
- `SourceOverError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `SourceOverError.none` on success; any other value names the failure.
 +/
 SourceOverError tryValidityAwareSourceOver(
     RgbaNormalized source, bool sourceValid,
