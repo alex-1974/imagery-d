@@ -139,11 +139,11 @@ struct ColorSlicSegmentation
     /// Versioned Lab D50/local-search/connectivity recipe.
     string recipe;
 /++
-     True only for a completely committed segmentation.
+ Tell whether this segmentation is complete and can be used.
 
      Returns:
-     True when this value contains a completed, usable result.
-    +/
+ `true` for a fully committed segmentation; `false` for an empty or failed one.
++/
     bool valid() const nothrow @nogc { return graph.valid; }
 }
 
@@ -177,13 +177,12 @@ struct ColorSlicSegmentation
 
 
 /++
- Convert a declared RGB8 Source to Lab D50 observations via color-d. Source
-   values must be finite exact codes 0..255, with validity supplied separately.
-   No alpha/NoData/color convention is inferred. Conversion is repeated on each
-   read; callers may supply prepared Lab rows to avoid repeated conversion.
+ Wrap an RGB8 image source so that `tryColorSlic` can read it as Lab colors.
+ SLIC compares colors in the CIE Lab space, where distances match perceived color differences better than in RGB. This adapter converts encoded sRGB bytes to Lab with the D50 white point, through color-d, every time a row is read. If you read the same pixels many times, give `tryColorSlic` prepared Lab rows instead. The bytes must be whole numbers from 0 to 255, and which pixels are valid is supplied separately; alpha and NoData are not guessed.
+ Returns a reader that delivers Lab D50 samples row by row. Throws an `Exception` if the source is not RGB8 or a row is invalid.
 
  Params:
-  source = Pixel provider of the RGB8 image whose colors are converted. See `Source`.
+  source = Provider of the RGB8 image. See `Source`.
 
  Throws:
  Exception for Color SLIC requires an RGB8 source; Invalid SLIC source row.
@@ -236,17 +235,16 @@ private size_t checkedBytes(size_t n,size_t item)
 {if(n>size_t.max/item)fail(ColorSlicError.workExceedsBudget);return n*item;}
 
 /++
- Conservative staging + two graph generations + bounded history payload.
-   Caller assignment/label stores and RGB/provider caches are separate.
+ Estimate the working memory that `tryColorSlic` needs, in bytes, for given limits. Use it to choose `maxWorkBytes`. The estimate is on the safe (high) side and does not depend on the image size. Memory for your label stores and the source image is not included.
 
  Params:
-  centers = Maximum superpixel center count.
-  labels = Label storage/callback; zero denotes excluded pixels and positive labels identify components.
-  edges = Preallocated row-major byte edge output; zero is background.
-  rounds = Maximum connected-cleanup rounds.
+  centers = Largest number of superpixel seeds.
+  labels = Largest number of connected pieces before merging.
+  edges = Largest number of neighbor relations between regions.
+  rounds = Largest number of cleanup rounds.
 
  Returns:
- Conservative logical work reservation for the supplied limits.
+ Estimated working memory in bytes.
 +/
 size_t colorSlicWorkBytes(uint centers,uint labels,uint edges,uint rounds)
 {
@@ -275,27 +273,21 @@ private double gradient(Region2D extent,ComponentReader input,size_t x,size_t y)
 }
 
 /++
- Run full-domain SLIC and publish labels, validity and owned graph together.
-   assignmentStore is private caller/disk scratch and must not alias the final
-   transaction or source observations. Both stores must reproduce writes.
-   The source supplies explicit CIE Lab D50 samples (finite |coordinate|<=1e6).
-   Empty mask cells seed no center; orphan pixels use a budgeted global fallback.
-   Small connected pieces merge by longest shared boundary, then lowest mean
-   color contrast and ID, until stable or maxCleanupRounds is exhausted.
-   Final region/contact sinks, if requested, receive post-cleanup values only.
-   Every failure after valid commit/abort callbacks runs abort, preserves the
-   published segmentation and prior label aliases, and never invokes commit.
+ Cut a color image into compact patches of similar color, called superpixels, with the SLIC method, and build a graph of how the patches touch.
+ SLIC places seeds on a regular grid and assigns each pixel to the nearby seed whose color and position fit best. The seeds move to the center of their patches, and this repeats for a fixed number of rounds. Afterwards every patch is made one connected piece, and very small pieces are merged into the neighbor with which they share the longest border (then the one with the closest mean color, then the lowest ID). Pixels that the mask marks as missing get label 0 and place no seed. Pixels that no seed reaches use a limited fallback search.
+
+ The colors must be CIE Lab D50 values (finite, with absolute value up to 1,000,000). The result is published all at once: the labels go into your store through the transaction's commit callback, together with the region graph. If anything fails, `abort` is called, the previous result and its labels stay unchanged, and `commit` is never called. `assignmentStore` is private scratch space; it must not share memory with the final labels or the source, and both stores must give back what was written to them.
 
  Params:
-  request = Validated request dimensions, policies and resource limits.
-  input = Input values or callback; the operation reads it as described above.
-  assignmentStore = Caller-owned staging store for superpixel assignments.
-  transaction = Private staging plus commit/abort callbacks; see the transaction type for atomic publication requirements.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
-  metrics = Receives work/storage diagnostics; these can change on failure.
+  request = Image extent, SLIC settings and limits for memory, work and result size.
+  input = Reader that delivers Lab D50 colors row by row, for example from `colorSlicRgb`.
+  assignmentStore = Scratch store that you own; it holds the seed assignment of each pixel during the run.
+  transaction = Staging store plus `commit` and `abort` callbacks, which publish the final labels all at once or discard them.
+  published = Output: the finished segmentation and its region graph; changed only on success.
+  metrics = Output: counters of work and storage used; set even when the call fails.
 
  Returns:
- `ColorSlicError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `ColorSlicError.none` on success; any other value names the failure.
 +/
 ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
     ComponentStore assignmentStore,ComponentTransaction transaction,

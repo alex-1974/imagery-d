@@ -66,27 +66,27 @@ struct RegionDescriptor
     /// Population variance of finite edge observations, using their own count.
     double edgeVariance = 0;
 /++
-     Pixel-grid compactness 4*pi*area/perimeter², zero for an empty descriptor.
+ Measure how round a region is: 4π × area / perimeter², counted on the pixel grid. A compact blob scores close to 1, a long thin region close to 0.
 
      Returns:
-     4*pi*area/perimeter squared, bounded to [0,1].
-    +/
+ Roundness in [0, 1]; 0 for an empty region.
++/
     double compactness() const nothrow @nogc
     {const p=cast(double)statistics.perimeter;return p?min(1.,4*PI*statistics.pixels/(p*p)):0;}
 /++
-     Fractions of region pixels with finite edge/texture observations.
+ Tell for what share of the region's pixels an edge measurement exists.
 
      Returns:
-     Fraction of component pixels with finite edge observations.
-    +/
+ Fraction of the region's pixels with a finite edge value, in [0, 1].
++/
     double edgeCoverage() const nothrow @nogc
     {return statistics.pixels?statistics.edgeSamples/cast(double)statistics.pixels:0;}
 /++
-     Ditto.
+ Tell for what share of the region's pixels a texture measurement exists.
 
      Returns:
-     Fraction of component pixels with finite texture observations.
-    +/
+ Fraction of the region's pixels with a finite texture value, in [0, 1].
++/
     double textureCoverage() const nothrow @nogc
     {return statistics.pixels?statistics.textureSamples/cast(double)statistics.pixels:0;}
 }
@@ -202,11 +202,11 @@ struct RegionGraph
     private RegionGraphProvenance origin;
 
 /++
-     True only after a complete build/merge, including an empty valid mask.
+ Tell whether this graph is complete and can be used. An empty graph for an image without valid pixels also counts as complete.
 
      Returns:
-     True when this value contains a completed, usable result.
-    +/
+ `true` after a complete build or merge.
++/
     bool valid() const nothrow @nogc { return complete; }
 /++
      Sorted region records (ascending ID), without copying.
@@ -216,11 +216,11 @@ struct RegionGraph
     +/
     const(RegionDescriptor)[] regions() const nothrow @nogc { return descriptors; }
 /++
-     Unique undirected edges, sorted lexicographically by endpoints.
+ List every pair of touching regions once, as a `RegionEdge` that holds the length of their shared border and the edge evidence along it. The list is sorted by the two region IDs.
 
      Returns:
-     Read-only edges belonging to this graph snapshot.
-    +/
+ The edges of this graph, read-only.
++/
     const(RegionEdge)[] edges() const nothrow @nogc { return links; }
 /++
      Original-to-current IDs, sorted by original label; label zero maps to zero.
@@ -230,11 +230,11 @@ struct RegionGraph
     +/
     const(RegionLabel)[] labelMap() const nothrow @nogc { return labels; }
 /++
-     Immutable merge requests, retaining prior generations.
+ List the merges that produced this graph from the first one, in the order in which they were accepted.
 
      Returns:
-     Read-only accepted merge sequence.
-    +/
+ The accepted merges, read-only.
++/
     const(RegionMergeRecord)[] mergeHistory() const nothrow @nogc { return history; }
 /++
      Source/domain/feature/merge identity.
@@ -252,43 +252,43 @@ struct RegionGraph
         return low<descriptors.length && descriptors[low].statistics.id==id ? low : size_t.max;
     }
 /++
-     Allocation-free lookup; false initializes result to its empty sentinel.
+ Look up the measurements of one region: its area, bounds, color statistics, centroid and shape. This does not allocate.
 
      Params:
-      id = Component or graph identifier as described above.
-      result = Output parameter receiving the result described above.
+      id = Region label as it is in this graph.
+      result = Output: the region's measurements; reset to an empty value if the ID is unknown.
 
      Returns:
-     True with the identified region descriptor; false with a default-initialized out result if unavailable.
-    +/
+ `true` if the region exists.
++/
     bool tryRegion(uint id, out RegionDescriptor result) const nothrow @nogc
     {
         const index=find(id); if(index==size_t.max)return false;
         result=descriptors[index]; return true;
     }
 /++
-     Allocation-free CSR neighbor list; unknown IDs yield an empty slice.
+ List the regions that touch a region, sorted by their ID, each with the index of the shared `RegionEdge`. This does not allocate.
 
      Params:
-      id = Component or graph identifier as described above.
+      id = Region label as it is in this graph.
 
      Returns:
-     Read-only adjacency entries for the selected region, or an empty slice if unavailable.
-    +/
+ The neighbors of the region; an empty list if the ID is unknown.
++/
     const(RegionNeighbor)[] neighbors(uint id) const nothrow @nogc
     {
         const index=find(id); return index==size_t.max ? null : adjacency[offsets[index]..offsets[index+1]];
     }
 /++
-     Resolve original labels even after repeated merges; unknown labels fail.
+ Find out which region a label of the original labeling belongs to now, after any number of merges.
 
      Params:
-      id = Component or graph identifier as described above.
-      current = Current state or generation being compared.
+      id = Label from the original labeling, before any merge.
+      current = Output: the label of the region that now contains it; 0 if the original label is unknown.
 
      Returns:
-     True with the current representative label; false with the out value reset to zero if unavailable.
-    +/
+ `true` if the label is known.
++/
     bool tryResolveLabel(uint id, out uint current) const nothrow @nogc
     {
         if(!complete)return false;
@@ -422,15 +422,14 @@ private struct Work
 }
 
 /++
- Conservative staging payload for the declared capacities, independent of
-   source dimensions. Includes build/merge maps, row buffers and CSR staging.
+ Estimate the working memory that building or merging a region graph needs, in bytes, for given limits. The estimate is on the safe (high) side and does not depend on the image size.
 
  Params:
-  regions = Maximum region count.
-  edges = Preallocated row-major byte edge output; zero is background.
+  regions = Largest number of regions.
+  edges = Largest number of neighbor relations between regions.
 
  Returns:
- Conservative logical graph working-storage reservation for the supplied limits.
+ Estimated working memory in bytes.
 +/
 size_t regionGraphWorkBytes(uint regions,uint edges)
 {
@@ -531,22 +530,19 @@ private RegionGraph assemble(ref Work work,scope RegionLabel[] map,
 }
 
 /++
- Scan finalized labels and stable observations into an owned region graph.
-   Nonzero labels must refer to accepted finite-color observations. The caller
-   supplies already connected region labels; this operation does not relabel.
-   Source/store callbacks must reproduce the same revision across reads.
-   Two row buffers bound pixel scratch; hash capacities bound graph staging.
-   Callback exceptions become callbackFailure; D Errors propagate. Every failure
-   preserves published and all immutable aliases. No @nogc/nothrow promise.
+ Measure the labeled regions of an image and build a graph that records which regions touch.
+ For each region (every nonzero label) the graph stores area, bounds, color statistics, centroid, shape and evidence about edges and texture. For each pair of touching regions it stores the length of their shared border. The labels must already be finished and each label must be one connected piece: this function does not relabel. Every labeled pixel needs a finite color observation. The readers must return the same data every time they are asked.
+
+ The graph owns its data and keeps no pixels or label buffers. Only two rows are held at a time. If anything fails, `published` and all earlier results stay unchanged. An `Exception` thrown in a callback is reported as `callbackFailure`; a D `Error` propagates.
 
  Params:
-  request = Validated request dimensions, policies and resource limits.
-  labels = Label storage/callback; zero denotes excluded pixels and positive labels identify components.
-  input = Input values or callback; the operation reads it as described above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  request = Image extent, limits for regions, edges and memory, and a description of where the data comes from.
+  labels = Reader of the label image: 0 marks pixels that are left out, positive values identify connected regions.
+  input = Reader of color, texture and edge observations for each pixel.
+  published = Output: the new graph; changed only on success.
 
  Returns:
- `RegionGraphError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `RegionGraphError.none` on success; any other value names the failure.
 +/
 RegionGraphError tryBuildRegionGraph(RegionGraphRequest request,LabelReader labels,
     ComponentReader input,ref RegionGraph published)
@@ -636,23 +632,17 @@ private void combine(ref RegionDescriptor a,const RegionDescriptor b)
 }
 
 /++
- Merge adjacent regions without rewriting the original label store. IDs become
-   the minimum member ID. Each requested pair must be an edge in the input graph;
-   chains/batches are allowed, and batch order does not change reductions.
-   labelMap/tryResolveLabel retain original-label lineage across generations.
-   Statistics are combined with population-moment formulas; internal shared
-   sides disappear from perimeter and external edges aggregate their evidence.
-   Request domain/provenance must match the source graph. Cancellation, invalid
-   pairs or any budget failure preserve published (which may alias source).
+ Join pairs of touching regions in a graph and return the result as a new graph, without changing the label image.
+ Each pair you list must be an edge of the source graph. A merged region gets the smallest ID of its members. Chains of merges and batches are fine, and the order inside a batch does not change the result. Statistics are combined exactly (as for the union of the pixel sets); the border between merged regions disappears from the perimeter, and the evidence on other borders is added up. Use `tryResolveLabel` to find the region of an original label. The request must describe the same extent and data as the source. If a pair is invalid, the run is cancelled or a limit is exceeded, `published` stays as it was.
 
  Params:
-  source = Region graph to merge from. The operation only reads it.
-  merges = Ordered region pairs to merge, borrowed during this call.
-  request = Validated request dimensions, policies and resource limits.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  source = Graph to merge from; only read.
+  merges = Pairs of region labels to join, in order. Borrowed during the call.
+  request = Image extent, limits and description of the data; must match the source graph.
+  published = Output: the merged graph; changed only on success.
 
  Returns:
- `RegionGraphError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `RegionGraphError.none` on success; any other value names the failure.
 +/
 RegionGraphError tryMergeRegionGraph(scope ref const RegionGraph source,
     scope const RegionMerge[] merges,RegionGraphRequest request,ref RegionGraph published)
