@@ -747,43 +747,30 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
 }
 
 /++
- Stretch an RGB8 ROI using percentile bounds from a 65,536-bin XYZ-D65-Y
-    histogram. Encoded input bytes are interpreted as sRGB; alpha and metadata
-    are not inferred. Y is measured after decoding to linear light. Each pixel is
-    scaled uniformly in linear RGB, preserving chromaticity until optional hard
-    clipping. Black pixels remain black because their chromaticity is undefined.
+ Stretch the contrast of an RGB image so that its darkest and brightest typical values reach black and white, and return the result as a new float raster.
+ The function measures the brightness (luminance) of the pixels in the region and finds the two values below which `lowerPercentile` and `upperPercentile` percent of the pixels lie. Brightness at or below the lower value becomes 0, at or above the upper value becomes 1, and brightness in between is rescaled. If both values fall in the same histogram bin, the brightness is left unchanged. Each pixel is scaled uniformly in linear light, so colors keep their hue until optional hard clipping.
 
-    The histogram bins are uniform on [0,1], with bin `floor(Y*65536)` and 1.0
-    assigned to the final bin. Percentiles use nearest-rank selection. The bin
-    width is 1/65536 in computed float Y; values close to a boundary follow float
-    rounding. Bin bounds are used as threshold representatives. The optional
-    binary mask affects threshold estimation only; all pixels in the ROI are
-    transformed.
+ Encoded input bytes are interpreted as sRGB; alpha and metadata are not inferred. Y is measured after decoding to linear light, in a 65,536-bin XYZ-D65 histogram. Black pixels remain black because their chromaticity is undefined.
 
-    `Clip=true` clamps linear RGB to [0,1] before sRGB encoding. `Clip=false`
-    returns `outOfGamut` and preserves the prior output if any transformed pixel
-    leaves that range. The policy is selected at compile time with `static if`.
-    Output is a new ROI-local interleaved `RasterLease!float` of normalized
-    encoded-sRGB samples, published only on full success. The calculation uses
-    float arithmetic. Output encoding linearly interpolates a compiler-tuned
-    table (4,096 intervals for DMD and 1,024 for LDC) sampled through color-d.
-    The byte budget limits only the new pixel
-    payload.
+ The histogram bins are uniform on [0,1], with bin `floor(Y*65536)` and 1.0 assigned to the final bin. Percentiles use nearest-rank selection. The bin width is 1/65536 in computed float Y; values close to a boundary follow float rounding. Bin bounds are used as threshold representatives. The optional binary mask affects threshold estimation only; all pixels in the ROI are transformed.
+
+ `Clip=true` clamps linear RGB to [0,1] before sRGB encoding. `Clip=false` returns `outOfGamut` and preserves the prior output if any transformed pixel leaves that range. The policy is selected at compile time with `static if`. Output is a new ROI-local interleaved `RasterLease!float` of normalized encoded-sRGB samples, published only on full success. The calculation uses float arithmetic. Output encoding linearly interpolates a compiler-tuned table (4,096 intervals for DMD and 1,024 for LDC) sampled through color-d. The byte budget limits only the new pixel payload.
 
   Params:
    pixels = Three-plane stored RGB8 image; byte values are encoded sRGB.
    roi = Nonempty in-bounds source region.
-   lowerPercentile = Integer percentile from 0 through 99.
-   upperPercentile = Integer percentile greater than lowerPercentile and
+   lowerPercentile = Integer percentile from 0 through 99; luminance at or below this percentile becomes black.
+   upperPercentile = Integer percentile greater than `lowerPercentile` and at most 100; luminance at or above it becomes white.
    at most 100.
    maxResultBytes = Maximum new float pixel payload.
-   published = Output owner replaced only on success.
+   published = Output: the new float raster, replaced only on success.
    workerLimit = Requested worker cap passed to raster-d's bounded row
    executor. Zero selects sequential execution.
    minimumChunk = Minimum logical rows per scheduled chunk; defaults to 32.
 
   Returns:
-  `LuminanceStretchError.none` on success.
+ `LuminanceStretchError.none` on success; any other value names the failure.
+
 
  Throws:
  Runtime allocation exceptions and Errors may propagate; the returned status does not promise recovery from fatal allocation failure.
@@ -826,25 +813,25 @@ LuminanceStretchError tryRgbLuminanceStretchOwned(bool Clip = true)(
 
 
 /++
- Same operation with a binary mask used only to estimate percentile bounds.
-    Mask bytes equal to zero are excluded from the histogram; any nonzero byte is
-    included once. Every pixel in `roi` is transformed regardless of mask value.
+ Stretch the contrast like the unmasked overload, measuring the percentiles only over the pixels that a mask selects.
+ Mask bytes equal to zero are excluded from the histogram; any nonzero byte is included once. Every pixel in `roi` is transformed regardless of its mask value.
 
   Params:
    pixels = Three-plane stored RGB8 image; byte values are encoded sRGB.
    roi = Nonempty in-bounds source region.
-   lowerPercentile = Integer percentile from 0 through 99.
-   upperPercentile = Integer percentile greater than lowerPercentile and
+   lowerPercentile = Integer percentile from 0 through 99; luminance at or below this percentile becomes black.
+   upperPercentile = Integer percentile greater than `lowerPercentile` and at most 100; luminance at or above it becomes white.
    at most 100.
    selection = One-plane byte mask with the same dimensions as `pixels`.
    maxResultBytes = Maximum new float pixel payload.
-   published = Output owner replaced only on success.
+   published = Output: the new float raster, replaced only on success.
    workerLimit = Requested worker cap passed to raster-d's bounded row
    executor. Zero selects sequential execution.
    minimumChunk = Minimum logical rows per scheduled chunk; defaults to 32.
 
   Returns:
-  `LuminanceStretchError.none` on success.
+ `LuminanceStretchError.none` on success; any other value names the failure.
+
 
  Throws:
  Runtime allocation exceptions and Errors may propagate; the returned status does not promise recovery from fatal allocation failure.

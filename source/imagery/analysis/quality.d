@@ -42,25 +42,18 @@ unittest
 }
 
 /++
- Measure noise, gradient energy and detail frequency inside a scalar image.
-
-  Use this to compare image quality in a declared scalar unit; thresholds and
-  scene interpretation belong to the caller. Only complete finite 3x3 stencils
-  are included. Noise sigma has input units, energy has squared input units per
-  pixel squared, and detail frequency has cycles per pixel. Source and working
-  memory must be disjoint. Working memory may be reordered even when the result
-  is not replaced. The operation allocates no storage.
+ Rate an image region with three numbers: how noisy it is, how strong its brightness changes are (gradient energy) and how fine its detail is (detail frequency).
+ Use it to compare image quality in a declared scalar unit; thresholds and scene interpretation belong to the caller. Only complete finite 3x3 stencils are included. Noise sigma has input units, energy has squared input units per pixel squared, and detail frequency has cycles per pixel. Source and working memory must be disjoint. Working memory may be reordered even when the result is not replaced. The operation allocates no storage.
 
  Params:
   source = Read-only dense float32 scalar plane with exactly w*h samples.
   w = Image width in pixels.
   h = Image height in pixels.
   scratch = Caller-owned double working array of at least w*h elements, disjoint from source; overwritten and reordered.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  published = Output: the three measurements, replaced only on success.
 
  Returns:
- True on success. False for invalid dimensions/storage or no usable
-  interior; the previous output parameter remains unchanged.
+ `true` on success. `false` for invalid dimensions or storage, or when the region has no usable interior; the previous output stays unchanged.
 +/
 bool tryRegionQuality(scope const(float)[] source, size_t w, size_t h,
     scope double[] scratch, ref RegionQuality published) nothrow @nogc

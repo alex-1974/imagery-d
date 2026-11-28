@@ -69,17 +69,15 @@ private bool exposureOwnedBytes(size_t bytes, ref OwnedByteResource owner)
 }
 
 /++
- Create an owned float32 raster with an exposure adjustment.
-
-   Unsigned inputs are normalized by their type maximum. Float samples retain
-   their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
+ Brighten or darken an image the way a camera exposure setting does, and return the result as a new float raster.
+ Each stop doubles the brightness (positive stops) or halves it (negative stops): every affected sample is multiplied by 2^stops and clipped to [0, 1]. Unsigned inputs are normalized by their type maximum. Float samples retain their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
 
  Params:
   source = Borrowed raster, read only during the call.
   roi = Nonempty source-pixel rectangle fully inside src.
   affected = One flag per plane; false keeps that plane unchanged.
-  settings = Finite exposure stops in [-32,32].
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
+  settings = Exposure change in stops, finite and in [-32, 32]; each stop doubles the brightness.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
   published = Receives the independent raster on success and is unchanged on reported failure.
 
  Returns:
@@ -131,18 +129,16 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Create an owned float32 raster with an exposure adjustment.
-
-   Unsigned inputs are normalized by their type maximum. Float samples retain
-   their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
+ Change the exposure like the unmasked overload, but only as far as a byte mask allows.
+ Where the mask is 255 the exposure change applies fully, where it is 0 the sample stays as it was, and values in between blend the two. Unsigned inputs are normalized by their type maximum. Float samples retain their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
 
  Params:
   source = Borrowed raster, read only during the call.
   roi = Nonempty source-pixel rectangle fully inside src.
   affected = One flag per plane; false keeps that plane unchanged.
-  settings = Finite exposure stops in [-32,32].
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
+  settings = Exposure change in stops, finite and in [-32, 32]; each stop doubles the brightness.
+  mask = Byte mask in the source grid: 0 keeps the original sample, 255 applies the change fully, values between blend.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
   published = Receives the independent raster on success and is unchanged on reported failure.
 
  Returns:
@@ -189,17 +185,15 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Create an owned float32 raster using one piecewise-linear curve on selected planes.
-
-   Unsigned input is normalized by its type maximum. No color transfer or
-   alpha handling is inferred. Output coordinates begin at (0,0).
+ Remap the brightness values of an image along a curve that you define with control points, and return the result as a new float raster.
+ The curve is a polyline through the points; each point pairs an input value with the output value it should become, both in [0, 1]. Values between two points are interpolated on the straight line between them. Unsigned input is normalized by its type maximum. No color transfer or alpha handling is inferred. Output coordinates begin at (0,0).
 
  Params:
   source = Borrowed source raster.
   roi = Nonempty contained source-pixel rectangle.
   affected = One flag per plane; false keeps that plane unchanged.
-  points = At least two normalized control points with strictly increasing x, borrowed during this call.
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
+  points = At least two control points, each pairing an input value (x) with an output value (y), with strictly increasing x. Borrowed during this call.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
   published = Replaced on success; unchanged on reported failure.
 
  Returns:
@@ -251,18 +245,16 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Create an owned float32 raster using one piecewise-linear curve on selected planes.
-
-   Unsigned input is normalized by its type maximum. No color transfer or
-   alpha handling is inferred. Output coordinates begin at (0,0).
+ Remap brightness along a curve like the unmasked overload, but only as far as a byte mask allows.
+ Where the mask is 255 the curve applies fully, where it is 0 the sample stays as it was, and values in between blend the two. Unsigned input is normalized by its type maximum. No color transfer or alpha handling is inferred. Output coordinates begin at (0,0).
 
  Params:
   source = Borrowed source raster.
   roi = Nonempty contained source-pixel rectangle.
   affected = One flag per plane; false keeps that plane unchanged.
-  points = At least two normalized control points with strictly increasing x, borrowed during this call.
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
+  points = At least two control points, each pairing an input value (x) with an output value (y), with strictly increasing x. Borrowed during this call.
+  mask = Byte mask in the source grid: 0 keeps the original sample, 255 applies the change fully, values between blend.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
   published = Replaced on success; unchanged on reported failure.
 
  Returns:
@@ -310,7 +302,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Scale one finite sample by an exposure adjustment and clip to [0,1].
+ Make one value brighter or darker by a number of stops: multiply it by 2^stops and clip the result to [0, 1].
 
  Params:
   input = Finite scalar input.
@@ -318,7 +310,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
   output = Receives the clipped sample; reset to NaN on entry and on early failure.
 
  Returns:
- True on success, false for invalid stops or nonfinite input.
+ `true` on success; `false` for invalid stops or a nonfinite input.
 +/
 bool tryExposure(double input, Exposure settings, out double output)
 @safe pure nothrow @nogc
@@ -333,13 +325,12 @@ bool tryExposure(double input, Exposure settings, out double output)
 }
 
 /++
- Map one sample through a piecewise-linear normalized curve.
-
-   Inputs beyond the first/last x use the respective endpoint y value.
+ Map one value through a curve that is defined by control points joined by straight lines.
+ Inputs before the first point or after the last point take the output value of that end point.
 
  Params:
   input = Finite scalar to map.
-  points = At least two finite points in [0,1] squared with strictly increasing x; borrowed only during the call.
+  points = At least two finite control points in [0, 1] squared, with strictly increasing x. Borrowed only during the call.
   output = Receives the mapped sample; reset to NaN on entry and on early failure.
 
  Returns:

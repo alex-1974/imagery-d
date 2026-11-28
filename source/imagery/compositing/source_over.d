@@ -74,11 +74,12 @@ struct RgbaNormalized
 
 
 /++
- Blend two numeric color channels without alpha compositing or validation.
+ Combine one color channel of the top pixel with the same channel of the pixel underneath, using a blend mode such as multiply or screen.
+ This applies the blend formula only; it does not composite by alpha and does not validate its inputs.
 
  Params:
-  source = Source channel in the caller-selected color domain.
-  destination = Destination channel in the same domain.
+  source = Channel value of the top pixel, in the caller-selected color domain.
+  destination = Channel value of the pixel underneath, in the same domain.
   mode = Normal, multiply, screen, darken or lighten.
 
  Returns:
@@ -103,20 +104,14 @@ private bool inUnit(double value) @safe pure nothrow @nogc
 }
 
 /++
- Composite one normalized source pixel over a destination pixel.
-
-  Association is supplied explicitly; no transfer-function conversion occurs.
-  For straight samples, RGB is divided by output alpha; zero output alpha yields
-  transparent black. Premultiplied samples use source RGB plus destination RGB
-  scaled by one minus source alpha. The operation validates component ranges but
-  does not enforce RGB<=alpha for premultiplied samples. Only declared enum values
-  are supported; unknown association values currently follow the straight branch.
+ Put one pixel on top of another, taking the top pixel's transparency (alpha) into account, and return the combined pixel ("source-over" compositing).
+ Colors are either straight (stored separately from alpha) or premultiplied (already multiplied by alpha); `association` says which. No transfer-function conversion occurs. For straight samples, RGB is divided by output alpha; zero output alpha yields transparent black. Premultiplied samples use source RGB plus destination RGB scaled by one minus source alpha. The operation validates component ranges but does not enforce RGB<=alpha for premultiplied samples. Only declared enum values are supported; unknown association values currently follow the straight branch.
 
  Params:
   source = Pixel placed on top; alpha and color components lie in [0, 1].
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  destination = Pixel underneath; alpha and color components lie in [0, 1].
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
-  result = Output parameter receiving the result described above.
+  result = Output: the combined pixel; reset to `RgbaNormalized.init` on entry.
 
  Returns:
  none on success, invalidParameters for alpha outside [0,1] or nonfinite
@@ -156,17 +151,15 @@ SourceOverError trySourceOver(
 }
 
 /++
- Blend source color channels, then composite source over destination.
-
-   Use normal for ordinary source-over. Association is explicit and is not
-   changed automatically. The formulas operate in the supplied numeric space.
+ Blend the color of the top pixel with the pixel underneath using a blend mode (for example multiply), then put it on top as `trySourceOver` does.
+ Use `normal` for ordinary source-over. Association is explicit and is not changed automatically. The formulas operate in the supplied numeric space.
 
  Params:
-  source = Normalized source RGBA sample.
-  destination = Normalized destination RGBA sample.
+  source = Normalized RGBA pixel placed on top.
+  destination = Normalized RGBA pixel underneath.
   association = Straight or premultiplied representation.
-  mode = Channel blend mode.
-  result = Receives the composite; reset to RgbaNormalized.init on entry.
+  mode = How the colors are combined: normal, multiply, screen, darken or lighten.
+  result = Output: the combined pixel; reset to `RgbaNormalized.init` on entry.
 
  Returns:
  none on success, invalidParameters for invalid alpha, or nonFiniteSample for invalid color components.
@@ -187,18 +180,17 @@ SourceOverError tryBlendSourceOver(
 }
 
 /++
- Composite with explicit validity flags. Validity is not alpha and is never
-    inferred from the pixel values. An invalid source contributes nothing; when
-    only one contributor is valid, that contributor is returned unchanged.
+ Put one pixel on top of another like `trySourceOver`, but leave out a pixel that is marked as missing.
+ Validity is not alpha and is never inferred from the pixel values. An invalid source contributes nothing; when only one contributor is valid, that contributor is returned unchanged.
 
  Params:
   source = Pixel placed on top; alpha and color components lie in [0, 1].
   sourceValid = Whether the source sample is present, independently of alpha.
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  destination = Pixel underneath; alpha and color components lie in [0, 1].
   destinationValid = Whether the destination sample is present, independently of alpha.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
-  result = Output parameter receiving the result described above.
-  resultValid = Receives contributor validity; reset to false on entry and may change before a later reported error.
+  result = Output: the combined pixel.
+  resultValid = Output: whether the result contains a valid contributor; reset to false on entry and may change before a later reported error.
 
  Returns:
  `SourceOverError.none` on success; any other value names the failure. Use the outputs only after `none`.
@@ -232,21 +224,16 @@ private bool ownedBytes(size_t bytes, ref OwnedByteResource owner)
 }
 
 /++
- Create an independent packed RGBA8 source-over result for a pixel region.
-
-   Inputs are borrowed for this call. Association is explicit; the operation
-   normalizes byte samples and does not perform a color transfer conversion.
-   The result is replaced only after all requested pixels have been produced;
-   a reported failure leaves the previous result unchanged. See trySourceOver
-   for scalar math and tryValidityAwareSourceOver for contributor selection.
+ Put a region of one RGBA8 image on top of another and return the combined region as a new raster that owns its pixels.
+ Inputs are borrowed for this call. Association is explicit; the operation normalizes byte samples and does not perform a color transfer conversion. The result is replaced only after all requested pixels have been produced; a reported failure leaves the previous result unchanged. See `trySourceOver` for the scalar math and `tryValidityAwareSourceOver` for contributor selection.
 
  Params:
   source = Borrowed RGBA8 raster view with the pixels placed on top.
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  destination = Borrowed RGBA8 raster view with the pixels underneath, of the same grid as `source`.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
+  published = Output: the new RGBA8 raster, replaced only on success.
 
  Returns:
  none on success, otherwise invalidParameters or a sample failure.
@@ -268,22 +255,17 @@ SourceOverError tryRgbaSourceOverOwned(
 }
 
 /++
- Create an independent packed RGBA8 source-over result for a pixel region.
-
-   Inputs are borrowed for this call. Association is explicit; the operation
-   normalizes byte samples and does not perform a color transfer conversion.
-   The result is replaced only after all requested pixels have been produced;
-   a reported failure leaves the previous result unchanged. See trySourceOver
-   for scalar math and tryValidityAwareSourceOver for contributor selection.
+ Put a region of one RGBA8 image on top of another like `tryRgbaSourceOverOwned`, after combining the colors with a blend mode such as multiply.
+ Inputs are borrowed for this call. Association is explicit; the operation normalizes byte samples and does not perform a color transfer conversion. The result is replaced only after all requested pixels have been produced; a reported failure leaves the previous result unchanged. See `trySourceOver` for the scalar math and `tryValidityAwareSourceOver` for contributor selection.
 
  Params:
   source = Borrowed RGBA8 raster view with the pixels placed on top.
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  destination = Borrowed RGBA8 raster view with the pixels underneath, of the same grid as `source`.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
-  mode = Explicit blend or materialization mode.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  mode = How the colors are combined: normal, multiply, screen, darken or lighten.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
+  published = Output: the new RGBA8 raster, replaced only on success.
 
  Returns:
  none on success, otherwise invalidParameters or a sample failure.
@@ -351,24 +333,19 @@ SourceOverError tryRgbaSourceOverOwnedMode(
 }
 
 /++
- Create an independent packed RGBA8 source-over result for a pixel region.
-
-   Inputs are borrowed for this call. Association is explicit; the operation
-   normalizes byte samples and does not perform a color transfer conversion.
-   The result is replaced only after all requested pixels have been produced;
-   a reported failure leaves the previous result unchanged. See trySourceOver
-   for scalar math and tryValidityAwareSourceOver for contributor selection.
+ Put a region of one RGBA8 image on top of another like `tryRgbaSourceOverOwnedMode`, leaving out pixels that two validity rasters mark as missing.
+ Inputs are borrowed for this call. Association is explicit; the operation normalizes byte samples and does not perform a color transfer conversion. The result is replaced only after all requested pixels have been produced; a reported failure leaves the previous result unchanged. See `trySourceOver` for the scalar math and `tryValidityAwareSourceOver` for contributor selection.
 
  Params:
   source = Borrowed RGBA8 raster view with the pixels placed on top.
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  destination = Borrowed RGBA8 raster view with the pixels underneath, of the same grid as `source`.
   sourceValidity = Single-plane byte validity raster matching the source grid; nonzero is valid.
   destinationValidity = Single-plane byte validity raster matching the destination grid; nonzero is valid.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
-  mode = Explicit blend or materialization mode.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  mode = How the colors are combined: normal, multiply, screen, darken or lighten.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
+  published = Output: the new RGBA8 raster, replaced only on success.
 
  Returns:
  none on success, otherwise invalidParameters or a sample failure.

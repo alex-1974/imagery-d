@@ -73,22 +73,18 @@ private bool fractionLess(ulong a, ulong b, ulong c, ulong d)
 }
 
 /++
- Build RGB byte lookup tables matching one histogram’s CDF to another.
+ Build lookup tables that make the colors of one image follow the color distribution of another.
+ For each channel, a byte of the source image is mapped to the byte of the reference image that has the same rank, so the adjusted image gets about the histogram of the reference. Apply the tables to the bytes of the source image. The channels are matched one by one; this is not a colorimetric conversion.
 
-  Use these tables for per-channel distribution matching, not colorimetric
-  conversion. Each source byte selects the first reference byte whose inclusive
-  CDF reaches its source CDF. Equal channel histograms use an exact identity
-  table, including empty bins. Counts are compared without overflowing ulong
-  products. No allocation occurs.
+ Each source byte selects the first reference byte whose inclusive CDF (the share of pixels at or below that byte) reaches its source CDF. Equal channel histograms use an exact identity table, including empty bins. Counts are compared without overflowing ulong products. No allocation occurs.
 
  Params:
   source = Histogram of the image to adjust; the tables map its distribution onto `reference`.
-  reference = Reference histogram or fitted profile for matching.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  reference = Histogram of the image whose distribution the tables should reproduce.
+  published = Output: the lookup tables, indexed as [channel][source byte], assigned on success.
 
  Returns:
- True on success. False for empty or inconsistent histograms, leaving
-  the previous output tables unchanged.
+ `true` on success. `false` for empty or inconsistent histograms; the previous tables stay unchanged.
 +/
 bool tryRgbHistogramMatchingLut(const ref RgbHistogram256 source,
     const ref RgbHistogram256 reference, ref ubyte[256][3] published)
@@ -139,18 +135,15 @@ unittest
 }
 
 /++
- Compute inclusive cumulative counts for each stored RGB byte, through
-   that byte. At index 255 each channel equals includedPixels. The result
-   remains all zero for a valid all-excluded histogram. A malformed public
-   record (any channel total differs from includedPixels) returns false and
-   leaves published unchanged. No raster access or allocation occurs.
+ Count, for each channel, how many pixels lie at or below every byte value (the cumulative histogram).
+ At index 255 each channel equals `includedPixels`. The result remains all zero for a valid histogram in which every pixel was excluded. A malformed record (any channel total differs from `includedPixels`) returns false and leaves `published` unchanged. No raster access or allocation occurs.
 
  Params:
   histogram = Completed RGB histogram returned by tryRgbHistogram256.
-  published = Three 256-entry cumulative arrays, assigned on success.
+  published = Output: three 256-entry cumulative counts, one per channel, assigned on success.
 
  Returns:
- true for a valid record, false otherwise.
+ `true` for a valid record, `false` otherwise.
 +/
 bool tryRgbCumulativeCounts(
     const ref RgbHistogram256 histogram,
@@ -174,23 +167,16 @@ bool tryRgbCumulativeCounts(
 }
 
 /++
- Find each channel's nearest-rank stored-byte percentile. The percentile
-   is an integer from 0 through 100. Zero selects the minimum observed byte;
-   for 1..100 the one-based rank is ceil(percentile * includedPixels / 100).
-   The smallest byte whose cumulative count reaches that rank is returned.
-   This is a discrete order statistic with no interpolation or colour-space
-   conversion. An empty selection, percentile above 100, or malformed public
-   record returns false and leaves published unchanged. The computation is
-   exact for the full ulong count domain without an overflowing product.
-   No raster access or allocation occurs.
+ Find, for each channel, the byte value below which a given percentage of the pixels lie.
+ Percentile 50, for example, gives the middle value of each channel. The percentile is an integer from 0 through 100. Zero selects the minimum observed byte; for 1..100 the one-based rank is ceil(percentile * includedPixels / 100), and the smallest byte whose cumulative count reaches that rank is returned (the nearest-rank method). This is a discrete order statistic with no interpolation or colour-space conversion. An empty selection, a percentile above 100 or a malformed record returns false and leaves `published` unchanged. The computation is exact for the full ulong count domain without an overflowing product. No raster access or allocation occurs.
 
  Params:
   histogram = Completed RGB histogram returned by tryRgbHistogram256.
   percentile = Whole-number percentile in [0, 100].
-  published = R, G, B stored-byte values, assigned on success.
+  published = Output: the byte values for R, G and B, assigned on success.
 
  Returns:
- true when a nonempty valid record yields all three values.
+ `true` when a nonempty valid histogram yields all three values.
 +/
 bool tryRgbPercentile(
     const ref RgbHistogram256 histogram,
@@ -224,30 +210,20 @@ bool tryRgbPercentile(
 }
 
 /++
- Build a per-channel RGB8 contrast-stretch lookup table from two observed
-   nearest-rank percentiles. Each channel maps its lower observed byte to 0,
-   its upper observed byte to 255, and clamps outside that interval. Interior
-   bytes use linear interpolation rounded to nearest integer, with ties up.
-   If both percentiles select the same byte in a channel, that channel's
-   entire table is the identity: no arbitrary black/white choice is made.
+ Build a lookup table that stretches the contrast of each channel, so that dark values become black and bright values become white.
+ The two percentiles pick a dark and a bright byte in each channel. The dark byte maps to 0, the bright byte to 255, bytes outside that interval are clamped, and bytes between are scaled linearly (rounded to the nearest integer, ties up). If both percentiles select the same byte in a channel, that channel's table is the identity: no arbitrary black/white choice is made.
 
-   The histogram's binary mask, if any, selects pixels only for estimating
-   these three pairs of thresholds. This table has no pixel-selection rule:
-   a consumer decides which image pixels to transform. Applying it to stored
-   RGB bytes does not perform colour management, gamma correction or alpha
-   processing. The table is a fixed-size value; no raster is read and no
-   allocation occurs. Invalid percentile order, an empty selection or a
-   malformed public histogram record returns false and preserves published.
+ The histogram's binary mask, if any, selects pixels only for estimating these three pairs of thresholds. This table has no pixel-selection rule: a consumer decides which image pixels to transform. Applying it to stored RGB bytes does not perform colour management, gamma correction or alpha processing. The table is a fixed-size value; no raster is read and no allocation occurs. An invalid percentile order, an empty selection or a malformed histogram returns false and preserves `published`.
 
  Params:
   histogram = Completed RGB histogram returned by tryRgbHistogram256.
   lowerPercentile = Integer lower nearest-rank percentile in [0, 100].
   upperPercentile = Integer upper nearest-rank percentile in [0, 100],
   strictly greater than lowerPercentile.
-  published = Mapping indexed as [channel][storedByte], assigned on success.
+  published = Output: the mapping, indexed as [channel][stored byte], assigned on success.
 
  Returns:
- true when the full lookup table is published.
+ `true` when the full lookup table is published, `false` otherwise.
 +/
 bool tryRgbPercentileStretchLut(
     const ref RgbHistogram256 histogram,
@@ -288,27 +264,17 @@ bool tryRgbPercentileStretchLut(
 }
 
 /++
- Build a separate equalization lookup table for each stored RGB8 channel.
-   For a nonconstant channel, the first observed byte maps to 0 and each
-   later byte maps to roundHalfUp(255 * (CDF(byte) - CDF(first)) /
-   (includedPixels - CDF(first))). Bytes before the first observed byte map
-   to 0. A channel with only one observed byte gets an identity table, so a
-   flat channel is not arbitrarily recoloured. Integer arithmetic is exact
-   through the full ulong count domain; no floating-point CDF is formed.
+ Build lookup tables that spread the values of each channel evenly over 0..255 (histogram equalization).
+ For a nonconstant channel, the first observed byte maps to 0 and each later byte maps to roundHalfUp(255 * (CDF(byte) - CDF(first)) / (includedPixels - CDF(first))), where CDF(b) is the number of pixels at or below byte b. Bytes before the first observed byte map to 0. A channel with only one observed byte gets an identity table, so a flat channel is not arbitrarily recoloured. Integer arithmetic is exact through the full ulong count domain; no floating-point CDF is formed.
 
-   A histogram's optional binary mask only determines which samples estimate
-   the distribution. This table itself does not choose output pixels. Applying
-   it independently to stored RGB channels may change colour relationships;
-   there is no luminance, transfer-function, ICC, alpha or NoData inference.
-   A malformed public histogram or empty selection returns false and preserves
-   published. No raster is read or allocated.
+ A histogram's optional binary mask only determines which samples estimate the distribution. This table itself does not choose output pixels. Applying it independently to stored RGB channels may change colour relationships; there is no luminance, transfer-function, ICC, alpha or NoData inference. A malformed histogram or an empty selection returns false and preserves `published`. No raster is read or allocated.
 
  Params:
   histogram = Completed RGB histogram returned by tryRgbHistogram256.
-  published = Mapping indexed as [channel][storedByte], assigned on success.
+  published = Output: the mapping, indexed as [channel][stored byte], assigned on success.
 
  Returns:
- true when all three lookup tables are published.
+ `true` when all three lookup tables are published, `false` otherwise.
 +/
 bool tryRgbEqualizationLut(
     const ref RgbHistogram256 histogram,
@@ -567,25 +533,17 @@ private RgbHistogramError calculate(
 }
 
 /++
- Build stored 8-bit R, G and B channel histograms over a nonempty ROI.
-   This image-specific operation accepts exactly three channels already
-   interpreted by the caller as R, G, B in that order. Planar, interleaved
-   and signed-stride raster views are read through raster-d. It does not
-   convert transfer functions, infer alpha, compute luma or assign units.
+ Count how many pixels have each value, separately for the red, green and blue channel (a histogram with 256 bins).
+ Besides the counts, the result holds the smallest and largest value and the mean of each channel. The input must have exactly three channels that the caller has already interpreted as R, G, B in that order. Planar, interleaved and signed-stride raster views are accepted. The function does not convert transfer functions, infer alpha, compute luma or assign units.
 
-   Unmasked channel counts use raster-d v0.3 histogram256 on a zero-copy
-   ROI. The masked overload uses checked sample access because raster-d has
-   no masked histogram. Both paths derive statistics from the exact bins.
+ Unmasked channel counts use raster-d v0.3 histogram256 on a zero-copy ROI. The masked overload uses checked sample access because raster-d has no masked histogram. Both paths derive statistics from the exact bins.
 
-   The output is a fixed-size stack-compatible value; no pixel backing,
-   cache, metadata graph or sample buffer is allocated. On every normally
-   returned error, published retains its prior full value. Source storage
-   must not be concurrently modified. No nothrow or OOM-Error promise.
+ The output is a fixed-size stack-compatible value; no pixel backing, cache, metadata graph or sample buffer is allocated. On every normally returned error, `published` retains its prior full value. Source storage must not be concurrently modified. No nothrow or OOM-Error promise.
 
  Params:
-  rgb = Borrowed u8 R/G/B input, exactly three source planes.
-  roi = Nonempty source-bounded rectangle.
-  published = Complete statistics published only on success.
+  rgb = Borrowed byte raster with exactly three planes, in the order red, green, blue.
+  roi = Nonempty rectangle in source coordinates; it must lie inside the input.
+  published = Output: the histogram, replaced only on success.
 
  Returns:
  RgbHistogramError.none on success, otherwise a precise error.
@@ -600,18 +558,14 @@ RgbHistogramError tryRgbHistogram256(
 }
 
 /++
- Build an RGB histogram using an explicit validity/NoData mask.
-
-    Unlike the selection-mask overload, zero means that the source sample is not
-    valid and must not contribute to statistics; nonzero means valid. The mask
-    does not alter pixels and is not an editing-selection or alpha policy. The
-    caller is responsible for constructing it from source-specific NoData rules.
+ Build the red, green and blue histograms, leaving out pixels that a validity mask marks as invalid.
+ Unlike the selection-mask overload, zero means that the source sample is not valid and must not contribute to statistics; nonzero means valid. The mask does not alter pixels and is not an editing-selection or alpha policy. The caller is responsible for constructing it from source-specific NoData rules.
 
  Params:
-  rgb = Encoded sRGB8 input; no physical spectral-band roles are inferred.
+  rgb = Borrowed byte raster with exactly three planes of encoded sRGB8 data, in the order red, green, blue.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
-  validity = Explicit validity data/callback; nonzero is valid and is independent of alpha.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  validity = One-plane byte raster: zero marks an invalid pixel (NoData), nonzero a valid one. Independent of alpha.
+  published = Output: the histogram, replaced only on success.
 
  Returns:
  `RgbHistogramError.none` on success; any other value names the failure. Use the outputs only after `none`.
@@ -689,23 +643,16 @@ unittest
 }
 
 /++
- Build the same histogram with an explicit binary pixel-inclusion mask.
+ Build the red, green and blue histograms for the selected pixels only.
+ `selection` is a borrowed one-channel byte raster on the FULL source grid. A zero byte omits a pixel entirely; ANY nonzero byte (including 1, 128 or 255) includes each of its three channels exactly ONCE. This is NOT the fractional editing-strength behavior of the Levels mask. The mask is not inferred from alpha or NoData and is not retained after return.
 
-   selection is a borrowed one-channel u8 raster on the FULL source grid.
-   A zero byte omits a pixel entirely; ANY nonzero byte (including 1, 128
-   or 255) includes each of its three channels exactly ONCE. This is NOT
-   the fractional editing-strength behavior of the Levels mask. The mask
-   is not inferred from alpha or NoData and is not retained after return.
-
-   All-excluded ROIs return success with zero bins and statistics.
-   An invalid mask or failed sample read preserves published. See the
-   unmasked overload's compiled example for both forms and failure handling.
+ If every pixel of the ROI is excluded, the call succeeds with zero bins and statistics. An invalid mask or a failed sample read preserves `published`. See the unmasked overload's compiled example for both forms and failure handling.
 
  Params:
   rgb = Borrowed three-plane stored-u8 RGB input.
   roi = Nonempty rectangle in source coordinates.
   selection = Full-source-size one-plane inclusion mask.
-  published = Output record, replaced only on success.
+  published = Output: the histogram, replaced only on success.
 
  Returns:
  RgbHistogramError.none or an error preserving the previous record.

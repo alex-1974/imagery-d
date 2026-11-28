@@ -219,23 +219,17 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Create an independent float32 raster with brightness/contrast applied.
+ Make an image brighter or darker (brightness) and flatter or more contrasty (contrast), and return the result as a new float raster.
+ Brightness adds a constant to every sample. Contrast scales each sample's distance from the middle value 0.5, so more contrast pushes values apart and less pulls them together. Results are clipped to [0, 1].
 
-   Unsigned samples are normalized by their type maximum. Float samples are
-   used as supplied. Nonfinite float samples pass through. An optional
-   ubyte mask blends original and mapped samples with weight mask/255.
-   Only affected channels are mapped. Other channels retain their normalized
-   values; float samples are copied without arithmetic, including NaN, infinity
-   and signed zero. A zero mask weight also copies the original sample directly.
-   No alpha or NoData semantics are inferred.
-   The output starts at (0,0) and has the requested region dimensions.
+ Unsigned samples are normalized by their type maximum. Float samples are used as supplied. Nonfinite float samples pass through. Only affected channels are mapped. Other channels retain their normalized values; float samples are copied without arithmetic, including NaN, infinity and signed zero. No alpha or NoData semantics are inferred. The output starts at (0,0) and has the requested region dimensions.
 
  Params:
   src = Borrowed source raster; kept only for this call.
   roi = Nonempty source-pixel rectangle fully inside src.
   affected = One flag per source plane; true maps the channel and false copies its normalized value.
-  settings = Finite brightness/contrast settings.
-  maxResultBytes = Limit on requested output pixel bytes, excluding metadata.
+  settings = Brightness and contrast; see `BrightnessContrast`. Both finite.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
   published = Replaced only on success; unchanged on a reported failure.
 
  Returns:
@@ -256,23 +250,16 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Create an independent float32 raster with brightness/contrast applied.
-
-   Unsigned samples are normalized by their type maximum. Float samples are
-   used as supplied. Nonfinite float samples pass through. An optional
-   ubyte mask blends original and mapped samples with weight mask/255.
-   Only affected channels are mapped. Unselected channels and zero-weight mask
-   samples retain their original normalized values. Float NaN, infinities and
-   signed zero pass through without arithmetic. No alpha or NoData semantics are inferred.
-   The output starts at (0,0) and has the requested region dimensions.
+ Change brightness and contrast like the unmasked overload, but only as far as a byte mask allows.
+ Where the mask is 255 the adjustment applies fully, where it is 0 the sample stays as it was, and values in between blend the two with weight mask/255. Unsigned samples are normalized by their type maximum. Float samples are used as supplied. Only affected channels are mapped. Unselected channels and zero-weight mask samples retain their original normalized values. Float NaN, infinities and signed zero pass through without arithmetic. No alpha or NoData semantics are inferred. The output starts at (0,0) and has the requested region dimensions.
 
  Params:
   src = Borrowed source raster; kept only for this call.
   roi = Nonempty source-pixel rectangle fully inside src.
   affected = One flag per source plane; true maps and false preserves the normalized sample.
-  settings = Finite brightness/contrast settings.
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
-  maxResultBytes = Limit on requested output pixel bytes, excluding metadata.
+  settings = Brightness and contrast; see `BrightnessContrast`. Both finite.
+  mask = Byte mask in the source grid: 0 keeps the original sample, 255 applies the adjustment fully, values between blend.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
   published = Replaced only on success; unchanged on a reported failure.
 
  Returns:
@@ -293,13 +280,13 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 }
 
 /++
- Check whether brightness/contrast settings lie in the supported domain.
+ Check whether brightness and contrast settings are allowed: brightness within [-1, 1] and contrast of at least -1, both finite.
 
  Params:
   settings = Finite brightness in [-1,1] and finite contrast at least -1.
 
  Returns:
- True for valid settings.
+ `true` for valid settings.
 +/
 bool valid(BrightnessContrast settings)
 @safe pure nothrow @nogc
@@ -310,14 +297,13 @@ bool valid(BrightnessContrast settings)
 }
 
 /++
- Map a normalized sample through midpoint contrast and additive brightness.
-
-   The result is clipped to [0,1]. This function does not convert color space.
+ Adjust the brightness and contrast of one value in [0, 1].
+ The result is (input - 0.5) * (1 + contrast) + 0.5 + brightness, clipped to [0, 1]. This function does not convert color space.
 
  Params:
   input = Finite scalar input; values outside [0,1] are mapped and clipped.
   settings = Brightness and contrast settings; use BrightnessContrast(0,0) for identity.
-  output = Receives the mapped value. As an out parameter it is NaN on early failure.
+  output = Output: the adjusted value; NaN after an early failure.
 
  Returns:
  none on success, invalidParameters for invalid settings, or nonFiniteSample for nonfinite input.
