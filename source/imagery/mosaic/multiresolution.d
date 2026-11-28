@@ -214,21 +214,20 @@ struct MosaicDisplayWorkspace
     private bool busy;
     @disable this(this);
 /++
-     Assemble and visit a complete frame. No callback runs on assembly failure.
-               Persistent owned output uses tryAssembleMosaicOwned. A false/throwing
-               consumer returns readFailure/callbackException; external consumer side
-               effects are the caller's responsibility. Matching source metadata is
-               reused. No @nogc/nothrow promise is made for the complete operation.
+ Combine several georegistered image sources into one display frame and hand it to your callback, without keeping the frame.
+ For each source the function picks a pyramid level that is detailed enough, reads the needed tiles, resamples them to the output grid, and mixes the sources by their quality weights. The callback receives the finished RGBA8 pixels and a validity mask. Both are only valid inside the callback, so copy them if you need them later. Use this for drawing on screen; use `tryAssembleMosaicOwned` when you want a result that you keep.
+
+ The workspace reuses its buffer between calls, so repeated calls avoid new allocations. Call it from one thread at a time. If assembly fails, the callback is not called. A callback that returns false gives `readFailure`; one that throws an `Exception` gives `callbackException`. Side effects of the callback are your responsibility.
 
      Params:
-      sources = Ordered source descriptors; owners/backings remain alive throughout the operation.
-      request = Validated request dimensions, policies and resource limits.
-      consumer = Synchronous visitor; copy or materialize borrowed data to retain it.
-      metrics = Receives work/storage diagnostics; these can change on failure.
+      sources = Ordered image sources, each a pyramid over the same extent. Their owners must stay alive during the call.
+      request = Output size, region, resampling filter and resource limits.
+      consumer = Callback that receives the RGBA8 raster, the validity mask and a description of the frame. Return true to accept the frame.
+      metrics = Output: counts of the work and storage used; may change even when the call fails.
 
      Returns:
-     `MosaicError.none` on success; any other value names the failure. Use the outputs only after `none`.
-    +/
+ `MosaicError.none` on success; any other value names the failure.
++/
     MosaicError tryVisit(scope const MosaicSource[] sources,
         scope ref const MosaicRequest request,scope MosaicDisplayConsumer consumer,
         out MosaicMetrics metrics) @safe
@@ -650,33 +649,21 @@ private void interval(MosaicFilter filter, size_t start, size_t count,
 }
 
 /++
- Materialize an ROI using selected overviews, four bounded tile slots and
-    linear-premultiplied resampling followed by explicit N-source quality weights.
+ Combine several georegistered image sources into one image region and return it as a new frame that you own.
+ For each source the function picks a pyramid level that is detailed enough for the requested output size, reads the needed tiles through the source's callback, resamples them, and mixes the sources by quality weight. Pixels where a source has no data are left out, and holes are not filled. The result holds straight sRGB RGBA8 pixels plus a validity mask, and records which sources contributed.
 
-    Inputs are registered to the same caller-declared extent/grid; this operation
-    performs no reprojection. Nearest uses center ties to the right; bilinear uses
-    center mapping and clamped edges; area integrates exact pixel-cell overlap.
-    Any positive NoData tap excludes that source sample, with no hole filling.
-    Quality factors are conditional relative weights, not geometric union opacity.
-    Alpha is mixed separately from validity and output is canonical straight sRGB.
+ All sources must already share one grid and extent; no reprojection happens. Resampling is nearest (ties go to the right), bilinear (center mapping, clamped edges) or area (exact pixel-cell overlap). Quality weights are relative weights and do not describe how much of a pixel is covered. Alpha is mixed separately from validity.
 
-    Allocation is explicit: two owned rasters, bounded malloc scratch, and O(N)
-    immutable provenance. Provider decode memory is the provider's responsibility.
-    Complexity is O(positive filter taps + pixels * sources + decoded tile bytes).
-    Callback Exceptions return callbackException; Errors propagate. Every returned
-    failure, cancellation or thrown exception leaves `published` unchanged.
-    `metrics` records attempted work, including failure. Cancellation is cooperative.
-    Publication happens only after the final cancellation check. No callbacks,
-    source views or provider leases are retained by the result.
+ Memory use is explicit: two owned rasters, bounded scratch space and a small provenance record per source. Memory used by tile providers is theirs. The work grows with the number of filter taps, plus pixels times sources, plus the decoded tile bytes. Cancellation is cooperative and is checked before reads, blocks and publication. Any failure, cancellation or thrown exception leaves `published` unchanged. `Exception`s thrown by your callbacks return `callbackException`; `Error`s propagate. The result keeps no callbacks, views or leases of the inputs.
 
  Params:
-  sources = Ordered source descriptors; owners/backings remain alive throughout the operation.
-  request = Validated request dimensions, policies and resource limits.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
-  metrics = Receives work/storage diagnostics; these can change on failure.
+  sources = Ordered image sources, each a pyramid over the same extent. Their owners must stay alive during the call.
+  request = Output size, region, resampling filter and resource limits.
+  published = Output: the new frame; changed only on success.
+  metrics = Output: counts of the work and storage used; may change even when the call fails.
 
  Returns:
- `MosaicError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `MosaicError.none` on success; any other value names the failure.
 +/
 MosaicError tryAssembleMosaicOwned(scope const MosaicSource[] sources,
     scope ref const MosaicRequest request, ref MosaicFrame published,

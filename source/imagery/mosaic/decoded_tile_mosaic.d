@@ -102,24 +102,22 @@ private bool allocate(size_t bytes, out OwnedByteResource owner) @trusted
 }
 
 /++
- Map a regular decoded RGBA8 tile grid into an owned nearest-neighbour view.
-
-    The tile origins must form a complete row-major regular grid. The alpha
-    association is validated and preserved byte-for-byte; it is not converted.
+ Join a regular grid of decoded RGBA8 tiles into one image, cut out a region, and optionally enlarge or shrink it by picking the nearest source pixel.
+ The tiles must fill a complete grid, row by row, with equal sizes and origins that match their grid position. Colors and alpha are copied byte for byte; the alpha association is checked but never converted. The scale is the fraction `scaleNumerator / scaleDenominator`, and the scaled region size must be a whole number of pixels. The result is a new raster that owns its pixels and replaces `published` only on success.
 
  Params:
-  tiles = Borrowed row-major regular tile descriptors with equal nonzero dimensions.
+  tiles = Decoded tiles in row-major order, all with the same nonzero size. Borrowed during the call.
   columns = Number of tile columns in the complete row-major grid.
   rows = Number of tile rows in the complete row-major grid.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   sourceRoi = Nonempty contained rectangle in the regular tile canvas.
   scaleNumerator = Positive numerator of the output/source dimension ratio.
   scaleDenominator = Positive denominator; scaled dimensions must divide exactly.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
+  published = Output: the new RGBA8 raster; changed only on success.
 
  Returns:
- `TileMosaicError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `TileMosaicError.none` on success; any other value names the failure.
 +/
 TileMosaicError tryMapNearestRgbaTilesOwned(
     scope const DecodedRgbaTile[] tiles, size_t columns, size_t rows,

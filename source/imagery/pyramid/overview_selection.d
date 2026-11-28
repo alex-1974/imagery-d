@@ -63,28 +63,20 @@ enum OverviewSelectionError : ubyte
 }
 
 /++
- Select the coarsest available grid that avoids undersampling a target grid.
+ Pick the smallest version of an image that is still detailed enough for a given output size.
+ A pyramid stores the same image several times at falling resolution. Reading a coarse level is cheaper, but a level that has fewer samples than the output needs would look blurry. This function walks the levels and returns the coarsest one whose width and height are both at least the target size.
 
-   Both the target and every level describe sample dimensions over the same
-   caller-defined logical image extent. A level avoids undersampling only when
-   its width and height are each at least the corresponding target dimension.
-   Among such levels, the last (coarsest) entry is selected. If none qualifies,
-   the finest entry at index zero is selected and `avoidsUndersampling` is
-   false, making the unavoidable quality deficit explicit.
-
-   The complete list is validated before publication. Empty dimensions,
-   duplicate dimensions, an increase on either axis, an empty list or an empty
-   target fail and leave `published` unchanged. No multiplication, allocation,
-   floating-point comparison or raster access occurs.
+ Both the target and every level describe sample counts over the same image extent. If no level is large enough, the finest level (index 0) is selected and `avoidsUndersampling` is false, so the quality loss is explicit. The complete list is validated before anything is published: an empty list, an empty target, empty or duplicate dimensions, or a level that grows on either axis fail and leave `published` unchanged. No raster is read and nothing is allocated.
 
  Params:
-  levels = Available grids, strictly ordered from finest to coarsest.
-  targetWidth = Required horizontal sample count over the common extent.
-  targetHeight = Required vertical sample count over the common extent.
-  published = Assigned only after complete validation and selection.
+  levels = Available levels, ordered from finest to coarsest, each strictly smaller than the one before on at least one axis and never larger on either.
+  targetWidth = Number of samples needed horizontally over the whole image extent.
+  targetHeight = Number of samples needed vertically over the whole image extent.
+  published = Output: the chosen level index and whether it avoids undersampling; changed only on success.
 
  Returns:
- Explicit success or validation status.
+ `OverviewSelectionError.none` on success; any other value names the failure.
+
 
  Example:
  ---

@@ -46,18 +46,19 @@ private bool allocate(size_t bytes, out OwnedByteResource owner) @trusted
 }
 
 /++
- Blend two aligned encoded-sRGB RGB8 views using an explicit u8 weight map.
+ Fade smoothly from one RGB image into another where they overlap, using a weight map, and return the blend as a new raster.
+ For each pixel, the weight decides how much of each source is used: 0 takes only `sourceA`, 255 takes only `sourceB`, and values in between mix them in proportion. The mixing happens in linear light, not on the encoded sRGB bytes, because that averages brightness correctly. Both sources and the weight map must have the same size. The result covers `roi`, starts at (0,0), and replaces `published` only on success.
 
  Params:
-  sourceA = First borrowed source raster.
-  sourceB = Second borrowed source raster with matching dimensions.
-  weights = Explicit per-source or per-sample weights as described by the blend contract.
-  roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  sourceA = First RGB8 source in encoded sRGB; used where the weight is 0.
+  sourceB = Second RGB8 source of the same size; used where the weight is 255.
+  weights = Single-plane byte map of the same size: 0 selects `sourceA`, 255 selects `sourceB`.
+  roi = Nonempty region, fully inside the input, to blend.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
+  published = Output: the new RGB8 raster in encoded sRGB; changed only on success.
 
  Returns:
- `OverlapBlendError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `OverlapBlendError.none` on success; any other value names the failure.
 +/
 OverlapBlendError tryBlendLinearSrgbOverlapOwned(
     scope RasterView!ubyte sourceA, scope RasterView!ubyte sourceB,

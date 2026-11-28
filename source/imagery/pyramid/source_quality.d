@@ -46,14 +46,15 @@ enum SourceQualityError : ubyte
 }
 
 /++
- Select the highest-scoring eligible candidate, retaining the first tie.
+ Choose the best of several image sources by a quality score that you supply.
+ Each candidate carries a score (higher is better) and a flag that says whether it may be used at all. The function returns the index of the eligible candidate with the highest score. When several share the highest score, the first of them wins. Scores are never derived from pixels. A nonfinite score on an eligible candidate is an error; ineligible candidates are ignored entirely.
 
  Params:
-  candidates = Ordered quality candidates; only eligible scores participate.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  candidates = Scored candidates in order; ineligible ones are skipped.
+  published = Output: index into `candidates` of the winner; changed only on success.
 
  Returns:
- `SourceQualityError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `SourceQualityError.none` on success; any other value names the failure.
 +/
 SourceQualityError trySelectSourceQuality(
     scope const SourceQuality[] candidates,
