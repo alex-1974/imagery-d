@@ -195,7 +195,7 @@ struct NativePlanesMaterialization
    consumer = Synchronous visitor; copy or materialize borrowed data to retain it.
 
   Returns:
-  The named operation status; none denotes success. Inspect the error before using outputs.
+  `ImageMaterializationError.none` on success; any other value names the failure. Use the outputs only after `none`.
 
  Throws:
  Exceptions raised by consumer propagate; a false consumer return is instead reported as consumerRejected.
@@ -716,7 +716,7 @@ private bool allocateRgb(T)(size_t width,size_t height,ref RasterLease!T result)
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `ImageMaterializationError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 ImageMaterializationError tryMaterializeRgbOwned(alias Spec)(scope ImageRegion image,
     size_t maxResultBytes,ref OwnedRgbMaterialization!(Spec.output.Sample) published) @safe
@@ -1025,7 +1025,7 @@ struct ImageOpenResult
    materializeUshort or tryMaterializeRgbOwned to obtain independent raster storage.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Byte source that supplies the TIFF file.
   x = Column coordinate in the specified grid/window.
   y = Row coordinate in the specified grid/window.
   width = Image or grid width in pixels.
@@ -1055,7 +1055,7 @@ ImageOpenResult openTiffRegion(ByteSource source, size_t x, size_t y,
  Open a region using the best available overview for the target size.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Byte source that supplies the TIFF file.
   x = Column coordinate in the specified grid/window.
   y = Row coordinate in the specified grid/window.
   width = Image or grid width in pixels.

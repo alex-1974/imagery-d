@@ -392,7 +392,7 @@ private void publishTensor(double xx,double xy,double yy,double trace,double del
  gradient sigmas can underflow off-center weights and yield zero discrete derivatives.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
   params = Numerical settings; see the parameter type for units and ranges.

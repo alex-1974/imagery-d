@@ -227,7 +227,7 @@ struct MosaicDisplayWorkspace
       metrics = Receives work/storage diagnostics; these can change on failure.
 
      Returns:
-     The named operation status; none denotes success. Inspect the error before using outputs.
+     `MosaicError.none` on success; any other value names the failure. Use the outputs only after `none`.
     +/
     MosaicError tryVisit(scope const MosaicSource[] sources,
         scope ref const MosaicRequest request,scope MosaicDisplayConsumer consumer,
@@ -676,7 +676,7 @@ private void interval(MosaicFilter filter, size_t start, size_t count,
   metrics = Receives work/storage diagnostics; these can change on failure.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `MosaicError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 MosaicError tryAssembleMosaicOwned(scope const MosaicSource[] sources,
     scope ref const MosaicRequest request, ref MosaicFrame published,

@@ -113,7 +113,7 @@ private bool inUnit(double value) @safe pure nothrow @nogc
   are supported; unknown association values currently follow the straight branch.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel placed on top; alpha and color components lie in [0, 1].
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   result = Output parameter receiving the result described above.
@@ -192,7 +192,7 @@ SourceOverError tryBlendSourceOver(
     only one contributor is valid, that contributor is returned unchanged.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel placed on top; alpha and color components lie in [0, 1].
   sourceValid = Whether the source sample is present, independently of alpha.
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
   destinationValid = Whether the destination sample is present, independently of alpha.
@@ -201,7 +201,7 @@ SourceOverError tryBlendSourceOver(
   resultValid = Receives contributor validity; reset to false on entry and may change before a later reported error.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `SourceOverError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 SourceOverError tryValidityAwareSourceOver(
     RgbaNormalized source, bool sourceValid,
@@ -241,7 +241,7 @@ private bool ownedBytes(size_t bytes, ref OwnedByteResource owner)
    for scalar math and tryValidityAwareSourceOver for contributor selection.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Borrowed RGBA8 raster view with the pixels placed on top.
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
@@ -277,7 +277,7 @@ SourceOverError tryRgbaSourceOverOwned(
    for scalar math and tryValidityAwareSourceOver for contributor selection.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Borrowed RGBA8 raster view with the pixels placed on top.
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
@@ -360,7 +360,7 @@ SourceOverError tryRgbaSourceOverOwnedMode(
    for scalar math and tryValidityAwareSourceOver for contributor selection.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Borrowed RGBA8 raster view with the pixels placed on top.
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
   sourceValidity = Single-plane byte validity raster matching the source grid; nonzero is valid.
   destinationValidity = Single-plane byte validity raster matching the destination grid; nonzero is valid.

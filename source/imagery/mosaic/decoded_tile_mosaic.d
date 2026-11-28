@@ -119,7 +119,7 @@ private bool allocate(size_t bytes, out OwnedByteResource owner) @trusted
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `TileMosaicError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 TileMosaicError tryMapNearestRgbaTilesOwned(
     scope const DecodedRgbaTile[] tiles, size_t columns, size_t rows,

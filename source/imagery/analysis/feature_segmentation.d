@@ -27,7 +27,7 @@ private void validateWindow(const Source source, Region2D window, size_t length)
    Label with 8-connectivity and requireSeed=true for Canny hysteresis.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider whose Sobel responses are traced into edges. See `Source`.
   low = Nonnegative weak-edge magnitude threshold, no greater than high.
   high = Strong-edge magnitude threshold, at least low.
 
@@ -93,7 +93,7 @@ ComponentReader cannyComponents(Source source, double low, double high)
   single-link region merging, optionally constrained to superpixel cells.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider of the values to group into regions. See `Source`.
   includeStatistics = True to include component color/texture/edge measurements.
 +/
 ComponentReader imageComponents(Source source, bool includeStatistics = false)

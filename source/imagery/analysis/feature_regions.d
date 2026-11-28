@@ -1229,7 +1229,7 @@ Feature[] resolveFeaturePlan(scope const Feature[] requested)
 
   Params:
    engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
    region = Source-pixel rectangle to process.
    requested = Requested analytical outputs; the slice is read during this call.
    edge = Maximum output tile edge in pixels.
@@ -1253,7 +1253,7 @@ void runFeatureView(ref Engine engine, const Source source, Region2D region,
 
  Params:
   engine = Reusable engine whose cache and counters may change.
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
   region = Source-pixel rectangle to process.
   requested = Requested analytical outputs; the slice is read during this call.
   edge = Maximum output tile edge in pixels.
@@ -1285,7 +1285,7 @@ if(isTileFeatureParameter!P)
 
   Params:
    engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
    region = Source-pixel rectangle to process.
    requested = Requested analytical outputs; the slice is read during this call.
    edge = Maximum output tile edge in pixels.
@@ -1865,7 +1865,7 @@ struct Engine
                Source identity and revision must be nonempty and stable for cached data.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            feature = Analytical operation to evaluate.
            edge = Maximum output tile edge in pixels.
@@ -1884,7 +1884,7 @@ struct Engine
                Final representation is additionally recorded in provenance/cache keys.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            feature = Analytical operation to evaluate.
            edge = Maximum output tile edge in pixels.
@@ -1907,7 +1907,7 @@ struct Engine
                values. Dedicated fitted/source-cell/reduction operations keep their APIs.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            requested = Requested analytical outputs; the slice is read during this call.
            edge = Maximum output tile edge in pixels.
@@ -1924,7 +1924,7 @@ struct Engine
      Configure mixed families, including the shared local-statistics window.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            requested = Requested analytical outputs; the slice is read during this call.
            edge = Maximum output tile edge in pixels.
@@ -2007,7 +2007,7 @@ struct Engine
      Process an output region with a tile edge in 1..256.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            feature = Analytical operation to evaluate.
            edge = Maximum output tile edge in pixels.
@@ -2029,7 +2029,7 @@ struct Engine
                provenance. Default parameters preserve the original fixed identity.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
       region = Source-pixel rectangle to process.
       feature = Analytical operation to evaluate.
       edge = Maximum output tile edge in pixels.
@@ -2054,7 +2054,7 @@ struct Engine
      Configurable path opening/closing. Halo follows length and lateral step.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
       region = Source-pixel rectangle to process.
       feature = Analytical operation to evaluate.
       edge = Maximum output tile edge in pixels.
@@ -2078,7 +2078,7 @@ struct Engine
      Tunable ridge scales. All parameters are validated before source reads.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
       region = Source-pixel rectangle to process.
       feature = Analytical operation to evaluate.
       edge = Maximum output tile edge in pixels.
@@ -2102,7 +2102,7 @@ struct Engine
      Tunable opposite-side and along-line support; halo is their sum.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
       region = Source-pixel rectangle to process.
       feature = Analytical operation to evaluate.
       edge = Maximum output tile edge in pixels.
@@ -2127,7 +2127,7 @@ struct Engine
                Nondefault weights are prepared once per cache-missing request.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
       region = Source-pixel rectangle to process.
       feature = Analytical operation to evaluate.
       edge = Maximum output tile edge in pixels.
@@ -2152,7 +2152,7 @@ struct Engine
                share the window identity; the ceiling belongs only to the shadow output.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
       region = Source-pixel rectangle to process.
       feature = Analytical operation to evaluate.
       edge = Maximum output tile edge in pixels.
@@ -2924,7 +2924,7 @@ struct LuminanceProfile
    Empty distributions and percentiles in the same bin yield an unusable profile.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
   analysisExtent = Source-pixel domain used to fit or analyze this result.
   lowPercent = Integral lower fitting percentile in [1,100].
   highPercent = Integral upper fitting percentile in [1,100], above lowPercent.
@@ -2953,7 +2953,7 @@ LuminanceProfile fitLuminance(const Source source, Region2D analysisExtent,
 
   Params:
    engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
    region = Source-pixel rectangle to process.
    profile = Previously fitted source luminance profile; must match the source identity/revision/grid.
    edge = Maximum output tile edge in pixels.
@@ -2974,7 +2974,7 @@ void normalizeLuminance(ref Engine engine, const Source source, Region2D region,
 
  Params:
   engine = Reusable engine whose cache and counters may change.
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
   region = Source-pixel rectangle to process.
   profile = Previously fitted source luminance profile; must match the source identity/revision/grid.
   reference = Reference histogram or fitted profile for matching.
@@ -3123,7 +3123,7 @@ private CellAxis cellAxis(size_t pixel, size_t length, size_t cellEdge)
 
   Params:
    engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
    region = Source-pixel rectangle to process.
    edge = Maximum output tile edge in pixels.
    sink = Synchronous result consumer; copy borrowed value slices to retain them.
@@ -3145,7 +3145,7 @@ void equalizeLuminanceLocally(ref Engine engine, const Source source, Region2D r
 
  Params:
   engine = Reusable engine whose cache and counters may change.
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
   region = Source-pixel rectangle to process.
   edge = Maximum output tile edge in pixels.
   parameters = Explicit typed feature settings; see their type for supported units and ranges.

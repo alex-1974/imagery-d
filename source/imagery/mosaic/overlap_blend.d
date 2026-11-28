@@ -57,7 +57,7 @@ private bool allocate(size_t bytes, out OwnedByteResource owner) @trusted
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `OverlapBlendError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 OverlapBlendError tryBlendLinearSrgbOverlapOwned(
     scope RasterView!ubyte sourceA, scope RasterView!ubyte sourceB,

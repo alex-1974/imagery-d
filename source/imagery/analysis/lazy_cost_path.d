@@ -77,7 +77,7 @@ struct LazyCostPath(CostFn)
                A successful reconfiguration invalidates its preceding query results.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
+      source = Cost provider: a copyable value with `double opCall(size_t x, size_t y)`. The search reads each cell's cost once per epoch.
       width = Image or grid width in pixels.
       height = Image or grid height in pixels.
       maxWindowPixels = Maximum number of local search-window pixels to reserve.
@@ -259,7 +259,7 @@ struct LazyCostPath(CostFn)
      Last source/reset error. An empty .init has notPrepared.
 
      Returns:
-     The named operation status; none denotes success. Inspect the error before using outputs.
+     The recorded failure: `PathSearchError.none` when none is recorded, `notPrepared` before the first successful `prepare`.
     +/
     PathSearchError error() const nothrow @nogc {return failure;}
 /++

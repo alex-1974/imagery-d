@@ -183,7 +183,7 @@ struct ColorSlicSegmentation
    read; callers may supply prepared Lab rows to avoid repeated conversion.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Pixel provider of the RGB8 image whose colors are converted. See `Source`.
 
  Throws:
  Exception for Color SLIC requires an RGB8 source; Invalid SLIC source row.
@@ -295,7 +295,7 @@ private double gradient(Region2D extent,ComponentReader input,size_t x,size_t y)
   metrics = Receives work/storage diagnostics; these can change on failure.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `ColorSlicError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
     ComponentStore assignmentStore,ComponentTransaction transaction,

@@ -549,7 +549,7 @@ struct Float32FeatureWorker
       mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
 
      Returns:
-     The named operation status; none denotes success. Inspect the error before using outputs.
+     `FeatureWorkerError.none` on success; any other value names the failure. Use the outputs only after `none`.
     +/
     FeatureWorkerError tryEvaluate(T)(scope ref const RasterPlaneWindow!T input,
         Region2D core,out FeaturePlanes32 result,

@@ -53,7 +53,7 @@ enum SourceQualityError : ubyte
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `SourceQualityError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 SourceQualityError trySelectSourceQuality(
     scope const SourceQuality[] candidates,

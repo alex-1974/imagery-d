@@ -35,13 +35,13 @@ private bool contains(Region2D r, size_t w, size_t h) @safe pure nothrow @nogc {
    all physical layout and lifetime; the caller owns the destination buffer.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Borrowed raster view to read from. The view handles the physical layout.
   plane = Zero-based input plane index.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `RasterAdapterError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 RasterAdapterError tryReadPlane(T)(scope RasterView!T source, size_t plane,
     Region2D roi, ref T[] destination) @safe
@@ -86,12 +86,12 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float) || is(T == double)) {
    compact boolean-like byte mask. This keeps NoData policy explicit.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Borrowed byte raster view; a nonzero sample marks a valid pixel.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `RasterAdapterError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 RasterAdapterError tryReadValidity(scope RasterView!ubyte source, Region2D roi,
     ref ubyte[] destination) @safe {

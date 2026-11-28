@@ -92,7 +92,7 @@ final class FeatureRequests
                     queue capacity was reached and the caller may retry.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            feature = Analytical operation to evaluate.
            priority = Visible or background request priority.
@@ -120,7 +120,7 @@ final class FeatureRequests
                     when Engine subdivides it to preserve its scratch budget.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
            region = Source-pixel rectangle to process.
            feature = Analytical operation to evaluate.
            parameters = Explicit typed feature settings; see their type for supported units and ranges.

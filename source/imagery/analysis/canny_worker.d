@@ -110,7 +110,7 @@ struct CannyWorkspace
       cancelled = Optional synchronous cancellation predicate; true requests cancellation.
 
      Returns:
-     The named operation status; none denotes success. Inspect the error before using outputs.
+     `CannyWorkerError.none` on success; any other value names the failure. Use the outputs only after `none`.
     +/
     CannyWorkerError tryRun(scope const(float)[] input,size_t width,size_t height,
         float low,float high,scope ubyte[] destination,

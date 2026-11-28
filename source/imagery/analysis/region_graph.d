@@ -546,7 +546,7 @@ private RegionGraph assemble(ref Work work,scope RegionLabel[] map,
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `RegionGraphError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 RegionGraphError tryBuildRegionGraph(RegionGraphRequest request,LabelReader labels,
     ComponentReader input,ref RegionGraph published)
@@ -646,13 +646,13 @@ private void combine(ref RegionDescriptor a,const RegionDescriptor b)
    pairs or any budget failure preserve published (which may alias source).
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Region graph to merge from. The operation only reads it.
   merges = Ordered region pairs to merge, borrowed during this call.
   request = Validated request dimensions, policies and resource limits.
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `RegionGraphError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 RegionGraphError tryMergeRegionGraph(scope ref const RegionGraph source,
     scope const RegionMerge[] merges,RegionGraphRequest request,ref RegionGraph published)

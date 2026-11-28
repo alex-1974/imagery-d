@@ -82,7 +82,7 @@ private bool fractionLess(ulong a, ulong b, ulong c, ulong d)
   products. No allocation occurs.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Histogram of the image to adjust; the tables map its distribution onto `reference`.
   reference = Reference histogram or fitted profile for matching.
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
@@ -614,7 +614,7 @@ RgbHistogramError tryRgbHistogram256(
   published = Output parameter; the operation-specific success and failure-state rules above apply.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `RgbHistogramError.none` on success; any other value names the failure. Use the outputs only after `none`.
 +/
 RgbHistogramError tryRgbHistogram256WithValidity(
     scope RasterView!ubyte rgb,
