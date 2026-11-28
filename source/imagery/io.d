@@ -184,18 +184,18 @@ struct NativePlanesMaterialization
 }
 
 /++
- Visit validated native u8 planes without copying or interpreting their source
-    metadata. Unavailable/conflicting geometry and color remain inspectable.
-    The source owner controls byte lifetime; do not retain borrowed plane data
-    beyond that lifetime. DIP1000 does not enforce deep aggregate-slice retention.
-    Source storage must remain unchanged. imagery-d retains neither bytes nor callback.
+ Look at the decoded component planes of an image directly, without copying them.
+ The planes keep the sample grids they were decoded on (for example subsampled chroma). Your callback sees them as they are, together with the geometry and color facts of the source, which stay inspectable even when unavailable or conflicting. Use this for fast read-only access; use `materialize` or `tryMaterializeRgbOwned` when you need data that you own.
+
+ The bytes belong to the decoder's buffer. Do not keep slices of them after the callback returns, and do not change the source while the call runs; the compiler cannot check this for you. `imagery-d` keeps neither the bytes nor the callback.
 
   Params:
-   image = Retained decoded image-region descriptor and native component planes.
-   consumer = Synchronous visitor; copy or materialize borrowed data to retain it.
+   image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+   consumer = Callback that reads the planes. Return true to accept; false is reported as `consumerRejected`.
 
   Returns:
-  `ImageMaterializationError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `ImageMaterializationError.none` on success; any other value names the failure.
+
 
  Throws:
  Exceptions raised by consumer propagate; a false consumer return is instead reported as consumerRejected.
@@ -441,18 +441,18 @@ private SRgb8 clippedRgb(SRgbd input) @safe pure nothrow @nogc
 }
 
 /++
- Convert one normalized YCbCr sample using an explicit color-d policy.
-    Plane geometry and chroma upsampling remain separate materialization steps.
+ Convert one YCbCr sample (luma plus two color-difference values) to encoded sRGB.
+ The conversion follows the matrix and range you name, through color-d. It converts one sample only; it does not handle plane sizes or chroma upsampling.
 
  Params:
-  y = Luma sample in the explicitly declared matrix/range domain.
-  cb = Blue-difference chroma sample in the declared matrix/range domain.
-  cr = Red-difference chroma sample in the declared matrix/range domain.
-  matrix = Explicit supported YCbCr conversion matrix.
-  range = Explicit YCbCr range, or the output overflow-mask destination as described by the operation.
+  y = Luma sample, normalized for the declared range.
+  cb = Blue-difference chroma sample, normalized for the declared range.
+  cr = Red-difference chroma sample, normalized for the declared range.
+  matrix = Conversion matrix, such as BT.601 or BT.709.
+  range = Whether samples use the full range or the limited (video) range.
 
  Returns:
- Encoded sRGB triplet produced by the explicitly selected color-d matrix and range contract.
+ The sRGB color with the encoded transfer curve applied; it may lie outside [0, 1] for extreme inputs.
 +/
 SRgbd convertYCbCr(double y, double cb, double cr,
     YCbCrMatrix matrix, YCbCrRange range)
@@ -477,20 +477,16 @@ SRgbd convertYCbCr(double y, double cb, double cr,
 
 
 /++
- Copy native u8 component planes or explicitly resample them to the reference
-    grid. Source origins, geometry, roles and crop offsets survive native copying.
-    Component output is u8; interpolation is rounded once to the nearest byte.
-    Floating RGB conversion samples the source directly and does not use this
-    byte-quantized component representation. No source bytes are retained.
-    maxResultBytes bounds plane payload, excluding O(component count) descriptors.
+ Copy the component planes of a decoded region into storage that you own, optionally enlarging them to the full image grid.
+ With `nativePlanes` each plane keeps its own size, origin and crop offsets, so subsampled chroma stays subsampled. The upsampling modes stretch every plane to the reference grid, by nearest neighbor or bilinear interpolation, rounding once to the nearest byte. The samples stay as components; no color conversion happens here. Use `materializeRgb` for converted RGB. The result keeps no reference to the decoder's bytes.
 
  Params:
-  image = Retained decoded image-region descriptor and native component planes.
-  mode = Explicit blend or materialization mode.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+  mode = How to copy: native plane sizes, nearest-neighbor upsampling or bilinear upsampling. The `rgb` mode is rejected here.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead. Descriptors are not counted.
 
  Returns:
- A materialization result with an explicit status; inspect ok before reading its data.
+ A result with a status; check `ok` before reading its data.
 +/
 ImageMaterializationResult materialize(ImageRegion image,
     ImageMaterialization mode = ImageMaterialization.nativePlanes,
@@ -541,16 +537,15 @@ ImageMaterializationResult materialize(ImageRegion image,
 }
 
 /++
- Typed component geometry; this component-plane result remains u8.
-    Spec.output selects the sample representation of materializeRgb, not the
-    ImagePlane byte storage contract. Component count is checked before copying.
+ Copy the component planes of a decoded region into storage that you own, following a validated materialization spec instead of a plain mode.
+ The spec states the component model, the geometry policy (native, nearest or bilinear) and the output type at compile time, so a wrong combination fails to compile. The component planes stay bytes (u8); the spec's output type only matters for `materializeRgb`. The number of components is checked before anything is copied.
 
  Params:
-  image = Retained decoded image-region descriptor and native component planes.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead. Descriptors are not counted.
 
  Returns:
- A materialization result with an explicit status; inspect ok before reading its data.
+ A result with a status; check `ok` before reading its data.
 +/
 ImageMaterializationResult materialize(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
@@ -566,21 +561,17 @@ if (isImageModel!(Spec.model) && isGeometryPolicy!(Spec.geometry) && isOutputPol
 }
 
 /++
- Convert explicitly mapped u8 YCbCr planes to encoded-sRGB samples.
-    Matrix/range must match the supplied color-d policy. Known sRGB transfer,
-    BT.709/sRGB primaries, unsigned 8-bit samples, roles and usable geometry are
-    required. Missing/unsupported/conflicting facts produce distinct errors.
-    Float output preserves extended values; byte output clips then uses color-d
-    nearest-byte quantization. Bilinear components stay float64 until conversion.
-    Coordinates invert imageio.sampleCenter plus the declared geometry offset;
-    there is no additional half-pixel convention. .init results are not success.
+ Turn decoded YCbCr component planes into RGB values in encoded sRGB, and return them as a plain array.
+ The decoded region must say which matrix and range apply, and the spec must agree. The source must also declare the sRGB transfer curve, BT.709/sRGB primaries, 8-bit unsigned samples, component roles and usable geometry. Anything missing, unsupported or conflicting produces its own error, so you can tell what is wrong with the file.
+
+ Float output keeps values outside [0, 1]. Byte output clips to [0, 1] and then rounds to the nearest byte. Bilinear upsampling of the chroma planes is done in double precision, before conversion. Pixel positions follow the declared geometry offset with no extra half-pixel shift.
 
  Params:
-  image = Retained decoded image-region descriptor and native component planes.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- Row-major RGB values in the declared output sample type and encoded sRGB transfer domain; inspect ok before use.
+ The RGB samples in row-major order, in the output sample type of the spec, with a status; check `ok` before use.
 +/
 RgbMaterializationResult!(Spec.output.Sample) materializeRgb(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
@@ -700,23 +691,18 @@ private bool allocateRgb(T)(size_t width,size_t height,ref RasterLease!T result)
 }
 
 /++
- Materialize directly into one raster-d-owned RGB buffer after complete
-    preflight. No intermediate component/RGB image, source lease or sample array
-    is retained. maxResultBytes bounds the exact 3*width*height*sizeof(Sample)
-    payload; metadata, allocator overhead and decoder input have separate lifetimes.
-    Float/double preserve finite extended encoded-sRGB; ubyte clips to [0,1] and
-    rounds with color-d. All returned failures and thrown exceptions preserve
-    published and its aliases. Metadata is copied before publishing the candidate.
-    The caller keeps source descriptors/bytes unchanged throughout this synchronous
-    call. O(width*height) time, O(1) working storage beyond the owned output.
+ Turn decoded YCbCr component planes into an RGB raster that owns its pixels, in a single allocation.
+ It works like `materializeRgb`, but writes straight into one raster-d buffer instead of an intermediate array. Nothing else is kept: no copy of the component planes and no lease on the source. The new raster takes exactly 3 × width × height × sizeof(sample) bytes, and that is what `maxResultBytes` limits.
+
+ Float and double output keep values outside [0, 1]; byte output clips to [0, 1] and rounds. If the call fails or throws, `published` and everything that shares its storage stay unchanged. Metadata is copied before the new raster is published. Do not change the source bytes while the call runs. The time grows with width × height; the only extra memory is the output.
 
  Params:
-  image = Retained decoded image-region descriptor and native component planes.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+  maxResultBytes = Maximum size of the new pixel data, exactly 3 × width × height × sizeof(sample) bytes. Metadata and decoder input are not counted.
+  published = Output: the new RGB raster; changed only on success.
 
  Returns:
- `ImageMaterializationError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `ImageMaterializationError.none` on success; any other value names the failure.
 +/
 ImageMaterializationError tryMaterializeRgbOwned(alias Spec)(scope ImageRegion image,
     size_t maxResultBytes,ref OwnedRgbMaterialization!(Spec.output.Sample) published) @safe
@@ -786,14 +772,15 @@ if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.ou
 }
 
 /++
- Compatibility result wrapper around the safe, single-allocation owned path.
+ Convert decoded YCbCr planes into a float RGB raster that owns its pixels.
+ This is a convenience wrapper around `tryMaterializeRgbOwned` that returns a result struct instead of filling an output parameter. Prefer `tryMaterializeRgbOwned` in new code.
 
  Params:
-  image = Retained decoded image-region descriptor and native component planes.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- Owned floating RGB raster with explicit operation status; inspect ok before use.
+ The float RGB raster with a status; check `ok` before use.
 +/
 RgbFloatRasterResult materializeRgbFloatRaster(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
@@ -805,15 +792,15 @@ if(is(Spec.output.Sample==float))
 }
 
 /++
- Compatibility byte wrapper. sourceError preserves structured materialization
-    errors that the historical RasterMaterializationError cannot represent.
+ Convert decoded YCbCr planes into an 8-bit RGB raster that owns its pixels.
+ Values are clipped to [0, 1] and rounded to the nearest byte. This is a convenience wrapper that returns a result struct. Its `sourceError` field keeps the detailed `ImageMaterializationError` that the older `RasterMaterializationError` cannot express.
 
  Params:
-  image = Retained decoded image-region descriptor and native component planes.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- Owned clipped RGB8 raster with explicit operation status; inspect ok before use.
+ The 8-bit RGB raster with a status; check `ok` before use.
 +/
 RasterMaterializationResult materializeRgbUbyteRaster(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
@@ -913,16 +900,15 @@ private RasterMaterializationError copyFlatRegion(T)(ImageRegion region,size_t m
 }
 
 /++
- Copy tightly packed planar/interleaved u8 samples without interpretation.
-    Explicit stride metadata must match that compact layout; malformed dimensions
-    and multiplication are checked before allocation. .init results are inert.
+ Copy the 8-bit samples of a decoded region into a raster that you own.
+ The samples are copied as they are, without any conversion. The source layout must be tightly packed, planar or interleaved, and the stride facts must match it. Sizes and products are checked for overflow before anything is allocated. After a successful copy you can release the decoder's bytes.
 
  Params:
-  region = Source-pixel rectangle to process.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  region = Decoded region whose samples are copied.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- Owned byte raster copy and explicit status; input decoder bytes can be released after a successful copy.
+ The 8-bit raster with a status; check `ok` before use.
 +/
 RasterMaterializationResult materializeUbyte(ImageRegion region,
     size_t maxResultBytes=size_t.max) @safe
@@ -954,16 +940,15 @@ struct UshortRasterMaterializationResult
 }
 
 /++
- Copy tightly packed native-host-order u16 bytes without numeric conversion.
-    The caller supplies decoded bytes in host order; this does not reinterpret
-    arbitrary encoded TIFF/JPEG bytes. Overflow/layout checks precede allocation.
+ Copy the 16-bit samples of a decoded region into a raster that you own.
+ The samples are copied as they are, without any conversion. They must already be in the byte order of this machine; the function does not decode arbitrary TIFF or JPEG bytes. Layout and overflow are checked before anything is allocated. After a successful copy you can release the decoder's bytes.
 
  Params:
-  region = Source-pixel rectangle to process.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
+  region = Decoded region whose samples are copied.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- Owned ushort raster copy and explicit status; input decoder bytes can be released after a successful copy.
+ The 16-bit raster with a status; check `ok` before use.
 +/
 UshortRasterMaterializationResult materializeUshort(ImageRegion region,
     size_t maxResultBytes=size_t.max) @safe
@@ -974,13 +959,13 @@ UshortRasterMaterializationResult materializeUshort(ImageRegion region,
 }
 
 /++
- Wrap a neutral imageio region without copying its samples.
+ Wrap a region that imageio has decoded so that imagery-d functions can use it. The samples are not copied.
 
  Params:
-  region = Source-pixel rectangle to process.
+  region = Decoded region from imageio. The returned wrapper refers to its bytes.
 
  Returns:
- A retained decoded-region descriptor; this does not independently copy all native pixels.
+ The wrapper, which holds the region and a copy of its description.
 +/
 DecodedImageRegion acceptDecodedRegion(ImageRegion region)
 @safe pure nothrow @nogc
@@ -1019,20 +1004,19 @@ struct ImageOpenResult
 }
 
 /++
- Decode a TIFF pixel region from a supplied byte source.
-
-   The returned ImageRegion retains decoder-managed bytes. Use materializeUbyte,
-   materializeUshort or tryMaterializeRgbOwned to obtain independent raster storage.
+ Read one rectangle of pixels from a TIFF file and decode it, at full resolution.
+ The source can be a file, a network stream or any other `ByteSource`. Only the strips or tiles that the rectangle touches are read. The result keeps the decoder's bytes; call `materializeUbyte`, `materializeUshort` or `tryMaterializeRgbOwned` if you need independent storage.
 
  Params:
   source = Byte source that supplies the TIFF file.
-  x = Column coordinate in the specified grid/window.
-  y = Row coordinate in the specified grid/window.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
+  x = Left edge of the region, in pixels of the full-resolution image.
+  y = Top edge of the region, in pixels of the full-resolution image.
+  width = Width of the region in pixels of the full-resolution image.
+  height = Height of the region in pixels of the full-resolution image.
 
  Returns:
- An ImageOpenResult; inspect ok/error before using image or plan.
+ The decoded region and the read plan, with a status; check `ok` before use.
+
 
  Throws:
  Exceptions from the supplied byte source may propagate.
@@ -1052,19 +1036,20 @@ ImageOpenResult openTiffRegion(ByteSource source, size_t x, size_t y,
 }
 
 /++
- Open a region using the best available overview for the target size.
+ Read one rectangle from a TIFF file at the smallest resolution that is still sharp enough for a given output size.
+ TIFF files can contain overviews, which are the same image at lower resolutions. This function picks the coarsest overview that has at least `targetWidth` by `targetHeight` samples over the whole image, and decodes only the part that covers your rectangle. That reads far less data than decoding the full-resolution pixels. If no overview is large enough, it uses the full-resolution image. The rectangle is given in full-resolution pixels and rounded outward to whole pixels of the chosen level.
 
  Params:
   source = Byte source that supplies the TIFF file.
-  x = Column coordinate in the specified grid/window.
-  y = Row coordinate in the specified grid/window.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
-  targetWidth = Positive desired output width in pixels.
-  targetHeight = Positive desired output height in pixels.
+  x = Left edge of the region, in pixels of the full-resolution image.
+  y = Top edge of the region, in pixels of the full-resolution image.
+  width = Width of the region in pixels of the full-resolution image.
+  height = Height of the region in pixels of the full-resolution image.
+  targetWidth = Number of samples you need horizontally over the whole image (not just the rectangle).
+  targetHeight = Number of samples you need vertically over the whole image.
 
  Returns:
- Decoded TIFF overview-region result and read plan; inspect ok/error before use.
+ The decoded region and the read plan, with a status; check `ok` before use.
 +/
 ImageOpenResult openTiffBestRegion(ByteSource source, size_t x, size_t y,
     size_t width, size_t height, size_t targetWidth, size_t targetHeight)
@@ -1091,17 +1076,17 @@ ImageOpenResult openTiffBestRegion(ByteSource source, size_t x, size_t y,
 }
 
 /++
- Open a TIFF ROI from a local file through the standard source stack.
+ Read one rectangle of pixels from a TIFF file on disk, at full resolution.
 
  Params:
-  path = Filesystem path of the image to decode.
-  x = Column coordinate in the specified grid/window.
-  y = Row coordinate in the specified grid/window.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
+  path = Path of the TIFF file.
+  x = Left edge of the region, in pixels of the full-resolution image.
+  y = Top edge of the region, in pixels of the full-resolution image.
+  width = Width of the region in pixels of the full-resolution image.
+  height = Height of the region in pixels of the full-resolution image.
 
  Returns:
- Decoded TIFF region and plan; inspect ok/error before using the retained image.
+ The decoded region and the read plan, with a status; check `ok` before use.
 +/
 ImageOpenResult openTiffFile(string path, size_t x, size_t y,
     size_t width, size_t height)
@@ -1111,17 +1096,18 @@ ImageOpenResult openTiffFile(string path, size_t x, size_t y,
 }
 
 /++
- Open a TIFF ROI from an HTTP URL through the standard range source.
+ Read one rectangle of pixels from a TIFF file on a web server, at full resolution.
+ Only the byte ranges that the rectangle needs are requested, so the whole file is not downloaded.
 
  Params:
-  url = URL of the TIFF byte source.
-  x = Column coordinate in the specified grid/window.
-  y = Row coordinate in the specified grid/window.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
+  url = Address of the TIFF file. The server must support HTTP range requests.
+  x = Left edge of the region, in pixels of the full-resolution image.
+  y = Top edge of the region, in pixels of the full-resolution image.
+  width = Width of the region in pixels of the full-resolution image.
+  height = Height of the region in pixels of the full-resolution image.
 
  Returns:
- Decoded TIFF region and plan; inspect ok/error before using the retained image.
+ The decoded region and the read plan, with a status; check `ok` before use.
 +/
 ImageOpenResult openTiffUrl(string url, size_t x, size_t y,
     size_t width, size_t height)
@@ -1131,17 +1117,18 @@ ImageOpenResult openTiffUrl(string url, size_t x, size_t y,
 }
 
 /++
- Open an image location and select the reader from its content signature.
+ Read one rectangle of pixels from an image given by a file path or a web address, at full resolution.
+ It looks at the first bytes of the file to find the format. At present only TIFF is supported; any other format gives `unsupportedFormat`. Addresses that start with `http://` or `https://` are fetched over the network, everything else is read as a file path.
 
  Params:
-  location = Filesystem path or supported URL of the image to decode.
-  x = Column coordinate in the specified grid/window.
-  y = Row coordinate in the specified grid/window.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
+  location = File path or web address of the image.
+  x = Left edge of the region, in pixels of the full-resolution image.
+  y = Top edge of the region, in pixels of the full-resolution image.
+  width = Width of the region in pixels of the full-resolution image.
+  height = Height of the region in pixels of the full-resolution image.
 
  Returns:
- Decoded image region and plan for the supported file/URL ingestion path; inspect ok/error.
+ The decoded region and the read plan, with a status; check `ok` before use.
 +/
 ImageOpenResult openImage(string location, size_t x, size_t y,
     size_t width, size_t height)
@@ -1159,19 +1146,20 @@ ImageOpenResult openImage(string location, size_t x, size_t y,
 }
 
 /++
- Open a file or URL and select an overview for the requested output size.
+ Read one rectangle of pixels from an image at the smallest resolution that is still sharp enough for a given output size.
+ It finds the format as `openImage` does, then works like `openTiffBestRegion`: it takes the coarsest overview that has at least the target number of samples over the whole image and decodes only the part that covers your rectangle. At present only TIFF is supported.
 
  Params:
-  location = Filesystem path or supported URL of the image to decode.
-  x = Column coordinate in the specified grid/window.
-  y = Row coordinate in the specified grid/window.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
-  targetWidth = Positive desired output width in pixels.
-  targetHeight = Positive desired output height in pixels.
+  location = File path or web address of the image.
+  x = Left edge of the region, in pixels of the full-resolution image.
+  y = Top edge of the region, in pixels of the full-resolution image.
+  width = Width of the region in pixels of the full-resolution image.
+  height = Height of the region in pixels of the full-resolution image.
+  targetWidth = Number of samples you need horizontally over the whole image (not just the rectangle).
+  targetHeight = Number of samples you need vertically over the whole image.
 
  Returns:
- Decoded overview-region result and read plan for the supported ingestion path; inspect ok/error.
+ The decoded region and the read plan, with a status; check `ok` before use.
 +/
 ImageOpenResult openImageBest(string location, size_t x, size_t y,
     size_t width, size_t height, size_t targetWidth, size_t targetHeight)
