@@ -71,23 +71,21 @@ struct LazyCostPath(CostFn)
     private bool cleared;
 
 /++
-     Reserve state only, without reading costs or starting a search. The
-               global grid may exceed 2^32 pixels; local window capacity is at most
-               uint.max-1. Invalid arguments/allocation failure preserve the old search.
-               A successful reconfiguration invalidates its preceding query results.
+ Set up a search for the cheapest route through an image whose costs are computed on demand.
+ Instead of a grid of costs you pass a function that returns the cost of a pixel. The search asks for a cell's cost only when it reaches that cell, and only once per search, so large or expensive cost maps are never computed in full. Nothing is read yet. The image may be larger than 2^32 pixels, but the search window may hold at most 4,294,967,294 pixels. If an argument is invalid or memory runs out, an `Exception` is thrown and the old search stays intact. A successful call discards earlier results.
 
      Params:
-      source = Cost provider: a copyable value with `double opCall(size_t x, size_t y)`. The search reads each cell's cost once per epoch.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      maxWindowPixels = Maximum number of local search-window pixels to reserve.
-      neighbors = Four- or eight-connected pixel neighborhood.
-      xStep = Finite positive horizontal step length in caller-selected spatial units.
-      yStep = Finite positive vertical step length in the same spatial unit as xStep.
+      source = Cost function: a copyable value with `double opCall(size_t x, size_t y)`. Costs must not be negative and must stay the same during one search. NaN and positive infinity block a pixel.
+      width = Image width in pixels.
+      height = Image height in pixels.
+      maxWindowPixels = Number of pixels of search state to reserve. This bounds the size of the search window.
+      neighbors = Which cells count as neighbors: `four` (left, right, up, down) or `eight` (also the diagonals).
+      xStep = Length of a horizontal step between neighbors, in any unit you choose; finite and positive.
+      yStep = Length of a vertical step in the same unit; finite and positive.
 
      Throws:
      Exception for Invalid cost search capacity or grid.
-    +/
++/
     void prepare(CostFn source,size_t width,size_t height,size_t maxWindowPixels,
         PathConnectivity neighbors=PathConnectivity.eight,double xStep=1,double yStep=1)
     {
@@ -110,19 +108,16 @@ struct LazyCostPath(CostFn)
     }
 
 /++
-     Start a new fixed-window search using global row-major seed indices.
-               Empty windows mean the preceding window, or the whole grid initially.
-               Coordinate/capacity errors preserve the preceding state. Source errors
-               poison the new epoch. Normal reset never scans all reserved pixels;
-               epochCleared reports the rare stamp-wrap clear explicitly.
+ Start a new search from new seeds, and optionally inside a new window.
+ Call it whenever the cost function, the seeds or the window changes, because old results are not valid for a changed problem. The call is cheap and does not clear the reserved memory. A bad coordinate or too large a window is reported and the previous search stays as it was. A blocked seed, or a negative cost read from the function, makes the new search unusable, so no partial answer can be read.
 
      Params:
-      seeds = Global row-major indices of usable seed cells.
-      window = New fixed search rectangle; empty retains the preceding window.
+      seeds = Start cells of the search, as row-major pixel indices (`y * width + x`). Routes begin at the nearest of them.
+      window = New search rectangle in image pixels. An empty value keeps the previous rectangle.
 
      Returns:
-     none when the new epoch starts; otherwise the named reset failure. See the preservation/poisoning rules above.
-    +/
+ `PathSearchError.none` when the new search has started; otherwise the reason it could not.
++/
     PathSearchError reset(scope const(size_t)[] seeds,Region2D window=Region2D.init) nothrow @nogc
     {
         if(!prepared)return PathSearchError.notPrepared;
@@ -214,18 +209,16 @@ struct LazyCostPath(CostFn)
     }
 
 /++
-     Settle at most maxSettled cells toward a global target. False means
-               more work, unreachable/invalid target or a detected negative cost;
-               inspect error/exhausted. A target outside the fixed window never expands
-               the graph. Edge costs match CostPath's endpoint-mean geometric metric.
+ Search outward from the seeds, always expanding the cheapest unfinished cell next, until the target is final or a work limit is reached.
+ A cell is settled when its cheapest cost from the seeds is known for sure. Earlier work is kept, so you can call `advance` again to continue. A target outside the search window is never reached, and the window is never enlarged. The cost of a step is its length times the mean of the costs of its two end cells, as in `CostPath`.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
-      maxSettled = Maximum cells to settle in this advance call; size_t.max means no work-count limit.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
+      maxSettled = Most cells to settle in this call; `size_t.max` means no limit. Use a small value to spread the work over several frames.
 
      Returns:
-     True when the target is settled. False means pending work, an unavailable target, exhaustion or a reported search error; inspect exhausted/error as available.
-    +/
+ `true` when the target is settled. `false` means the search is not done yet, the target cannot be reached, or an error occurred; check `error` and `exhausted` to tell them apart.
++/
     bool advance(size_t target,size_t maxSettled=size_t.max) nothrow @nogc
     {
         const local=localIndex(target);
@@ -256,80 +249,81 @@ struct LazyCostPath(CostFn)
     }
 
 /++
-     Last source/reset error. An empty .init has notPrepared.
+ Return the problem that stopped the current search, if any.
 
      Returns:
-     The recorded failure: `PathSearchError.none` when none is recorded, `notPrepared` before the first successful `prepare`.
-    +/
+ `PathSearchError.none` when there is no problem, `notPrepared` before the first successful `prepare`.
++/
     PathSearchError error() const nothrow @nogc {return failure;}
 /++
-     True before reset, after poisoning, or when no reachable unsettled cell remains.
+ Tell whether the search has nothing left to explore, so that further calls to `advance` cannot settle new cells.
 
      Returns:
-     True when no reachable unsettled search cell remains, including an empty/unprepared search.
-    +/
+ `true` before the first `reset`, after an error, or when no reachable, unsettled cell remains.
++/
     bool exhausted() const nothrow @nogc {return !epoch||failure!=PathSearchError.none||heapLength==0;}
 /++
-     Fixed window for this epoch; empty before its first reset.
+ Return the rectangle to which the current search is limited.
 
      Returns:
-     Current fixed global pixel search rectangle.
-    +/
+ The search rectangle in image pixels; empty before the first `reset`.
++/
     Region2D window() const nothrow @nogc {return domain;}
 /++
-     Reserved local cells, independent of the global grid dimensions.
+ Return how many pixels of search state are reserved.
 
      Returns:
-     Reserved local pixel capacity, independent of the full source extent.
-    +/
+ Number of reserved search pixels.
++/
     size_t reservedPixels() const nothrow @nogc {return distances.length;}
 /++
-     Logical array payload; excludes provider, caller path and GC headers.
+ Return how much memory the search state holds, in bytes: 27 bytes per reserved pixel on x86-64, including the cached costs. Your cost function, your path buffers and allocator overhead are not counted.
 
      Returns:
-     Logical reserved payload bytes, excluding allocator overhead and caller/provider storage.
-    +/
+ Memory in bytes.
++/
     size_t storageBytes() const nothrow @nogc {
         static if(cachedCosts)enum bytesPerCell=27;else enum bytesPerCell=19;
         return distances.length*bytesPerCell;
     }
 /++
-     Cells first touched and cells settled since reset, including blocked touches.
+ Count the cells that the search has looked at since the last `reset`, including blocked ones. Use it to see how much work a search needed.
 
      Returns:
-     Number of local cells touched since the latest reset.
-    +/
+ Number of cells reached since the latest `reset`.
++/
     size_t touchedCells() const nothrow @nogc {return touched;}
 /++
-     Work consumed by advance since reset.
+ Count the cells whose cheapest cost is final since the last `reset`.
 
      Returns:
-     Number of cells settled since the latest reset.
-    +/
+ Number of settled cells since the latest `reset`.
++/
     size_t settledCells() const nothrow @nogc {return processed;}
 /++
-     Actual provider calls since reset; lazy providers evaluate each touched cell once.
+ Count how often the search has called your cost function since the last `reset`. Each reached cell is evaluated only once.
 
      Returns:
-     Number of lazy cost-provider evaluations since the latest reset.
-    +/
+ Number of calls to the cost function.
++/
     ulong costEvaluations() const nothrow @nogc {return evaluations;}
 /++
-     True only when the last reset performed the rare full stamp-wrap clear.
+ Tell whether the last `reset` had to clear all search state. Normally a `reset` only marks the old state as outdated, which is fast; after about 65,000 resets the marks wrap around and everything is cleared once.
 
      Returns:
-     True when the latest reset required a full reserved-state epoch clear.
-    +/
+ `true` when the latest `reset` cleared all reserved state.
++/
     bool epochCleared() const nothrow @nogc {return cleared;}
 /++
-     Final distance, infinity for all unknown/blocked/outside/poisoned queries.
+ Return the total cost of the cheapest route from the seeds to a cell.
+ The result is only known for settled cells.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
 
      Returns:
-     Final cost distance for a settled target, or positive infinity when unavailable.
-    +/
+ The total cost of the cheapest route, or positive infinity for a blocked, unreached, out-of-window or unusable cell.
++/
     double distanceTo(size_t target) const nothrow @nogc {
         const local=localIndex(target);
         return local!=size_t.max&&stamps[local]==epoch&&positions[local]==settled?distances[local]:double.infinity;
@@ -342,29 +336,29 @@ struct LazyCostPath(CostFn)
         return py*domain.width+px;
     }
 /++
-     Final global predecessor, size_t.max for an unknown result; a seed points to itself.
+ Return the cell from which the cheapest route enters a cell. Following these cells backwards leads to a seed.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
 
      Returns:
-     Global predecessor index, size_t.max when unavailable; a seed points to itself.
-    +/
+ The index of the previous cell, `size_t.max` if the route is unknown, or the cell itself for a seed.
++/
     size_t predecessorOf(size_t target) const nothrow @nogc {
         const local=localIndex(target);
         return local!=size_t.max&&stamps[local]==epoch&&positions[local]==settled?globalIndex(predecessor(cast(uint)local)):size_t.max;
     }
 /++
-     Required seed-to-target path length, zero when unavailable. Too-small
-               caller buffers remain unchanged; successful writes use global indices.
+ Write the cheapest route from a seed to a cell as a list of pixel indices.
+ Call it first with an empty buffer to learn the length, then again with a buffer of that size. A buffer that is too short is left untouched.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
-      output = Output parameter receiving the result described above.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
+      output = Output: the route from seed to target as row-major pixel indices, if the buffer is long enough.
 
      Returns:
-     Required seed-to-target index count, or zero when no settled path exists. A short output buffer is left unchanged.
-    +/
+ Number of cells on the route, or 0 when the target is not settled.
++/
     size_t pathTo(size_t target,scope size_t[] output) const nothrow @nogc {
         auto node=localIndex(target);
         if(node==size_t.max||stamps[node]!=epoch||positions[node]!=settled)return 0;

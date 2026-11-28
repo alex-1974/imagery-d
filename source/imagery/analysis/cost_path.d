@@ -58,24 +58,24 @@ struct CostPath
     private double xStep=1,yStep=1;
 
 /++
-     Validate and own scalar costs, preserving previous state on failure.
-               NaN/positive infinity block cells; negative costs are rejected. Large
-               integer samples may lose precision in the explicit float64 conversion.
-               Seeds are global row-major indices. Empty initialWindow means all pixels.
+ Load a grid of costs and set up a search for the cheapest route from the seeds to any other cell.
+ Each cell has a cost for passing through it: low where travel is easy (for example along a road) and high where it is hard. The grid is copied, so you can change your own array afterwards. NaN and positive infinity mark cells that cannot be crossed; negative costs are rejected. Integer samples are converted to double, which can lose precision for very large values. Afterwards call `advance` to search and `pathTo` to read a route.
+
+ Throws an `Exception`, and keeps the previous state, for an invalid grid or step length, a negative cost, a seed that is out of range or blocked, an invalid window, or a seed outside the window.
 
      Params:
-      cost = Dense row-major nonnegative costs; NaN and positive infinity block cells.
+      cost = Costs in row-major order, one per pixel and not negative. NaN and positive infinity block a cell.
       w = Image width in pixels.
       h = Image height in pixels.
-      seeds = Global row-major indices of usable seed cells.
-      neighbors = Four- or eight-connected pixel neighborhood.
-      xStep = Finite positive horizontal step length in caller-selected spatial units.
-      yStep = Finite positive vertical step length in the same spatial unit as xStep.
-      initialWindow = Fixed global search rectangle; an empty value selects the full grid.
+      seeds = Start cells of the search, as row-major pixel indices (`y * width + x`). Routes begin at the nearest of them.
+      neighbors = Which cells count as neighbors: `four` (left, right, up, down) or `eight` (also the diagonals).
+      xStep = Length of a horizontal step between neighbors, in any unit you choose; finite and positive.
+      yStep = Length of a vertical step in the same unit; finite and positive.
+      initialWindow = Rectangle that limits the search. An empty value means the whole image.
 
      Throws:
      Exception for Invalid cost plane or step lengths; Negative cost; Invalid or blocked seed; Invalid search window; Seed outside search window; Invalid initial search.
-    +/
++/
     void prepare(T)(scope const(T)[] cost,size_t w,size_t h,
         scope const(size_t)[] seeds,PathConnectivity neighbors=PathConnectivity.eight,
         double xStep=1,double yStep=1,Region2D initialWindow=Region2D.init)
@@ -103,31 +103,31 @@ struct CostPath
     }
 
 /++
-     Grow/reconfigure local capacity without copying source costs. Successful
-               reserve invalidates the search; reset must follow. Failure preserves it.
+ Change how many pixels the search window may hold, without copying the costs again.
+ The search state is discarded, so call `reset` before the next `advance`. If the call fails, the previous search stays intact. Throws an `Exception` when no costs have been prepared.
 
      Params:
-      maxWindowPixels = Maximum number of local search-window pixels to reserve.
+      maxWindowPixels = Number of pixels of search state to reserve. This bounds the size of the search window.
 
      Throws:
      Exception for Prepare costs before reserving a window.
-    +/
++/
     void reserve(size_t maxWindowPixels)
     {
         if(!width)throw new Exception("Prepare costs before reserving a window");
         search.prepare(owned,width,height,maxWindowPixels,neighbors,xStep,yStep);
     }
 /++
-     Reset seeds and optionally the fixed window, preserving state on invalid
-               coordinates or blocked seeds. Empty window means the preceding window.
+ Start a new search from new seeds, and optionally inside a new window, keeping the loaded costs.
+ This is cheap: the time depends on the number of seeds, not on the window size. If a seed is out of range or blocked, or the window is invalid, the call reports the error and the previous search stays as it was.
 
      Params:
-      seeds = Global row-major indices of usable seed cells.
-      window = New fixed search rectangle; empty retains the preceding window.
+      seeds = Start cells of the search, as row-major pixel indices (`y * width + x`). Routes begin at the nearest of them.
+      window = New search rectangle in image pixels. An empty value keeps the previous rectangle.
 
      Returns:
-     none when the new epoch starts; otherwise the named reset failure. See the preservation/poisoning rules above.
-    +/
+ `PathSearchError.none` when the new search has started; otherwise the reason it could not.
++/
     PathSearchError reset(scope const(size_t)[] seeds,Region2D window=Region2D.init) nothrow @nogc
     {
         if(!width)return PathSearchError.notPrepared;
@@ -135,98 +135,98 @@ struct CostPath
         return search.reset(seeds,window);
     }
 /++
-     Settle at most maxSettled cells. False means unfinished/unreachable or
-               outside the fixed search window; inspect exhausted to distinguish work.
+ Search outward from the seeds, always expanding the cheapest unfinished cell next, until the target is final or a work limit is reached.
+ A cell is settled when its cheapest cost from the seeds is known for sure. Because earlier work is kept, you can call `advance` again with the same or a new target and the search continues where it stopped. A target outside the search window is never reached.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
-      maxSettled = Maximum cells to settle in this advance call; size_t.max means no work-count limit.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
+      maxSettled = Most cells to settle in this call; `size_t.max` means no limit. Use a small value to spread the work over several frames.
 
      Returns:
-     True when the target is settled. False means pending work, an unavailable target, exhaustion or a reported search error; inspect exhausted/error as available.
-    +/
+ `true` when the target is settled. `false` means the search is not done yet, the target cannot be reached, or an error occurred; call `exhausted` to tell them apart.
++/
     bool advance(size_t target,size_t maxSettled=size_t.max) nothrow @nogc {return search.advance(target,maxSettled);}
 /++
-     True when no reachable unsettled cells remain, including empty .init.
+ Tell whether the search has nothing left to explore, so that further calls to `advance` cannot settle new cells.
 
      Returns:
-     True when no reachable unsettled search cell remains, including an empty/unprepared search.
-    +/
+ `true` when no reachable, unsettled cell remains, also for a search that was never prepared.
++/
     bool exhausted() const nothrow @nogc {return search.exhausted;}
 /++
-     Final distance; infinity for blocked, unsettled or out-of-window pixels.
+ Return the total cost of the cheapest route from the seeds to a cell.
+ The cost of a step is its length times the mean of the costs of its two end cells. The result is only known for settled cells.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
 
      Returns:
-     Final cost distance for a settled target, or positive infinity when unavailable.
-    +/
+ The total cost of the cheapest route, or positive infinity for a blocked, unsettled or out-of-window cell.
++/
     double distanceTo(size_t target) const nothrow @nogc {return search.distanceTo(target);}
 /++
-     Settled global predecessor, size_t.max when unavailable; seeds point to themselves.
+ Return the cell from which the cheapest route enters a cell. Following these cells backwards leads to a seed.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
 
      Returns:
-     Global predecessor index, size_t.max when unavailable; a seed points to itself.
-    +/
+ The index of the previous cell, `size_t.max` if the route is unknown, or the cell itself for a seed.
++/
     size_t predecessorOf(size_t target) const nothrow @nogc {return search.predecessorOf(target);}
 /++
-     Required global-index path length, zero when unavailable. Short buffers
-               remain untouched; full buffers receive seed-to-target indices.
+ Write the cheapest route from a seed to a cell as a list of pixel indices.
+ Call it first with an empty buffer to learn the length, then again with a buffer of that size. A buffer that is too short is left untouched.
 
      Params:
-      target = Target global index or destination rectangle as specified by this operation.
-      output = Output parameter receiving the result described above.
+      target = Row-major pixel index (`y * width + x`) of the cell to reach.
+      output = Output: the route from seed to target as row-major pixel indices, if the buffer is long enough.
 
      Returns:
-     Required seed-to-target index count, or zero when no settled path exists. A short output buffer is left unchanged.
-    +/
+ Number of cells on the route, or 0 when the target is not settled.
++/
     size_t pathTo(size_t target,scope size_t[] output) const nothrow @nogc {return search.pathTo(target,output);}
 /++
-     Current fixed window and reserved local pixel capacity.
+ Return the rectangle to which the current search is limited.
 
      Returns:
-     Current fixed global pixel search rectangle.
-    +/
+ The search rectangle in image pixels; empty before the first `reset`.
++/
     Region2D window() const nothrow @nogc {return search.window;}
 /++
-     Local state capacity; independent of the owned source cost extent.
+ Return how many pixels of search state are reserved. This is independent of the size of the cost grid.
 
      Returns:
-     Reserved local pixel capacity, independent of the full source extent.
-    +/
+ Number of reserved search pixels.
++/
     size_t reservedPixels() const nothrow @nogc {return search.reservedPixels;}
 /++
-     Logical owned costs + local state. Cost copy=8 bytes/global pixel and
-          state=19 bytes/reserved pixel; excludes allocator/GC metadata/caller path.
+ Return how much memory the object holds: 8 bytes per pixel for the copied costs plus 19 bytes per reserved search pixel. Allocator overhead and your own path buffers are not counted.
 
      Returns:
-     Logical reserved payload bytes, excluding allocator overhead and caller/provider storage.
-    +/
+ Memory in bytes.
++/
     size_t storageBytes() const nothrow @nogc {return owned.values.length*double.sizeof+search.storageBytes;}
 /++
-     Settled/touched work since reset; epochCleared marks the rare full clear.
+ Count the cells that the search has looked at since the last `reset`, including blocked ones. Use it to see how much work a search needed.
 
      Returns:
-     Number of local cells touched since the latest reset.
-    +/
+ Number of cells reached since the latest `reset`.
++/
     size_t touchedCells() const nothrow @nogc {return search.touchedCells;}
 /++
-     Actual settled cells since reset.
+ Count the cells whose cheapest cost is final since the last `reset`.
 
      Returns:
-     Number of cells settled since the latest reset.
-    +/
+ Number of settled cells since the latest `reset`.
++/
     size_t settledCells() const nothrow @nogc {return search.settledCells;}
 /++
-     Whether the preceding reset cleared all stamp storage on epoch wrap.
+ Tell whether the last `reset` had to clear all search state. Normally a `reset` only marks the old state as outdated, which is fast; after about 65,000 resets the marks wrap around and everything is cleared once.
 
      Returns:
-     True when the latest reset required a full reserved-state epoch clear.
-    +/
+ `true` when the latest `reset` cleared all reserved state.
++/
     bool epochCleared() const nothrow @nogc {return search.epochCleared;}
 }
 
