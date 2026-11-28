@@ -44,16 +44,16 @@ struct CannyWorkspace
     private uint[] queue;
 
 /++
-     Reserve bounded full-domain capacity, at most uint.max pixels. Invalid
-               extents/allocation failure preserve the previous prepared workspace.
+ Reserve the memory for finding Canny edges in images up to a given size, so that repeated runs do not allocate.
+ The memory is 14 bytes per pixel. If the size is invalid (zero, or more than 2^32 - 1 pixels) or allocation fails, an `Exception` is thrown and the previous setup stays usable.
 
      Params:
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
+      width = Largest image width in pixels that later runs may use.
+      height = Largest image height in pixels that later runs may use.
 
      Throws:
      Exception for Invalid Canny workspace capacity.
-    +/
++/
     void prepare(size_t width,size_t height)
     {
         if(!width||!height||width>size_t.max/height||width*height>uint.max||width*height>size_t.max/14)
@@ -66,11 +66,11 @@ struct CannyWorkspace
     }
 
 /++
-     Logical reserved array payload; zero for .init. Does not claim RSS.
+ Return how much memory the prepared workspace holds: 14 bytes per reserved pixel; zero before `prepare`. This is the logical size, not the memory the system reports.
 
      Returns:
-     Logical reserved payload bytes, excluding allocator overhead and caller/provider storage.
-    +/
+ Memory in bytes.
++/
     size_t storageBytes() const nothrow @nogc {return magnitude.length*14;}
 
     private void record(size_t i,float gx,float gy) nothrow @nogc
@@ -93,25 +93,23 @@ struct CannyWorkspace
     }
 
 /++
-     Complete one image into the first width*height destination bytes, after
-               final cancellation. Extra destination bytes remain unchanged. Source
-               length is exact; capacity is per axis. Thresholds are finite with
-               0<=low<=high. Nonfinite source samples are rejected explicitly before
-               publication. Cancellation is synchronous and cannot reenter/mutate this
-               workspace. Inputs must remain stable for the complete call.
+ Find the edges in an image with the Canny method, using the prepared workspace.
+ The result is a mask with one byte per pixel: 1 on an edge, 0 elsewhere. The method has four steps. It measures how fast the brightness changes at each pixel (Sobel). It thins the strong changes to a line one pixel wide, by keeping only pixels that are the largest across the edge (non-maximum suppression). It marks every pixel above the `high` threshold as a sure edge. It then adds weaker pixels (above `low`) that are connected to a sure edge, including diagonally. Edges are therefore followed across the whole image, so the result does not match what you would get from separate tiles.
+
+ No blurring is applied; smooth the image first if it is noisy. Pixels beyond the border repeat the border values. The input must be finite and must keep its values during the call. The mask is written only on success, into the first `width * height` bytes of `destination`; the remaining bytes stay unchanged. Cancellation is checked inside the run, and a cancelled run leaves the destination unchanged.
 
      Params:
-      input = Input values or callback; the operation reads it as described above.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      low = Nonnegative weak-edge magnitude threshold, no greater than high.
-      high = Strong-edge magnitude threshold, at least low.
-      destination = Caller-owned output storage, or the destination pixel/raster for compositing.
-      cancelled = Optional synchronous cancellation predicate; true requests cancellation.
+      input = Brightness values in row-major order, exactly `width * height` finite floats.
+      width = Image width in pixels, at most the width given to `prepare`.
+      height = Image height in pixels, at most the height given to `prepare`.
+      low = Weak-edge threshold for the brightness change; at least 0 and at most `high`.
+      high = Strong-edge threshold; at least `low`. Pixels above it are always edges.
+      destination = Output: the edge mask (1 = edge, 0 = no edge); at least `width * height` bytes.
+      cancelled = Optional function that returns true to stop the run. It is checked from time to time.
 
      Returns:
-     `CannyWorkerError.none` on success; any other value names the failure. Use the outputs only after `none`.
-    +/
+ `CannyWorkerError.none` on success; any other value names the failure.
++/
     CannyWorkerError tryRun(scope const(float)[] input,size_t width,size_t height,
         float low,float high,scope ubyte[] destination,
         scope bool delegate() @safe nothrow @nogc cancelled=null) nothrow @nogc

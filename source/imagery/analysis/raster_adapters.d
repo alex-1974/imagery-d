@@ -31,17 +31,17 @@ private bool contains(Region2D r, size_t w, size_t h) @safe pure nothrow @nogc {
 }
 
 /++
- Copies one raster plane ROI into a dense row-major buffer. The view owns
-   all physical layout and lifetime; the caller owns the destination buffer.
+ Copy one color plane (or one rectangle of it) from a raster view into a plain array, row by row.
+ Use this to hand raster samples to functions that take a simple row-major array. The view takes care of the physical memory layout; you own the destination array.
 
  Params:
-  source = Borrowed raster view to read from. The view handles the physical layout.
-  plane = Zero-based input plane index.
-  roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  source = Raster view to read from. Borrowed during the call.
+  plane = Zero-based number of the plane to read, for example 0 for red in an RGB raster.
+  roi = Nonempty rectangle in source pixels, fully inside the raster.
+  destination = Output: the samples in row-major order, `roi.width * roi.height` of them. The array must already be that long; it is not resized.
 
  Returns:
- `RasterAdapterError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `RasterAdapterError.none` on success; any other value names the failure.
 +/
 RasterAdapterError tryReadPlane(T)(scope RasterView!T source, size_t plane,
     Region2D roi, ref T[] destination) @safe
@@ -82,16 +82,16 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float) || is(T == double)) {
 
 
 /++
- Reads a validity plane and converts raster-d's nonzero convention into a
-   compact boolean-like byte mask. This keeps NoData policy explicit.
+ Read a validity plane (which pixels contain data) from a raster view into a plain byte array.
+ In raster-d a nonzero sample marks a valid pixel. The array keeps those bytes as they are, so you decide explicitly what to do with missing data.
 
  Params:
-  source = Borrowed byte raster view; a nonzero sample marks a valid pixel.
-  roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
-  destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+  source = Single-plane byte raster; a nonzero sample marks a valid pixel. Borrowed during the call.
+  roi = Nonempty rectangle in source pixels, fully inside the raster.
+  destination = Output: the validity bytes in row-major order, `roi.width * roi.height` of them. The array must already be that long.
 
  Returns:
- `RasterAdapterError.none` on success; any other value names the failure. Use the outputs only after `none`.
+ `RasterAdapterError.none` on success; any other value names the failure.
 +/
 RasterAdapterError tryReadValidity(scope RasterView!ubyte source, Region2D roi,
     ref ubyte[] destination) @safe {
