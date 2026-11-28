@@ -28,11 +28,11 @@ struct LocalStatisticsParams
     +/
     uint minimumValid = 25;
 /++
-     Validate before reads, allocation, cache lookup or publication.
+ Check that the window radius and the minimum valid count are in range (radius 1 to 31, minimum count from 1 up to the window area). Nothing is read or allocated before the check.
 
      Throws:
      Exception for Invalid local statistics parameters.
-    +/
++/
     void validate() const
     {
         if (radius<1 || radius>31 || minimumValid<1 || minimumValid>(2*radius+1)^^2)
@@ -53,11 +53,11 @@ struct PathMorphologyParams
     +/
     uint lateralStep = 1;
     /++
-     Validate this parameter value before allocating or evaluating image data.
+ Check that the path length (1 to 31) and the lateral step (0 to 2) are in range, before any image data is touched.
 
      Throws:
      Exception if a field lies outside its documented range or selects an unknown enum value.
-    +/
++/
     void validate() const
     {
         if (!length || length>31 || lateralStep>2)
@@ -74,11 +74,11 @@ struct RidgeParams
     /// Last across-line radius in pixels, included in the search.
     uint lastRadius = 3;
 /++
-     Throw Exception unless 1 <= firstRadius <= lastRadius <= 31.
+ Check that the radii satisfy 1 ≤ `firstRadius` ≤ `lastRadius` ≤ 31.
 
      Throws:
      Exception for Invalid ridge parameters.
-    +/
++/
     void validate() const
     {
         if (!firstRadius || firstRadius > lastRadius || lastRadius > 31)
@@ -105,11 +105,11 @@ struct LineResponseParams
     /// Tangent half-length, in pixels; zero reduces to ridge contrast.
     uint alongRadius = 1;
 /++
-     Throw Exception for invalid across radii or alongRadius > 31.
+ Check that the across radii are valid and that `alongRadius` is at most 31.
 
      Throws:
      Exception for Invalid line response parameters.
-    +/
++/
     void validate() const
     {
         across.validate();
@@ -145,11 +145,11 @@ struct GaborParams
     /// Square support half-width divided by wavelength, rounded up to pixels.
     double supportRatio = 1.0;
 /++
-     Throw Exception for nonfinite, unordered or out-of-range settings.
+ Check that the Gabor settings are usable: wavelengths and angles are finite and strictly increasing, wavelengths lie in [0.5, 16], angles in [0, π), the support ratio is positive, and the filter window is at most 32 pixels wide.
 
      Throws:
      Exception for Invalid Gabor wavelengths; Invalid Gabor angles; Invalid Gabor envelope or support.
-    +/
++/
     void validate() const
     {
         foreach (i, wavelength; wavelengths)
@@ -190,11 +190,11 @@ struct ShadowParams
     /// Dimensionless linear-luminance ceiling, greater than zero and at most one.
     double luminanceCeiling = 0.15;
 /++
-     Throw Exception for an invalid window or luminance ceiling.
+ Check that the statistics window is valid and that the luminance ceiling is greater than 0 and at most 1.
 
      Throws:
      Exception for Invalid shadow luminance ceiling.
-    +/
++/
     void validate() const
     {
         window.validate();
@@ -223,11 +223,11 @@ struct ClaheParams
     /// Bin cap multiplier relative to validCount/256, from zero exclusive to 256.
     double clipFactor = 2;
 /++
-     Throw Exception for invalid geometry or a nonfinite/out-of-range factor.
+ Check that the cell edge is even and in [8, 128], and that the clip factor is finite, greater than 0 and at most 256.
 
      Throws:
      Exception for Invalid CLAHE parameters.
-    +/
++/
     void validate() const
     {
         if (cellEdge < 8 || cellEdge > 128 || cellEdge % 2 ||
@@ -267,12 +267,11 @@ struct FeatureViewParams
     double shadowLuminanceCeiling = .15;
 
 /++
-     Validate the complete value, including unused families, before reads,
-     allocation, cache lookup or publication. Throws Exception on failure.
+ Check every setting of the view, including the families that the request will not use, before any read, allocation, cache lookup or publication. Throws an `Exception` if any of them is invalid.
 
      Throws:
      Exception if any contained parameter family or the shadow ceiling is invalid, including unused families.
-    +/
++/
     void validate() const
     {
         statistics.validate();paths.validate();ridge.validate();line.validate();gabor.validate();

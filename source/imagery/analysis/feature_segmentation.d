@@ -23,13 +23,14 @@ private void validateWindow(const Source source, Region2D window, size_t length)
 }
 
 /++
- Turn non-maximum-suppressed Sobel responses into weak and strong samples.
-   Label with 8-connectivity and requireSeed=true for Canny hysteresis.
+ Prepare Canny edges of an image as pieces that can be grouped into connected regions.
+ It measures how fast the brightness changes at each pixel (Sobel), thins the changes to lines one pixel wide, and marks each remaining pixel as strong (change at least `high`) or weak (at least `low`). Label the result with eight-connectivity and `requireSeed = true`: a weak pixel then stays an edge only if it is connected to a strong one. That is Canny's hysteresis.
+ Returns a reader that delivers the strong and weak edge samples row by row. Throws an `Exception` unless 0 < `low` ≤ `high` and `high` is finite.
 
  Params:
-  source = Pixel provider whose Sobel responses are traced into edges. See `Source`.
-  low = Nonnegative weak-edge magnitude threshold, no greater than high.
-  high = Strong-edge magnitude threshold, at least low.
+  source = Pixel provider of the image whose edges are traced. See `Source`.
+  low = Weak-edge threshold for the brightness change; greater than 0 and at most `high`.
+  high = Strong-edge threshold; at least `low`.
 
  Throws:
  Exception for Invalid Canny thresholds.
@@ -88,13 +89,12 @@ ComponentReader cannyComponents(Source source, double low, double high)
 }
 
 /++
- Supply OKLab or scalar region candidates. The caller can mask candidates
-  and mark seeds for region growing. A finite color-distance policy enables
-  single-link region merging, optionally constrained to superpixel cells.
+ Prepare the pixels of an image as candidates for grouping into connected regions.
+ Each pixel is either a scalar value or an OKLab color, which describes colors the way people see them. You can mask out pixels and mark seeds from which regions grow. If a finite color-distance limit is set, neighboring pixels with similar colors are merged into one region (single-link merging), optionally only inside a superpixel cell.
 
  Params:
   source = Pixel provider of the values to group into regions. See `Source`.
-  includeStatistics = True to include component color/texture/edge measurements.
+  includeStatistics = `true` to add the color, texture and edge measurements of each region.
 +/
 ComponentReader imageComponents(Source source, bool includeStatistics = false)
 {

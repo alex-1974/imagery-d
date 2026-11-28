@@ -189,16 +189,18 @@ private bool samplesUsable(Sample sample, BandDomain domain)
 }
 
 /++
- Compute an explicit pairwise spectral response. Signed normalized
-   differences describe spectral evidence in [-1, 1].
+ Combine two spectral bands, such as near-infrared and red, into one measure for each pixel of a region.
+ The measure is the difference of the bands, their ratio, or a normalized difference (a − b) / (a + b), which lies in [−1, 1]. With the bands near-infrared and red, the normalized difference is the NDVI-style vegetation response: high for green plants. With green and near-infrared it is a water response. The vegetation and water responses need reflectance values from 0 to 1 and the correct band roles. A pixel with an unusable value is marked invalid instead of getting a number.
+ The result is delivered tile by tile to `sink`.
+ Throws an `Exception` if the two bands are not aligned or do not fit the requested measure.
 
  Params:
-  first = First input in formula or dependency order.
-  second = Second input in formula or dependency order.
-  region = Source-pixel rectangle to process.
-  feature = Analytical operation to evaluate.
-  edge = Tile edge in pixels, from 1 through 256.
-  sink = Synchronous result consumer; copy borrowed value slices to retain them.
+  first = First band: the near-infrared band for the vegetation response, the green band for the water response.
+  second = Second band: the red band for the vegetation response, the near-infrared band for the water response.
+  region = Rectangle to compute, in source pixels.
+  feature = Which measure to compute: `difference`, `ratio`, `vegetationResponse` or `waterResponse`.
+  edge = Tile size in pixels, from 1 to 256. The result arrives in tiles of this size.
+  sink = Callback that receives each tile of values. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for Invalid aligned spectral request; Vegetation response requires NIR and red unit reflectance; Water response requires green and NIR unit reflectance.
@@ -319,14 +321,14 @@ struct RegionEvidence
 }
 
 /++
- Region footprint and input-coverage evidence. The perimeter is the
-   component's four-connected pixel perimeter.
+ Describe the shape of a region with two numbers: how compact it is, and for what share of its pixels measurements exist.
+ The perimeter is counted on the pixel grid, with four-connected sides.
 
  Params:
-  region = Final component measurements; zero area/perimeter yields an invalid result.
+  region = Final measurements of the region. A region with zero area or perimeter gives an invalid result.
 
  Returns:
- Bounded compactness and finite-observation coverage fractions; invalid when area or perimeter is zero.
+ Compactness and the share of pixels with valid measurements; marked invalid for zero area or zero perimeter.
 +/
 RegionEvidence regionEvidence(const ComponentStatistics region)
 {
