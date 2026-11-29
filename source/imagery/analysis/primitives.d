@@ -289,7 +289,7 @@ void differenceOfGaussians(scope const(float)[] src,size_t width,size_t height,f
   w = Image width in pixels.
   h = Image height in pixels.
   magnitude = Row-major gradient magnitude plane in input units per pixel.
-  direction = Output: gradient angle per pixel in radians, in (-pi, pi], measured from the positive x axis toward increasing y.
+  direction = Output: gradient angle per pixel in radians, from -pi (excluded) to pi (included), measured from the positive x axis toward increasing y.
 +/
 void gradientMagnitude(scope const(float)[] src,size_t w,size_t h,ref float[] magnitude,ref float[] direction) @safe { if(magnitude.length<src.length||direction.length<src.length)return;auto gx=new float[](src.length);auto gy=new float[](src.length);sobel(src,w,h,gx,gy);foreach(i;0..src.length){magnitude[i]=sqrt(gx[i]*gx[i]+gy[i]*gy[i]);direction[i]=atan2(gy[i],gx[i]);} }
 

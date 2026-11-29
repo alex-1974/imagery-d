@@ -145,7 +145,7 @@ struct GaborParams
     /// Square support half-width divided by wavelength, rounded up to pixels.
     double supportRatio = 1.0;
 /++
- Check that the Gabor settings are usable: wavelengths and angles are finite and strictly increasing, wavelengths lie in [0.5, 16], angles in [0, π), the support ratio is positive, and the filter window is at most 32 pixels wide.
+ Check that the Gabor settings are usable: wavelengths and angles are finite and strictly increasing, wavelengths lie in [0.5, 16], angles from 0 up to but not including π, the support ratio is positive, and the filter window is at most 32 pixels wide.
 
      Throws:
      Exception for Invalid Gabor wavelengths; Invalid Gabor angles; Invalid Gabor envelope or support.

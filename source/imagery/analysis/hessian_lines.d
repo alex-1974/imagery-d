@@ -315,7 +315,7 @@ private void publishHessian(double a,double b,double c,double middle,double gap,
   params = Polarity, formula and tuning values; see `HessianLineParams`.
   scratch = Working memory reserved for this image size and these scales; its contents are overwritten.
   strength = Output: how line-like each pixel is (0 means none); at least `w * h` entries.
-  orientation = Output: direction of the line in radians in [0, pi); meaningful only where `orientationValid` is 1.
+  orientation = Output: direction of the line in radians, from 0 up to but not including pi; meaningful only where `orientationValid` is 1.
   scale = Output: the scale (in pixels) at which each pixel responded most strongly.
   orientationValid = Output: 1 where `orientation` is defined, 0 where it is not.
 

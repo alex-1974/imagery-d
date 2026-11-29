@@ -750,7 +750,7 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
  Stretch the contrast of an RGB image so that its darkest and brightest typical values reach black and white, and return the result as a new float raster.
  The function measures the brightness (luminance) of the pixels in the region and finds the two values below which `lowerPercentile` and `upperPercentile` percent of the pixels lie. Brightness at or below the lower value becomes 0, at or above the upper value becomes 1, and brightness in between is rescaled. If both values fall in the same histogram bin, the brightness is left unchanged. Each pixel is scaled uniformly in linear light, so colors keep their hue until optional hard clipping.
 
- Encoded input bytes are interpreted as sRGB; alpha and metadata are not inferred. Y is measured after decoding to linear light, in a 65,536-bin XYZ-D65 histogram. Black pixels remain black because their chromaticity is undefined.
+ Encoded input bytes are interpreted as sRGB; alpha and metadata are not inferred. Y is measured after decoding to linear light, in a 65,536-bin XYZ-D65-Y histogram. Black pixels remain black because their chromaticity is undefined.
 
  The histogram bins are uniform on [0,1], with bin `floor(Y*65536)` and 1.0 assigned to the final bin. Percentiles use nearest-rank selection. The bin width is 1/65536 in computed float Y; values close to a boundary follow float rounding. Bin bounds are used as threshold representatives. The optional binary mask affects threshold estimation only; all pixels in the ROI are transformed.
 

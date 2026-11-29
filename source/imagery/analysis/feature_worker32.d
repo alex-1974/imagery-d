@@ -390,7 +390,7 @@ struct Float32FeatureWorker
       feature = Which measurement to compute, for example `gradient` or `ridge`.
       width = Width of the images that later calls will process, in pixels.
       height = Height of the images that later calls will process, in pixels.
-      parameters = Window for the local statistics and the brightness ceiling in (0, 1]; pixels brighter than the ceiling are not shadows.
+      parameters = Window for the local statistics and the brightness ceiling, above 0 and at most 1; pixels brighter than the ceiling are not shadows.
       inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
