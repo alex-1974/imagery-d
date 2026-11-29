@@ -16,8 +16,10 @@
   normalized difference and their `*Parallel` forms) now return
   `Result!(void, ImageOpError)` from error-d instead of `void` or
   `ParallelRowsResult`. A wrong size, a short output array or a parameter out of
-  range is reported and the output stays unchanged; before, nothing was
-  reported. Check `result.hasValue`, or read the reason with `result.error()`.
+  range, or one that is not a finite number, is reported before anything is
+  written, so the output stays unchanged; before, nothing was reported. Only
+  `executionFailed`, from a `*Parallel` function whose worker thread fails, can
+  leave the output partly written. Check `result.hasValue`, or read the reason with `result.error()`.
   `imagery` re-exports `ImageOpError`, `ImageOpResult` and `ImageOpValue`.
   imagery-d now depends on error-d directly. See
   [ADR 0028](docs/adr/0028-unified-error-reporting.md).

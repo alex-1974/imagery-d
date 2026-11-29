@@ -25,6 +25,9 @@ Clone the released source alongside your DUB application:
 git clone --branch v0.4.0 --depth 1 https://github.com/alex-1974/imagery-d.git
 ```
 
+To follow the development branch (0.5.0, unreleased), clone `--branch develop`
+instead. The first example below needs that branch.
+
 Add this dependency to the `dub.sdl` of a sibling application:
 
 ```sdl
@@ -36,7 +39,11 @@ working only with decoded pixels; see [installation and configurations](docs/how
 
 ## A first example
 
-Blur a 2-by-2 grayscale image with a Gaussian standard deviation of one pixel:
+Blur a 2-by-2 grayscale image with a Gaussian standard deviation of one pixel.
+This example uses the interface of the development branch (0.5.0, not yet
+released), where every image operation returns a result. In v0.4.0 the same call
+is `gaussianBlur(image, 2, 2, 1.0f, softened);` and returns nothing, so leave out
+the two lines that use `status`.
 
 ```d
 import imagery : gaussianBlur;
@@ -54,10 +61,13 @@ void main() @safe
 ```
 
 Supply a separate destination with room for every sample and a finite positive
-sigma. Every operation returns a result. `hasValue` means it ran; otherwise
-`error()` tells you why (`ImageOpError`: a wrong size, a short output array, a
-parameter out of range) and the output stays untouched. Dimensions and scale
-limits are described in the API reference.
+sigma. In the development branch every operation returns a result. `hasValue`
+means it ran; otherwise `error()` tells you why (`ImageOpError`: a wrong size, a
+short output array, a parameter out of range or not finite). These errors are
+found before anything is written, so the output stays untouched. Only
+`executionFailed`, from a `…Parallel` function whose worker thread fails, can
+leave the output partly written. Dimensions and scale limits are described in
+the API reference.
 For raster views and independently owned results, follow the [Levels tutorial](docs/tutorial/levels.md).
 
 ## What is inside

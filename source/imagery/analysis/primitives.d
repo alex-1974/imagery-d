@@ -6,11 +6,13 @@ module for advanced parallel and staged forms.
 +/
 module imagery.analysis.primitives;
 
-import std.math : exp, sqrt, abs, log, atan2;
+import std.math : exp, sqrt, abs, log, atan2, isFinite;
 import raster.parallel_rows : parallelRows, ParallelRowsResult;
 public import imagery.result : ImageOpError, ImageOpResult, ImageOpValue;
 
 private ImageOpResult bad(ImageOpError e) @safe pure nothrow @nogc { return ImageOpResult.failure(e); }
+private bool positive(float x) @safe pure nothrow @nogc { return x > 0 && isFinite(x); }
+private bool nonNegative(float x) @safe pure nothrow @nogc { return x >= 0 && isFinite(x); }
 private ImageOpResult done() @safe pure nothrow @nogc { return ImageOpResult.success(); }
 private ImageOpResult fromRows(ParallelRowsResult r) @safe pure nothrow @nogc { return r == ParallelRowsResult.completed ? done() : bad(ImageOpError.executionFailed); }
 private size_t at(size_t w, size_t x, size_t y) @safe pure nothrow @nogc { return y * w + x; }
@@ -49,10 +51,10 @@ private float px(scope const(float)[] p, size_t w, size_t h, long x, long y) @sa
    dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `sigma` is not greater than zero. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `sigma` is not a finite number greater than zero. On failure nothing is written to the output.
 +/
 ImageOpResult gaussianBlur(scope const(float)[] src, size_t width, size_t height, float sigma, ref float[] dst) @safe {
-    if(!valid(width,height,src))return bad(ImageOpError.invalidSize); if(dst.length < src.length)return bad(ImageOpError.outputTooShort); if(!(sigma > 0))return bad(ImageOpError.invalidParameter);
+    if(!valid(width,height,src))return bad(ImageOpError.invalidSize); if(dst.length < src.length)return bad(ImageOpError.outputTooShort); if(!positive(sigma))return bad(ImageOpError.invalidParameter);
     auto r = cast(size_t)(sigma * 3.0f + 0.5f); auto k = new float[](r * 2 + 1); float sum=0;
     foreach (i; 0 .. k.length) { auto d = cast(float)(cast(long)i - cast(long)r); k[i] = exp(-(d*d)/(2*sigma*sigma)); sum += k[i]; }
     foreach (ref v; k) v /= sum; auto tmp = new float[](src.length);
@@ -87,10 +89,10 @@ ImageOpResult gaussianBlur(scope const(float)[] src, size_t width, size_t height
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `sigma` is not greater than zero; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `sigma` is not a finite number greater than zero; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
 +/
 ImageOpResult gaussianBlurParallel(scope const(float)[] src,size_t w,size_t h,float sigma,ref float[] dst,size_t workers=0,size_t chunk=1) @trusted {
-    if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(dst.length<src.length)return bad(ImageOpError.outputTooShort); if(sigma<=0)return bad(ImageOpError.invalidParameter);auto r=cast(size_t)(sigma*3.0f+0.5f);auto k=new float[](r*2+1);float sum=0;foreach(i;0..k.length){auto d=cast(float)(cast(long)i-cast(long)r);k[i]=exp(-(d*d)/(2*sigma*sigma));sum+=k[i];}foreach(ref v;k)v/=sum;auto tmp=new float[](src.length);auto a=parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float v=0;foreach(i;0..k.length){auto xx=cast(long)x+cast(long)i-cast(long)r;if(xx<0)xx=0;else if(xx>=cast(long)w)xx=cast(long)w-1;v+=src[y*w+cast(size_t)xx]*k[i];}tmp[y*w+x]=v;}return true;});if(a!=ParallelRowsResult.completed)return fromRows(a);return fromRows(parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float v=0;foreach(i;0..k.length){auto yy=cast(long)y+cast(long)i-cast(long)r;if(yy<0)yy=0;else if(yy>=cast(long)h)yy=cast(long)h-1;v+=tmp[cast(size_t)yy*w+x]*k[i];}dst[y*w+x]=v;}return true;}));
+    if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(dst.length<src.length)return bad(ImageOpError.outputTooShort); if(!positive(sigma))return bad(ImageOpError.invalidParameter);auto r=cast(size_t)(sigma*3.0f+0.5f);auto k=new float[](r*2+1);float sum=0;foreach(i;0..k.length){auto d=cast(float)(cast(long)i-cast(long)r);k[i]=exp(-(d*d)/(2*sigma*sigma));sum+=k[i];}foreach(ref v;k)v/=sum;auto tmp=new float[](src.length);auto a=parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float v=0;foreach(i;0..k.length){auto xx=cast(long)x+cast(long)i-cast(long)r;if(xx<0)xx=0;else if(xx>=cast(long)w)xx=cast(long)w-1;v+=src[y*w+cast(size_t)xx]*k[i];}tmp[y*w+x]=v;}return true;});if(a!=ParallelRowsResult.completed)return fromRows(a);return fromRows(parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w){float v=0;foreach(i;0..k.length){auto yy=cast(long)y+cast(long)i-cast(long)r;if(yy<0)yy=0;else if(yy>=cast(long)h)yy=cast(long)h-1;v+=tmp[cast(size_t)yy*w+x]*k[i];}dst[y*w+x]=v;}return true;}));
 }
 
 /++
@@ -135,11 +137,11 @@ alias medianFilter = medianBlur;
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `spatialSigma` or `rangeSigma` is not positive. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `spatialSigma` or `rangeSigma` is not a finite number greater than zero. On failure nothing is written to the output.
 +/
 ImageOpResult bilateralFilter(scope const(float)[] src, size_t width, size_t height,
     float spatialSigma, float rangeSigma, ref float[] dst) @safe {
-    if(!valid(width, height, src))return bad(ImageOpError.invalidSize); if(dst.length < src.length)return bad(ImageOpError.outputTooShort); if(spatialSigma <= 0 || rangeSigma <= 0)return bad(ImageOpError.invalidParameter);
+    if(!valid(width, height, src))return bad(ImageOpError.invalidSize); if(dst.length < src.length)return bad(ImageOpError.outputTooShort); if(!positive(spatialSigma) || !positive(rangeSigma))return bad(ImageOpError.invalidParameter);
     auto radius = cast(size_t)(spatialSigma * 2.5f + 0.5f);
     foreach (y; 0 .. height) foreach (x; 0 .. width) {
         auto center = src[at(width, x, y)]; float sum=0, weightSum=0;
@@ -168,11 +170,11 @@ ImageOpResult bilateralFilter(scope const(float)[] src, size_t width, size_t hei
    dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src` or `guide`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `epsilon` is not positive. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src` or `guide`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `epsilon` is not a finite number greater than zero. On failure nothing is written to the output.
 +/
 ImageOpResult guidedFilter(scope const(float)[] src, scope const(float)[] guide,
     size_t width, size_t height, size_t radius, float epsilon, ref float[] dst) @safe {
-    if(!valid(width,height,src) || !valid(width,height,guide))return bad(ImageOpError.invalidSize); if(dst.length < src.length)return bad(ImageOpError.outputTooShort); if(epsilon <= 0)return bad(ImageOpError.invalidParameter);
+    if(!valid(width,height,src) || !valid(width,height,guide))return bad(ImageOpError.invalidSize); if(dst.length < src.length)return bad(ImageOpError.outputTooShort); if(!positive(epsilon))return bad(ImageOpError.invalidParameter);
     foreach (y; 0 .. height) foreach (x; 0 .. width) {
         float sumI=0,sumP=0,sumII=0,sumIP=0; size_t n;
         foreach(dy; -(cast(long)radius) .. cast(long)(radius+1)) foreach(dx; -(cast(long)radius) .. cast(long)(radius+1)) {
@@ -302,9 +304,9 @@ alias laplace = laplacian;
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `sigma1` or `sigma2` is not greater than zero. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `width` or `height` is zero, or `width * height` does not match the length of `src`; `outputTooShort` when `dst` is shorter than `src`; `invalidParameter` when `sigma1` or `sigma2` is not a finite number greater than zero. On failure nothing is written to the output.
 +/
-ImageOpResult differenceOfGaussians(scope const(float)[] src,size_t width,size_t height,float sigma1,float sigma2,ref float[] dst) @safe { if(!valid(width,height,src))return bad(ImageOpError.invalidSize); if(dst.length<src.length)return bad(ImageOpError.outputTooShort); if(!(sigma1>0)||!(sigma2>0))return bad(ImageOpError.invalidParameter); auto a=new float[](src.length);auto b=new float[](src.length);auto first=gaussianBlur(src,width,height,sigma1,a);if(first.hasError)return first;auto second=gaussianBlur(src,width,height,sigma2,b);if(second.hasError)return second;foreach(i;0..src.length)dst[i]=a[i]-b[i];return done(); }
+ImageOpResult differenceOfGaussians(scope const(float)[] src,size_t width,size_t height,float sigma1,float sigma2,ref float[] dst) @safe { if(!valid(width,height,src))return bad(ImageOpError.invalidSize); if(dst.length<src.length)return bad(ImageOpError.outputTooShort); if(!positive(sigma1)||!positive(sigma2))return bad(ImageOpError.invalidParameter); auto a=new float[](src.length);auto b=new float[](src.length);auto first=gaussianBlur(src,width,height,sigma1,a);if(first.hasError)return first;auto second=gaussianBlur(src,width,height,sigma2,b);if(second.hasError)return second;foreach(i;0..src.length)dst[i]=a[i]-b[i];return done(); }
 
 /++
  Measure how steeply brightness changes at each pixel and in which direction.
@@ -394,12 +396,12 @@ ImageOpResult cannyGradientParallel(scope const(float)[] src, size_t w, size_t h
   edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `magnitude`; `outputTooShort` when `gx` or `gy` or `edges` is shorter than `magnitude`; `invalidParameter` when `low` is negative or `high` is below `low`. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `magnitude`; `outputTooShort` when `gx` or `gy` or `edges` is shorter than `magnitude`; `invalidParameter` when `low` or `high` is negative or not finite, or `high` is below `low`. On failure nothing is written to the output.
 +/
 ImageOpResult cannyFromGradient(scope const(float)[] gx, scope const(float)[] gy,
     scope const(float)[] magnitude, size_t w, size_t h, float low, float high,
     ref ubyte[] edges) @safe {
-    if(!valid(w,h,magnitude))return bad(ImageOpError.invalidSize); if(gx.length < magnitude.length || gy.length < magnitude.length || edges.length < magnitude.length)return bad(ImageOpError.outputTooShort); if(low < 0 || high < low)return bad(ImageOpError.invalidParameter);
+    if(!valid(w,h,magnitude))return bad(ImageOpError.invalidSize); if(gx.length < magnitude.length || gy.length < magnitude.length || edges.length < magnitude.length)return bad(ImageOpError.outputTooShort); if(!nonNegative(low)||!nonNegative(high)||high<low)return bad(ImageOpError.invalidParameter);
     auto state=new ubyte[](magnitude.length); foreach(y;1..(h>1?h-1:1)) foreach(x;1..(w>1?w-1:1)){auto p=at(w,x,y),ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=magnitude[at(w,x-1,y)];b=magnitude[at(w,x+1,y)];}else if(ay>=ax*2.4142f){a=magnitude[at(w,x,y-1)];b=magnitude[at(w,x,y+1)];}else if(gx[p]*gy[p]>=0){a=magnitude[at(w,x-1,y-1)];b=magnitude[at(w,x+1,y+1)];}else{a=magnitude[at(w,x+1,y-1)];b=magnitude[at(w,x-1,y+1)];}if(magnitude[p]>=a&&magnitude[p]>=b)state[p]=magnitude[p]>=high?2:(magnitude[p]>=low?1:0);} edges[]=0;auto q=new size_t[](magnitude.length);size_t head,tail;foreach(i;0..state.length)if(state[i]==2){edges[i]=1;q[tail++]=i;}while(head<tail){auto p=q[head++],x=p%w,y=p/w;foreach(dy;-1..2)foreach(dx;-1..2){auto nx=cast(long)x+dx,ny=cast(long)y+dy;if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(edges[n]==0&&state[n]>=1){edges[n]=1;q[tail++]=n;}}}} return done(); }
 
 /++
@@ -417,9 +419,9 @@ ImageOpResult cannyFromGradient(scope const(float)[] gx, scope const(float)[] gy
   edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `low` is negative or `high` is below `low`. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `low` or `high` is negative or not finite, or `high` is below `low`. On failure nothing is written to the output.
 +/
-ImageOpResult canny(scope const(float)[] src,size_t w,size_t h,float low,float high,ref ubyte[] edges) @safe { if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(low<0||high<low)return bad(ImageOpError.invalidParameter);auto gx=new float[](src.length);auto gy=new float[](src.length);auto gradient=sobel(src,w,h,gx,gy);if(gradient.hasError)return gradient;auto m=new float[](src.length);foreach(i;0..src.length)m[i]=sqrt(gx[i]*gx[i]+gy[i]*gy[i]);auto thin=new float[](src.length);foreach(y;1..(h>1?h-1:1))foreach(x;1..(w>1?w-1:1)){auto p=at(w,x,y), ax=abs(gx[p]), ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[at(w,x-1,y)];b=m[at(w,x+1,y)];}else if(ay>=ax*2.4142f){a=m[at(w,x,y-1)];b=m[at(w,x,y+1)];}else if((gx[p]*gy[p])>=0){a=m[at(w,x-1,y-1)];b=m[at(w,x+1,y+1)];}else{a=m[at(w,x+1,y-1)];b=m[at(w,x-1,y+1)];}if(m[p]>=a&&m[p]>=b)thin[p]=m[p];}edges[]=0;auto q=new size_t[](src.length);size_t head,tail;foreach(i;0..thin.length)if(thin[i]>=high){edges[i]=1;q[tail++]=i;}while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w;foreach(dy;-1..2)foreach(dx;-1..2){auto nx=cast(long)x+dx,ny=cast(long)y+dy;if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(edges[n]==0&&thin[n]>=low){edges[n]=1;q[tail++]=n;}}}} return done(); }
+ImageOpResult canny(scope const(float)[] src,size_t w,size_t h,float low,float high,ref ubyte[] edges) @safe { if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(!nonNegative(low)||!nonNegative(high)||high<low)return bad(ImageOpError.invalidParameter);auto gx=new float[](src.length);auto gy=new float[](src.length);auto gradient=sobel(src,w,h,gx,gy);if(gradient.hasError)return gradient;auto m=new float[](src.length);foreach(i;0..src.length)m[i]=sqrt(gx[i]*gx[i]+gy[i]*gy[i]);auto thin=new float[](src.length);foreach(y;1..(h>1?h-1:1))foreach(x;1..(w>1?w-1:1)){auto p=at(w,x,y), ax=abs(gx[p]), ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[at(w,x-1,y)];b=m[at(w,x+1,y)];}else if(ay>=ax*2.4142f){a=m[at(w,x,y-1)];b=m[at(w,x,y+1)];}else if((gx[p]*gy[p])>=0){a=m[at(w,x-1,y-1)];b=m[at(w,x+1,y+1)];}else{a=m[at(w,x+1,y-1)];b=m[at(w,x-1,y+1)];}if(m[p]>=a&&m[p]>=b)thin[p]=m[p];}edges[]=0;auto q=new size_t[](src.length);size_t head,tail;foreach(i;0..thin.length)if(thin[i]>=high){edges[i]=1;q[tail++]=i;}while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w;foreach(dy;-1..2)foreach(dx;-1..2){auto nx=cast(long)x+dx,ny=cast(long)y+dy;if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(edges[n]==0&&thin[n]>=low){edges[n]=1;q[tail++]=n;}}}} return done(); }
 
 /++
  Mark edges quickly, for an interactive preview.
@@ -435,9 +437,9 @@ ImageOpResult canny(scope const(float)[] src,size_t w,size_t h,float low,float h
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `threshold` is negative; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `threshold` is negative or not finite; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
 +/
-ImageOpResult cannyPreview(scope const(float)[] src,size_t w,size_t h,float threshold,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted { if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(threshold<0)return bad(ImageOpError.invalidParameter);auto gx=new float[](src.length),gy=new float[](src.length),m=new float[](src.length);auto s=cannyGradientParallel(src,w,h,gx,gy,m,workers,chunk);if(s.hasError)return s;edges[]=0;return fromRows(parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[p-1];b=m[p+1];}else if(ay>=ax*2.4142f){a=m[p-w];b=m[p+w];}else if(gx[p]*gy[p]>=0){a=m[p-w-1];b=m[p+w+1];}else{a=m[p-w+1];b=m[p+w-1];}if(m[p]>=threshold&&m[p]>=a&&m[p]>=b)edges[p]=1;}return true;})); }
+ImageOpResult cannyPreview(scope const(float)[] src,size_t w,size_t h,float threshold,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted { if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(!nonNegative(threshold))return bad(ImageOpError.invalidParameter);auto gx=new float[](src.length),gy=new float[](src.length),m=new float[](src.length);auto s=cannyGradientParallel(src,w,h,gx,gy,m,workers,chunk);if(s.hasError)return s;edges[]=0;return fromRows(parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[p-1];b=m[p+1];}else if(ay>=ax*2.4142f){a=m[p-w];b=m[p+w];}else if(gx[p]*gy[p]>=0){a=m[p-w-1];b=m[p+w+1];}else{a=m[p-w+1];b=m[p+w-1];}if(m[p]>=threshold&&m[p]>=a&&m[p]>=b)edges[p]=1;}return true;})); }
 
 /++
  Mark edges for a preview like `cannyPreview`, from an 8-bit image without first converting it to float.
@@ -452,9 +454,9 @@ ImageOpResult cannyPreview(scope const(float)[] src,size_t w,size_t h,float thre
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `threshold` is negative; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `threshold` is negative or not finite; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
 +/
-ImageOpResult cannyPreviewUbyte(scope const(ubyte)[] src,size_t w,size_t h,float threshold,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted { if(w==0||h==0||src.length!=w*h)return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(threshold<0)return bad(ImageOpError.invalidParameter);auto gx=new float[](src.length),gy=new float[](src.length);auto gradient=sobelUbyte(src,w,h,gx,gy);if(gradient.hasError)return gradient;auto threshold2=threshold*threshold;edges[]=0;return fromRows(parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]),m=gx[p]*gx[p]+gy[p]*gy[p];float a,b;if(ax>=ay*2.4142f){auto q=p-1,r=p+1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else if(ay>=ax*2.4142f){auto q=p-w,r=p+w;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else if(gx[p]*gy[p]>=0){auto q=p-w-1,r=p+w+1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else{auto q=p-w+1,r=p+w-1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}if(m>=threshold2&&m>=a&&m>=b)edges[p]=1;}return true;})); }
+ImageOpResult cannyPreviewUbyte(scope const(ubyte)[] src,size_t w,size_t h,float threshold,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted { if(w==0||h==0||src.length!=w*h)return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(!nonNegative(threshold))return bad(ImageOpError.invalidParameter);auto gx=new float[](src.length),gy=new float[](src.length);auto gradient=sobelUbyte(src,w,h,gx,gy);if(gradient.hasError)return gradient;auto threshold2=threshold*threshold;edges[]=0;return fromRows(parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]),m=gx[p]*gx[p]+gy[p]*gy[p];float a,b;if(ax>=ay*2.4142f){auto q=p-1,r=p+1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else if(ay>=ax*2.4142f){auto q=p-w,r=p+w;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else if(gx[p]*gy[p]>=0){auto q=p-w-1,r=p+w+1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}else{auto q=p-w+1,r=p+w-1;a=gx[q]*gx[q]+gy[q]*gy[q];b=gx[r]*gx[r]+gy[r]*gy[r];}if(m>=threshold2&&m>=a&&m>=b)edges[p]=1;}return true;})); }
 
 /++
  Select the region around a starting pixel whose values are close to the starting value.
@@ -470,9 +472,9 @@ ImageOpResult cannyPreviewUbyte(scope const(ubyte)[] src,size_t w,size_t h,float
   mask = Output byte mask of the image size: one for pixels in the region, zero elsewhere.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `mask` is shorter than `src`; `invalidParameter` when the seed lies outside the image, or `tolerance` is negative. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `mask` is shorter than `src`; `invalidParameter` when the seed lies outside the image, or `tolerance` is negative or not finite. On failure nothing is written to the output.
 +/
-ImageOpResult floodFill(scope const(float)[] src,size_t w,size_t h,size_t seedX,size_t seedY,float tolerance,ref ubyte[] mask) @safe { if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(mask.length<src.length)return bad(ImageOpError.outputTooShort); if(seedX>=w||seedY>=h||tolerance<0)return bad(ImageOpError.invalidParameter);mask[]=0;auto q=new size_t[](src.length);size_t head,tail;q[tail++]=at(w,seedX,seedY);mask[q[0]]=1;auto seed=src[q[0]];while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w;foreach(k;0..4){long nx=cast(long)x,ny=cast(long)y;final switch(k){case 0:nx--;break;case 1:nx++;break;case 2:ny--;break;case 3:ny++;break;}if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(mask[n]==0&&abs(src[n]-seed)<=tolerance){mask[n]=1;q[tail++]=n;}}}} return done(); }
+ImageOpResult floodFill(scope const(float)[] src,size_t w,size_t h,size_t seedX,size_t seedY,float tolerance,ref ubyte[] mask) @safe { if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(mask.length<src.length)return bad(ImageOpError.outputTooShort); if(seedX>=w||seedY>=h||!nonNegative(tolerance))return bad(ImageOpError.invalidParameter);mask[]=0;auto q=new size_t[](src.length);size_t head,tail;q[tail++]=at(w,seedX,seedY);mask[q[0]]=1;auto seed=src[q[0]];while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w;foreach(k;0..4){long nx=cast(long)x,ny=cast(long)y;final switch(k){case 0:nx--;break;case 1:nx++;break;case 2:ny--;break;case 3:ny++;break;}if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(mask[n]==0&&abs(src[n]-seed)<=tolerance){mask[n]=1;q[tail++]=n;}}}} return done(); }
 
 /// Fill only the four-connected values within the seed tolerance.
 @safe unittest
@@ -517,12 +519,12 @@ ImageOpResult watershed(scope const(float)[] src, size_t w, size_t h, ref uint[]
   edges = Output byte mask of the image size: one on an edge, zero elsewhere.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `magnitude`; `outputTooShort` when `gx` or `gy` or `edges` is shorter than `magnitude`; `invalidParameter` when `low` is negative or `high` is below `low`. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `magnitude`; `outputTooShort` when `gx` or `gy` or `edges` is shorter than `magnitude`; `invalidParameter` when `low` or `high` is negative or not finite, or `high` is below `low`. On failure nothing is written to the output.
 +/
 ImageOpResult cannyFromGradientFrontier(scope const(float)[] gx, scope const(float)[] gy,
     scope const(float)[] magnitude, size_t w, size_t h, float low, float high,
     ref ubyte[] edges) @safe {
-    if(!valid(w,h,magnitude))return bad(ImageOpError.invalidSize); if(gx.length < magnitude.length || gy.length < magnitude.length || edges.length < magnitude.length)return bad(ImageOpError.outputTooShort); if(low < 0 || high < low)return bad(ImageOpError.invalidParameter);
+    if(!valid(w,h,magnitude))return bad(ImageOpError.invalidSize); if(gx.length < magnitude.length || gy.length < magnitude.length || edges.length < magnitude.length)return bad(ImageOpError.outputTooShort); if(!nonNegative(low)||!nonNegative(high)||high<low)return bad(ImageOpError.invalidParameter);
     auto state=new ubyte[](magnitude.length); foreach(y;1..(h>1?h-1:1)) foreach(x;1..(w>1?w-1:1)){auto p=at(w,x,y),ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=magnitude[at(w,x-1,y)];b=magnitude[at(w,x+1,y)];}else if(ay>=ax*2.4142f){a=magnitude[at(w,x,y-1)];b=magnitude[at(w,x,y+1)];}else if(gx[p]*gy[p]>=0){a=magnitude[at(w,x-1,y-1)];b=magnitude[at(w,x+1,y+1)];}else{a=magnitude[at(w,x+1,y-1)];b=magnitude[at(w,x-1,y+1)];}if(magnitude[p]>=a&&magnitude[p]>=b)state[p]=magnitude[p]>=high?2:(magnitude[p]>=low?1:0);}
     return cannyFrontierFromState(state,w,h,edges);
 }
@@ -607,10 +609,10 @@ ImageOpResult cannyFrontierFromState(scope const(ubyte)[] state, size_t w, size_
   chunk = Minimum row chunk per worker, at least one.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `low` is negative or `high` is below `low`; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
+ Success, or an `ImageOpError`: `invalidSize` when `w` or `h` is zero, or `w * h` does not match the length of `src`; `outputTooShort` when `edges` is shorter than `src`; `invalidParameter` when `low` or `high` is negative or not finite, or `high` is below `low`; `executionFailed` when a worker thread could not run or finish; the output may then be partly written.
 +/
 ImageOpResult cannyParallel(scope const(float)[] src,size_t w,size_t h,float low,float high,ref ubyte[] edges,size_t workers=0,size_t chunk=1) @trusted {
-    if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(low<0||high<low)return bad(ImageOpError.invalidParameter);
+    if(!valid(w,h,src))return bad(ImageOpError.invalidSize); if(edges.length<src.length)return bad(ImageOpError.outputTooShort); if(!nonNegative(low)||!nonNegative(high)||high<low)return bad(ImageOpError.invalidParameter);
     auto gx=new float[](src.length),gy=new float[](src.length),m=new float[](src.length);auto gradient=cannyGradientParallel(src,w,h,gx,gy,m,workers,chunk);if(gradient.hasError)return gradient;auto state=new ubyte[](src.length);
     auto nms=parallelRows(h,workers,chunk,(size_t first,size_t last)@safe nothrow{foreach(y;first..last)foreach(x;0..w)if(x>0&&y>0&&x+1<w&&y+1<h){auto p=y*w+x,ax=abs(gx[p]),ay=abs(gy[p]);float a,b;if(ax>=ay*2.4142f){a=m[p-1];b=m[p+1];}else if(ay>=ax*2.4142f){a=m[p-w];b=m[p+w];}else if(gx[p]*gy[p]>=0){a=m[p-w-1];b=m[p+w+1];}else{a=m[p-w+1];b=m[p+w-1];}if(m[p]>=a&&m[p]>=b)state[p]=m[p]>=high?2:(m[p]>=low?1:0);}return true;});if(nms!=ParallelRowsResult.completed)return fromRows(nms);return cannyFrontierFromState(state,w,h,edges);
 }
@@ -807,9 +809,9 @@ size_t connectedComponents(scope const(ubyte)[] mask,size_t w,size_t h,ref uint[
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `a` and `b` differ in length; `outputTooShort` when `dst` is shorter than `a`. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `a` and `b` differ in length; `outputTooShort` when `dst` is shorter than `a`; `invalidParameter` when `epsilon` is negative or not finite. On failure nothing is written to the output.
 +/
-ImageOpResult normalizedDifference(scope const(float)[] a,scope const(float)[] b,float epsilon,ref float[] dst) @safe { if(a.length!=b.length)return bad(ImageOpError.invalidSize); if(dst.length<a.length)return bad(ImageOpError.outputTooShort);foreach(i;0..a.length){auto d=a[i]+b[i];dst[i]=abs(d)<=epsilon?0:(a[i]-b[i])/d;} return done(); }
+ImageOpResult normalizedDifference(scope const(float)[] a,scope const(float)[] b,float epsilon,ref float[] dst) @safe { if(a.length!=b.length)return bad(ImageOpError.invalidSize); if(dst.length<a.length)return bad(ImageOpError.outputTooShort);if(!nonNegative(epsilon))return bad(ImageOpError.invalidParameter);foreach(i;0..a.length){auto d=a[i]+b[i];dst[i]=abs(d)<=epsilon?0:(a[i]-b[i])/d;} return done(); }
 
 /++
  Compute `normalizedDifference` for the valid pixels and write NaN for the others.
@@ -824,12 +826,13 @@ ImageOpResult normalizedDifference(scope const(float)[] a,scope const(float)[] b
   dst = Preallocated output with at least the input sample count; supply disjoint storage unless overlap is expressly supported.
 
  Returns:
- Success, or an `ImageOpError`: `invalidSize` when `a` and `b` differ in length; `outputTooShort` when `dst` is shorter than `a`. On failure nothing is written to the output.
+ Success, or an `ImageOpError`: `invalidSize` when `a` and `b` differ in length; `outputTooShort` when `dst` is shorter than `a`; `invalidParameter` when `epsilon` is negative or not finite. On failure nothing is written to the output.
 +/
 ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(float)[] b,
     scope const(ubyte)[] validity, scope const(ubyte)[] alpha,
     float epsilon, ref float[] dst) @safe {
     if(a.length != b.length)return bad(ImageOpError.invalidSize); if(dst.length < a.length)return bad(ImageOpError.outputTooShort);
+    if(!nonNegative(epsilon))return bad(ImageOpError.invalidParameter);
     foreach (i; 0 .. a.length) {
         if ((validity.length != 0 && (validity.length <= i || validity[i] == 0)) ||
             (alpha.length != 0 && (alpha.length <= i || alpha[i] == 0))) { dst[i] = float.nan; continue; }
@@ -913,3 +916,42 @@ ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(floa
     assert(cannyPreview(source[],3,3,1,edges).hasValue);
     assert(cannyParallel(source[],3,3,2,1,edges).error()==ImageOpError.invalidParameter);
 }
+
+/// Reject NaN, infinite and negative parameters before any output is written.
+@safe unittest
+{
+    enum nan = float.nan;
+    enum inf = float.infinity;
+    float[9] source=0.5f;
+    float[] output=new float[9];
+    output[]=7;
+    float[] second=new float[9];
+    ubyte[] edges=new ubyte[9];
+    edges[]=3;
+    uint[] labels=new uint[9];
+    ubyte[] mask=new ubyte[9];
+
+    foreach(bad;[nan,inf,-1.0f,0.0f])
+    {
+        assert(gaussianBlur(source[],3,3,bad,output).error()==ImageOpError.invalidParameter);
+        assert(gaussianBlurParallel(source[],3,3,bad,output).error()==ImageOpError.invalidParameter);
+        assert(bilateralFilter(source[],3,3,bad,0.1f,output).error()==ImageOpError.invalidParameter);
+        assert(bilateralFilter(source[],3,3,1,bad,output).error()==ImageOpError.invalidParameter);
+        assert(differenceOfGaussians(source[],3,3,bad,2,output).error()==ImageOpError.invalidParameter);
+    }
+    foreach(bad;[nan,inf,-1.0f])
+    {
+        assert(canny(source[],3,3,bad,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(canny(source[],3,3,0.1f,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(canny(source[],3,3,bad,0.5f,edges).error()==ImageOpError.invalidParameter);
+        assert(cannyParallel(source[],3,3,bad,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(cannyPreview(source[],3,3,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(floodFill(source[],3,3,0,0,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(normalizedDifference(source[],source[],bad,output).error()==ImageOpError.invalidParameter);
+        assert(normalizedDifferenceValid(source[],source[],null,null,bad,output).error()==ImageOpError.invalidParameter);
+    }
+    foreach(v;output) assert(v==7);        // no rejected call wrote anything
+    foreach(v;edges) assert(v==3);
+    assert(normalizedDifference(source[],source[],0,output).hasValue);   // zero stays allowed
+}
+

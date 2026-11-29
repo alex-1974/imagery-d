@@ -13,8 +13,10 @@ module imagery.result;
 public import error_d : Result;
 
 /++
-Why an image operation did not run. A failed operation leaves its output
-arrays unchanged.
+Why an image operation did not succeed. The first three reasons are found
+before the operation writes anything, so your output arrays stay as they were.
+After `executionFailed` some rows may already be written; treat the output as
+undefined.
 +/
 enum ImageOpError : ubyte
 {
@@ -22,9 +24,9 @@ enum ImageOpError : ubyte
     invalidSize,
     /// An output array is shorter than the operation needs.
     outputTooShort,
-    /// A radius, sigma, threshold, spacing or seed lies outside its allowed range.
+    /// A radius, sigma, threshold, tolerance, epsilon, spacing or seed lies outside its allowed range, or is not a finite number.
     invalidParameter,
-    /// A worker thread could not run, or a callback reported failure.
+    /// A worker thread could not run, or a callback reported failure. The output may be partly written.
     executionFailed,
 }
 
