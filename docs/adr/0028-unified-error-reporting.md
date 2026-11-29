@@ -60,6 +60,24 @@ function and discarding its `Result` does not compile (`@mustuse`).
 | A question with one answer (`valid`, `usable`, `exhausted`, `contains`) | `bool` |
 | A lookup that can miss (`tryRegion`, `tryResolveLabel`) | `bool` with an `out` value, or `Result!(T, E)` when the reason matters |
 
+### 1a. One error enum per error domain
+
+`Result!(T, E)` is the one carrier. The enum `E` follows the kind of failure,
+not the module: a module boundary alone does not justify a new enum.
+
+* **`ImageOpError` is shared by the image primitives.** Filters, edge detection,
+  morphology and simple segmentation fail for the same four reasons: invalid size,
+  output too short, invalid parameter, execution failure. Separate enums would
+  repeat these reasons and make it harder to combine operations, because a
+  pipeline of three operations would have three error types to unify.
+* **Independent error domains keep their own enum.** Region graphs, mosaics and
+  materialization need to tell the caller more: which budget was exceeded, that a
+  run was cancelled, which source failed. These reasons belong to the domain and
+  stay out of `ImageOpError`.
+* **`ImageOpError` does not grow into the error list of the library.** A new member
+  needs a reason that every primitive can meet. A reason that only one domain can
+  meet goes into that domain's enum.
+
 ### 2. What replaces the numbering problem
 
 `Result` has three states: empty, success, failure. Empty is "nothing was
@@ -109,6 +127,9 @@ imagery-d declares `dependency "error-d" version="~>0.4.1"`. color-d already
 requires it, so consumers of imagery-d already build it. error-d is not in the DUB
 registry; consumers who use dub need it as a path or git dependency, as for
 color-d today.
+
+`imagery.result` re-exports `Result`, as `color.result` does, so a consumer imports
+one module (`import imagery;` is enough).
 
 ### 5. Hot paths do not use `Result`
 
@@ -176,10 +197,6 @@ signature.
 
 ## Open questions
 
-* One shared `ImageOpError`, or one enum per module? One enum is simpler for callers.
-  Separate enums let a module add members without affecting the others.
-* Does imagery-d re-export `Result` (as `color.result` does), so that a consumer
-  imports one module?
 * Does `Result!(void, E)` need a cheaper form? The 7 ns suggests the two-byte
   struct is returned through memory. If a benchmark shows a cost at a public entry
   point, `Result!(bool, E)` or a status enum behind a thin wrapper can replace it
