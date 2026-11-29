@@ -15,7 +15,7 @@ v1.0 stability promise.
   with explicit byte budget for the *new pixel payload*.
 - Two callable `@safe` `tryLevelsOwned` overloads; predictable normal
   returned-error behavior and retained prior output on failure.
-- Ddoc and a [consumer tutorial](docs/tutorial/levels.md).
+- Ddoc and a [consumer tutorial](https://github.com/alex-1974/imagery-d/blob/v0.1.0/docs/tutorial/levels.md).
 
 The package is MIT-licensed and depends on `raster-d ~>0.2.0`.
 

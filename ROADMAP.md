@@ -47,7 +47,7 @@ and scientific dataset correctness are a **consumer or optional adapter**
 responsibility, not requirements for general `imagery-d` APIs. Computational
 correctness, documented pixel/colour/alpha/mask and ROI semantics, safety,
 ownership and numerical error policy remain the library's responsibility.
-See [scope clarification](docs/research/general-image-processing-scope-correction-2026-10-17.md).
+See [scope clarification](https://github.com/alex-1974/imagery-d-research/blob/master/docs/general-image-processing-scope-correction-2026-10-17.md).
 
 ## M0 — Repository and knowledge handover — COMPLETE
 
@@ -218,7 +218,7 @@ Generator/provenance/dimensions/byte order/SHA-256 are explicit;
 verification uses Python's standard library only. The binary payloads
 are generated on demand and remain untracked. This is corpus tooling,
 not a new public image-processing API.
-See [M4 seed contract](docs/research/m4-corpus-seed-2026-10-20.md)
+See [M4 seed contract](https://github.com/alex-1974/imagery-d-research/blob/master/docs/m4-corpus-seed-2026-10-20.md)
 and [Issue #103](https://github.com/alex-1974/imagery-d/issues/103).
 
 **M4 operator consumers:** Levels is checked through the P6 application
@@ -292,7 +292,7 @@ result with an exact payload budget provides complete returned-failure
 rollback. Public API admission remains deferred: there is no concrete
 non-test consumer for this exact CPU-owned RGBA result and nearest-only policy
 does not define general resampling or mosaic semantics. See
-[qualification report](docs/research/m5-decoded-tile-mosaic-2026-10-30.md)
+[qualification report](https://github.com/alex-1974/imagery-d-research/blob/master/docs/m5-decoded-tile-mosaic-2026-10-30.md)
 and [Issue #134](https://github.com/alex-1974/imagery-d/issues/134).
 
 **Explicit overlap/seam qualification (2026-10-30):** Two aligned RGB8 sRGB
@@ -304,7 +304,7 @@ whole-versus-partition comparisons pass. Source registration, quality ranking,
 validity and weight construction remain outside the kernel; no automatic
 quality inference is admitted. The two-source RGB8 API remains research-only
 until a real consumer resolves alpha/validity and result-form needs. See the
-[seam report](docs/research/m5-overlap-seam-blend-2026-10-30.md) and
+[seam report](https://github.com/alex-1974/imagery-d-research/blob/master/docs/m5-overlap-seam-blend-2026-10-30.md) and
 [Issue #136](https://github.com/alex-1974/imagery-d/issues/136).
 
 Research:
