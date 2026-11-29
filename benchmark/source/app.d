@@ -1,5 +1,6 @@
 module app;
 
+import std.exception : enforce;
 import core.memory : GC;
 import core.time : MonoTime;
 import imagery.analysis.feature_regions;
@@ -208,7 +209,7 @@ void slicSweep(size_t size,size_t repeats)
     foreach(run;0..repeats+1) {
         const before=GC.stats().allocatedInCurrentThread;
         const start=MonoTime.currTime;
-        slic(input,size,size,spacing,labels);
+        enforce(slic(input,size,size,spacing,labels).hasValue);
         const elapsed=(MonoTime.currTime-start).total!"nsecs";
         const bytes=GC.stats().allocatedInCurrentThread-before;
         if(run){times~=elapsed;allocated+=bytes;}
@@ -234,7 +235,7 @@ void cannySweep(size_t size,size_t repeats,bool rgb)
     foreach(run;0..repeats+1) {
         const before=GC.stats().allocatedInCurrentThread;
         const start=MonoTime.currTime;
-        canny(input,size,size,.15f,.3f,edges);
+        enforce(canny(input,size,size,.15f,.3f,edges).hasValue);
         const elapsed=(MonoTime.currTime-start).total!"nsecs";
         const bytes=GC.stats().allocatedInCurrentThread-before;
         if(run) {times~=elapsed;allocated+=bytes;}

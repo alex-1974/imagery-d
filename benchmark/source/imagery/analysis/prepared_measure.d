@@ -15,7 +15,7 @@ void runCannyWorkspaceBench(size_t size,size_t repeats)
     auto input=new float[size*size];
     foreach(y;0..size)foreach(x;0..size)input[y*size+x]=cast(float)((x*37+y*17+x*y%97)&255)/255;
     auto expected=new ubyte[input.length],edges=new ubyte[input.length];
-    canny(input,size,size,.15f,.3f,expected);
+    enforce(canny(input,size,size,.15f,.3f,expected).hasValue);
     CannyWorkspace workspace;
     const begin=MonoTime.currTime;workspace.prepare(size,size);
     const setup=(MonoTime.currTime-begin).total!"nsecs";
@@ -25,7 +25,7 @@ void runCannyWorkspaceBench(size_t size,size_t repeats)
         foreach(run;0..repeats+1) {
             const before=GC.stats().allocatedInCurrentThread,start=MonoTime.currTime;
             if(prepared)enforce(workspace.tryRun(input,size,size,.15f,.3f,edges)==CannyWorkerError.none);
-            else canny(input,size,size,.15f,.3f,edges);
+            else enforce(canny(input,size,size,.15f,.3f,edges).hasValue);
             const elapsed=(MonoTime.currTime-start).total!"nsecs";
             const bytes=GC.stats().allocatedInCurrentThread-before;
             enforce(edges==expected,"Prepared Canny differs from finite scalar reference");

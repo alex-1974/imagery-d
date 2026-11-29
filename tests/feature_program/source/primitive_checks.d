@@ -16,24 +16,24 @@ void checkPrimitives(ref JSONValue root)
     auto input=new float[w*h];
     foreach(y;0..h)foreach(x;0..w)input[y*w+x]=cast(float)((x*37+y*17+x*y)%256);
     auto gx=new float[input.length],gy=new float[input.length],magnitude=new float[input.length];
-    cannyGradient(input,w,h,gx,gy,magnitude);
+    enforce(cannyGradient(input,w,h,gx,gy,magnitude).hasValue);
     foreach(value;gx)enforce(isFinite(value),"Sobel must produce finite gradients from finite pixels");
     auto tx=new float[input.length],ty=new float[input.length];
-    enforce(sobelParallel(input,w,h,tx,ty,2,4)==ParallelRowsResult.completed);
+    enforce(sobelParallel(input,w,h,tx,ty,2,4).hasValue);
     enforce(tx==gx && ty==gy);
     auto tile=new float[7*7],tgx=new float[7*7],tgy=new float[7*7];
     foreach(y;0..7)foreach(x;0..7)tile[y*7+x]=input[(y+4)*w+x+5];
-    sobel(tile,7,7,tgx,tgy);
+    enforce(sobel(tile,7,7,tgx,tgy).hasValue);
     foreach(y;1..6)foreach(x;1..6)enforce(tgx[y*7+x]==gx[(y+4)*w+x+5] && tgy[y*7+x]==gy[(y+4)*w+x+5]);
     JSONValue[] edges;
     CannyWorkspace workspace;workspace.prepare(w,h);
     foreach(pair;[[50.0f,100.0f],[150.0f,300.0f],[300.0f,600.0f]]) {
         auto direct=new ubyte[input.length],staged=new ubyte[input.length],frontier=new ubyte[input.length];
-        canny(input,w,h,pair[0],pair[1],direct);
-        cannyFromGradient(gx,gy,magnitude,w,h,pair[0],pair[1],staged);
-        cannyFromGradientFrontier(gx,gy,magnitude,w,h,pair[0],pair[1],frontier);
+        enforce(canny(input,w,h,pair[0],pair[1],direct).hasValue);
+        enforce(cannyFromGradient(gx,gy,magnitude,w,h,pair[0],pair[1],staged).hasValue);
+        enforce(cannyFromGradientFrontier(gx,gy,magnitude,w,h,pair[0],pair[1],frontier).hasValue);
         enforce(direct==staged && direct==frontier,"Canny connectivity paths must agree");
-        enforce(cannyParallel(input,w,h,pair[0],pair[1],frontier,2,4)==ParallelRowsResult.completed);
+        enforce(cannyParallel(input,w,h,pair[0],pair[1],frontier,2,4).hasValue);
         enforce(direct==frontier);
         const before=GC.stats().allocatedInCurrentThread;
         enforce(workspace.tryRun(input,w,h,pair[0],pair[1],frontier)==CannyWorkerError.none);
@@ -57,7 +57,7 @@ void checkPrimitives(ref JSONValue root)
                 cast(float)(cast(int)(i*19%67)-33)*1e37f;
             foreach(pair;[[0.0f,0.0f],[0.0f,.3f],[.1f,.3f],[50.0f,100.0f]]) {
                 import std.format : format;
-                canny(image,width,height,pair[0],pair[1],baseline);
+                enforce(canny(image,width,height,pair[0],pair[1],baseline).hasValue);
                 enforce(worker.tryRun(image,width,height,pair[0],pair[1],actual)==CannyWorkerError.none&&actual==baseline,
                     format("Canny prepared reference: %sx%s fixture=%s low=%s high=%s",width,height,fixture,pair[0],pair[1]));++cannyCases;
                 JSONValue referenceCase;
@@ -77,8 +77,8 @@ void checkPrimitives(ref JSONValue root)
     foreach(i,value;input) {numbers~=value;xs~=gx[i];ys~=gy[i];}
     root["primitive_input"]=JSONValue(numbers);root["primitive_gx"]=JSONValue(xs);root["primitive_gy"]=JSONValue(ys);
     auto blurred=new float[input.length],parallel=new float[input.length];
-    gaussianBlur(input,w,h,1.2f,blurred);
-    enforce(gaussianBlurParallel(input,w,h,1.2f,parallel,2,4)==ParallelRowsResult.completed);
+    enforce(gaussianBlur(input,w,h,1.2f,blurred).hasValue);
+    enforce(gaussianBlurParallel(input,w,h,1.2f,parallel,2,4).hasValue);
     enforce(blurred==parallel);
     numbers.length=0;foreach(value;blurred) {enforce(isFinite(value));numbers~=value;}
     root["primitive_gaussian"]=JSONValue(numbers);
@@ -86,7 +86,7 @@ void checkPrimitives(ref JSONValue root)
     ubyte[25] state;state[12]=2;
     foreach(dy;-1..2)foreach(dx;-1..2)if(dx || dy)foreach(distance;1..3)
         state[(2+dy*distance)*5+2+dx*distance]=1;
-    auto result=new ubyte[25];cannyFrontierFromState(state[],5,5,result);
+    auto result=new ubyte[25];enforce(cannyFrontierFromState(state[],5,5,result).hasValue);
     size_t reached;foreach(value;result)reached+=value;
     enforce(reached==17,"Hysteresis must propagate every branch");
     root["primitive_frontier_reached"]=JSONValue(reached);
@@ -110,17 +110,17 @@ void checkPrimitives(ref JSONValue root)
     }
     root["timing_reference_features"]=JSONValue(features);
     foreach(ref value;input)value/=255;
-    bilateralFilter(input,w,h,1.2f,.2f,blurred);
+    enforce(bilateralFilter(input,w,h,1.2f,.2f,blurred).hasValue);
     numbers.length=0;foreach(value;blurred)numbers~=value;
     root["primitive_bilateral"]=JSONValue(numbers);
-    guidedFilter(input,input,w,h,2,.01f,blurred);
+    enforce(guidedFilter(input,input,w,h,2,.01f,blurred).hasValue);
     numbers.length=0;foreach(value;blurred)numbers~=value;
     root["primitive_guided"]=JSONValue(numbers);
     // Constant invariance catches NaN accumulators in bilateral/guided paths.
     input[]=7;
-    bilateralFilter(input,w,h,1.2f,2,blurred);
+    enforce(bilateralFilter(input,w,h,1.2f,2,blurred).hasValue);
     foreach(value;blurred)enforce(abs(value-7)<2e-6f);
-    guidedFilter(input,input,w,h,2,.01f,blurred);
+    enforce(guidedFilter(input,input,w,h,2,.01f,blurred).hasValue);
     foreach(value;blurred)enforce(abs(value-7)<2e-6f);
     JSONValue[] superpixels;
     foreach(kind;0..3) {
@@ -129,7 +129,7 @@ void checkPrimitives(ref JSONValue root)
             field[y*w+x]=kind==0?.5f:kind==1?(x+2*y>20?1.0f:0.0f):
                 cast(float)((x*37+y*17+x*y)%256)/255;
         }
-        auto labels=new uint[field.length];slic(field,w,h,5,labels);
+        auto labels=new uint[field.length];enforce(slic(field,w,h,5,labels).hasValue);
         JSONValue entry;double[] samples;int[] ids;
         foreach(i,value;field){samples~=value;ids~=labels[i];}
         entry["input"]=JSONValue(samples);entry["labels"]=JSONValue(ids);
