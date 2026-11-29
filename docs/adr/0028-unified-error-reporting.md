@@ -139,6 +139,16 @@ Which function counts as hot is decided during the change, one module at a time.
 A function that is called from a loop inside another imagery-d function is hot.
 A function that only a consumer calls is public.
 
+## Progress
+
+Done in the 0.5.0 work: `imagery.result` (`ImageOpError`, `ImageOpResult`,
+`ImageOpValue`), the error-d dependency, and every operation in
+`imagery.analysis.primitives`, including the `*Parallel` forms and
+`tryConnectedComponents`. A first measurement is in
+[docs/performance/result-boundary-2026-11-29.md](../performance/result-boundary-2026-11-29.md).
+Still to do: the `bool try…` functions, the status enums and the `…Result`
+structs in the other modules.
+
 ## Migration
 
 All of it happens before 1.0.0. In the 0.x series a breaking change is allowed.

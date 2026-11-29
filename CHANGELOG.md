@@ -11,6 +11,22 @@
 
 ### Changed
 
+- **Migration:** the image operations in `imagery.analysis.primitives`
+  (filters, gradients, Canny steps, morphology, flood fill, watershed, SLIC,
+  normalized difference and their `*Parallel` forms) now return
+  `Result!(void, ImageOpError)` from error-d instead of `void` or
+  `ParallelRowsResult`. A wrong size, a short output array or a parameter out of
+  range is reported and the output stays unchanged; before, nothing was
+  reported. Check `result.hasValue`, or read the reason with `result.error()`.
+  `imagery` re-exports `ImageOpError`, `ImageOpResult` and `ImageOpValue`.
+  imagery-d now depends on error-d directly. See
+  [ADR 0028](docs/adr/0028-unified-error-reporting.md).
+- **Migration:** `connectedComponents` is deprecated. Use
+  `tryConnectedComponents`, which returns `Result!(size_t, ImageOpError)`, so
+  that an empty or mismatched mask is no longer reported as zero regions.
+- `gradientMagnitude` now rejects a size that does not match `src`; before, it
+  wrote a plane of zeros.
+
 - Rewrite the README and module introductions around caller tasks. Document
   public fields individually and add installation, Levels and feature guides,
   concepts and a glossary. Compile the programs printed in those guides in CI.

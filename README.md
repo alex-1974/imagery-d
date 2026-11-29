@@ -45,15 +45,19 @@ void main() @safe
 {
     float[] image = [0, 0.2, 0.8, 1];
     float[] softened = new float[](image.length);
-    gaussianBlur(image, 2, 2, 1.0f, softened);
+    const status = gaussianBlur(image, 2, 2, 1.0f, softened);
 
+    assert(status.hasValue);
     assert(softened[0] > image[0]);
     assert(softened[3] < image[3]);
 }
 ```
 
 Supply a separate destination with room for every sample and a finite positive
-sigma. Dimensions and scale limits are described in the API reference.
+sigma. Every operation returns a result. `hasValue` means it ran; otherwise
+`error()` tells you why (`ImageOpError`: a wrong size, a short output array, a
+parameter out of range) and the output stays untouched. Dimensions and scale
+limits are described in the API reference.
 For raster views and independently owned results, follow the [Levels tutorial](docs/tutorial/levels.md).
 
 ## What is inside
@@ -63,7 +67,7 @@ For raster views and independently owned results, follow the [Levels tutorial](d
 | Filters | Smooth images while choosing how much edge detail to keep | `gaussianBlur`, `medianBlur`, `bilateralFilter`, `guidedFilter` |
 | Edges | Measure gradients and produce edge masks | `sobel`, `laplacian`, `canny` |
 | Morphology | Grow, shrink and clean binary masks | `dilate`, `erode`, `opening`, `closing` |
-| Segmentation | Fill a seeded area or label connected mask regions | `floodFill`, `connectedComponents` |
+| Segmentation | Fill a seeded area or label connected mask regions | `floodFill`, `tryConnectedComponents` |
 | Color regions | Create connected color superpixels and measure their adjacency | `tryColorSlic`, `tryBuildRegionGraph` (direct imports) |
 | Band indices | Combine aligned bands using declared band roles | `normalizedDifference` |
 | Tone and statistics | Adjust levels or derive histograms and luminance bounds | `tryLevelsOwned`, `tryRgbHistogram256`, `tryRgbLuminanceStretchOwned` |

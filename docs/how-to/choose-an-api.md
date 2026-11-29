@@ -8,7 +8,7 @@ feature engine and specialized analysis modules use direct imports.
 | --- | --- | --- |
 | A dense scalar array to smooth | `gaussianBlur`, `medianBlur` | Preallocate a separate destination array |
 | A dense image to differentiate | `sobel`, `canny` | Supply gradient arrays or a byte edge mask |
-| A byte mask to clean or label | `opening`, `closing`, `connectedComponents` | Supply destination/label arrays |
+| A byte mask to clean or label | `opening`, `closing`, `tryConnectedComponents` | Supply destination/label arrays |
 | A borrowed raster view to adjust | `tryLevelsOwned`, `tryBrightnessContrastOwned` | A new ROI-local float raster, with a pixel-payload budget |
 | Decoded RGB8 pixels to measure | `tryRgbHistogram256` | A histogram record with explicit status |
 | Repeated region features | `Engine` from `imagery.analysis.feature_regions` | Shared input preparation and bounded tile/cache storage |
