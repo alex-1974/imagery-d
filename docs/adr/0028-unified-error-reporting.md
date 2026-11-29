@@ -2,7 +2,7 @@
 
 Date: 2026-11-29
 
-Status: proposed (for decision before 1.0)
+Status: proposed (revised: use `Result` from error-d)
 
 ## Problem
 
@@ -40,80 +40,100 @@ enums already use it.
 
 ## Decision
 
+Use `Result!(T, E)` from error-d for every function that can fail on input. The
+sibling library color-d already does this (`color.result`). The imagery-d
+enums stay as the error domain `E`; they stop doubling as the carrier.
+
+A probe on LDC 1.41 confirmed what this needs. `Result!(void, E)` works in a
+`@safe nothrow @nogc pure` function and takes two bytes. `Result!(size_t, E)` takes
+sixteen. A default-constructed `Result` is empty, never success. Calling a
+function and discarding its `Result` does not compile (`@mustuse`).
+
 ### 1. One rule for choosing a style
 
 | Situation | Style |
 | --- | --- |
-| A computation that reads your input and writes your output buffers | Return a status enum. |
-| A computation that produces data and may fail | Return a `…Result` struct with `status` and `ok`. |
+| A computation that writes your output buffers | `Result!(void, E)` |
+| A computation that returns data and may fail | `Result!(T, E)` |
 | Setup of an object (`prepare`, `reserve`, `validate`) | Throw an `Exception`. A failure here is a programming error, and the old state stays intact. |
-| A question with one possible answer (`valid`, `usable`, `exhausted`, `contains`) | Return `bool`. |
-| A lookup that can miss (`tryRegion`, `tryResolveLabel`) | Return `bool` and an `out` value. |
+| A question with one answer (`valid`, `usable`, `exhausted`, `contains`) | `bool` |
+| A lookup that can miss (`tryRegion`, `tryResolveLabel`) | `bool` with an `out` value, or `Result!(T, E)` when the reason matters |
 
-A `bool try…` function that can fail for more than one reason becomes a status
-enum. Candidates: `tryRgbCumulativeCounts`, `tryRgbPercentile`,
-`tryRgbPercentileStretchLut`, `tryRgbEqualizationLut`, `tryRgbHistogramMatchingLut`
-(the module already has `RgbHistogramError`), `tryExposure`, `tryRegionQuality`.
-`tryQualityWeights` and `tryCopyTo` have one failure mode and may stay `bool`.
+### 2. What replaces the numbering problem
 
-### 2. One numbering
+`Result` has three states: empty, success, failure. Empty is "nothing was
+attempted". Success is "no error". So `notAttempted` and `none` are no longer
+members of `E`; `E` lists only the reasons for failure. The three numbering
+schemes disappear with the sentinels. Until then, existing enums keep their
+members, and no new enum may start with `none = 0`.
 
-Every status enum starts with `notAttempted = 0` and `none = 1`. Other states
-follow. `notPrepared` moves behind `none`. A compile-time test checks it for
-every enum whose name ends in `Error`.
+### 3. Which functions change
 
-### 3. A shared error type for the image operators
+| Today | Becomes |
+| --- | --- |
+| `…Error tryX(…, out T value)` | `Result!(T, …Error)` |
+| `…Error tryX(…)` writing to a buffer | `Result!(void, …Error)` |
+| `…Result` structs with `status` and `ok` (for example `RgbMaterializationResult`) | `Result!(T, …Error)` |
+| `bool tryX(…)` with several failure reasons (`tryRgbPercentile`, `tryRgbCumulativeCounts`, `tryRgbPercentileStretchLut`, `tryRgbEqualizationLut`, `tryRgbHistogramMatchingLut`, `tryExposure`, `tryRegionQuality`) | `Result!(T, …Error)` |
+| `bool tryQualityWeights`, `bool tryCopyTo` (one failure reason) | stay `bool` |
+| silent `void` operators in `primitives.d` | `Result!(void, ImageOpError)` |
+| `connectedComponents` (count) | `Result!(size_t, ImageOpError)` as `tryConnectedComponents`; the old name is deprecated |
+| `*Parallel` functions returning `ParallelRowsResult` | `Result!(void, ImageOpError)` |
 
-The `void` operators in `primitives.d` and their parallel forms return a new
-`ImageOpError`:
+The silent operators need one new shared enum, because they have no error type
+today:
 
 ```d
 enum ImageOpError : ubyte
 {
-    notAttempted, none,
     invalidSize,      // zero size, or width * height does not match the array
     outputTooShort,   // an output array is shorter than required
     invalidParameter, // a radius, sigma, threshold or seed outside its range
-    callbackFailed,   // only where a user callback failed
+    executionFailed,  // a worker thread could not run or finish
 }
 ```
 
-Changing `void` to a return type does not break existing calls, because D allows a
-call statement to ignore a result. It does break function pointers and delegates
-to these operators, which is why it belongs before 1.0. The `*Parallel` functions
-map raster-d's `completed` to `none` and `callbackFailed` to `callbackFailed`.
-They check their input first and report `invalidSize` or `invalidParameter`
-themselves. If raster-d later adds a separate member for invalid arguments, the
-mapping becomes trivial.
+The `*Parallel` functions already check their input before they call raster-d.
+They report `invalidSize` or `invalidParameter` themselves. The row callbacks
+in `primitives.d` always return `true`, so there raster-d's `callbackFailed` can
+only mean that a thread failed. It maps to `executionFailed`. This needs no
+change in raster-d. Two places differ: the callbacks in `luminance_stretch.d`
+can return `false` and already report through `LuminanceStretchError`, and a
+callback that a caller passes to `parallelTiles` may return `false`. In both
+cases `callbackFailed` keeps its meaning and also maps to `executionFailed`.
 
-### 4. `connectedComponents`
+### 4. Dependency
 
-A count cannot say "failed". Add `tryConnectedComponents(…, out size_t count)`
-returning `ImageOpError`. Keep `connectedComponents` for one release, mark it
-`deprecated`, and document that `0` means "none found or invalid input".
+imagery-d declares `dependency "error-d" version="~>0.4.1"`. color-d already
+requires it, so consumers of imagery-d already build it. error-d is not in the DUB
+registry; consumers who use dub need it as a path or git dependency, as for
+color-d today.
 
 ## Migration
 
+Return types are not overloadable, so a changed function either breaks its
+callers or needs a new name.
+
 | Release | Change | Breaks callers? |
 | --- | --- | --- |
-| 0.5.0 | Add `ImageOpError`. Change the `void` operators to return it. Add `tryConnectedComponents`. Deprecate `connectedComponents`. Add the `bool` to enum conversions as new `try…` overloads, if the old name must stay. Document the rule in `ARCHITECTURE.md` and `error-model.md`. | Only code that takes the address of an operator. |
-| 1.0.0 | Renumber the 8 enums that start with `none` or `notPrepared`. Remove the deprecated functions. | Code that stores or compares raw enum values. |
+| 0.5.0 | Add `ImageOpError`. Change the silent `void` operators to return `Result!(void, ImageOpError)`. Add `tryConnectedComponents`. Deprecate `connectedComponents`. Document the rule in `ARCHITECTURE.md` and `error-model.md`. | Only code that takes the address of an operator. |
+| 1.0.0 | Change the `try…` functions and `…Result` structs in the table above to `Result`. Remove the deprecated functions and the `notAttempted`/`none` members. | Yes. Callers compare `result.hasError` and `result.error()` instead of an enum value. |
 
 ## Tests
 
-* A `static foreach` over all `…Error` enums asserts `member[0] == notAttempted` and
-  `member[1] == none`.
-* One test per `void` operator that passes a bad size and expects `invalidSize`, and
-  one that passes a short output and expects `outputTooShort`. They replace the
-  current silent behavior, which no test covers.
-* A test that `cannyPreview` with a negative threshold reports `invalidParameter`,
-  not `callbackFailed`.
+* One test per silent operator that passes a bad size and expects `invalidSize`, and
+  one that passes a short output and expects `outputTooShort`. Today no test
+  covers this.
+* `cannyPreview` with a negative threshold reports `invalidParameter`, not
+  `callbackFailed`.
+* A default-constructed result of each public alias is `isEmpty`.
+* `connectedComponents` and `tryConnectedComponents` agree on valid input.
 
 ## Open questions
 
-* Is `ImageOpError` one shared enum, or should each module keep its own, as the
-  other modules do? One shared enum is simpler for callers. Separate enums let a
-  module add its own members without affecting the others.
-* Does raster-d change `ParallelRowsResult`, or does imagery-d map it?
-* Is 1.0 the right time for the renumbering, or should it happen in 0.5.0 while
-  there are few external consumers?
+* One shared `ImageOpError`, or one enum per module? One enum is simpler for callers.
+  Separate enums let a module add members without affecting the others.
+* Convert the `try…` functions at 1.0.0 (one breaking release), or earlier under new
+  names such as `tryXResult`, which leaves two names for one operation?
+* Does imagery-d re-export `Result` (as `color.result` does), so that a consumer
+  imports one module?
