@@ -2,7 +2,7 @@
 
 Date: 2026-11-29
 
-Status: proposed (revised: use `Result` from error-d)
+Status: accepted in principle (use `Result` from error-d at the public boundary; all changes before 1.0.0)
 
 ## Problem
 
@@ -40,8 +40,9 @@ enums already use it.
 
 ## Decision
 
-Use `Result!(T, E)` from error-d for every function that can fail on input. The
-sibling library color-d already does this (`color.result`). The imagery-d
+Use `Result!(T, E)` from error-d for the public functions that can fail on
+input, and only there. Hot paths stay free of it (decision 5). The sibling library
+color-d already uses `Result` at its boundary (`color.result`). The imagery-d
 enums stay as the error domain `E`; they stop doubling as the carrier.
 
 A probe on LDC 1.41 confirmed what this needs. `Result!(void, E)` works in a
@@ -109,15 +110,49 @@ requires it, so consumers of imagery-d already build it. error-d is not in the D
 registry; consumers who use dub need it as a path or git dependency, as for
 color-d today.
 
+### 5. Hot paths do not use `Result`
+
+`Result` belongs on functions that a caller invokes once per image, tile or
+operation. Per-row, per-tile and per-pixel code does not return it. That covers
+the row kernels, window kernels, the callbacks passed to `parallelRows`, and
+small helpers such as `valid`, `validWindow`, `tryOffset` and `isUsable`. They
+keep `bool`, a plain enum or no failure path at all. A public function checks its
+input once, runs the kernels, and builds the `Result` at the end.
+
+A micro-benchmark (LDC 1.41, `-O3 -release`, 400 million non-inlined calls)
+shows why the rule is worth stating:
+
+| Return type | Time per call |
+| --- | --- |
+| `bool` | 1.2 ns |
+| `Result!(size_t, E)` | 1.3 to 1.8 ns |
+| `Result!(void, E)` | 7.9 to 8.2 ns |
+
+`Result!(void, E)` costs about 7 ns more than `bool`. For a call that processes
+an image this is invisible. In a per-row loop over a large raster it adds up, and
+in a per-pixel loop it dominates. The numbers come from a loop that calls a
+trivial function, so they bound the cost of the call itself and say nothing
+about a real kernel. Before the change, measure the public entry points with the
+existing benchmarks (`benchmark/`) and keep the result in `docs/performance/`.
+
+Which function counts as hot is decided during the change, one module at a time.
+A function that is called from a loop inside another imagery-d function is hot.
+A function that only a consumer calls is public.
+
 ## Migration
 
-Return types are not overloadable, so a changed function either breaks its
-callers or needs a new name.
+All of it happens before 1.0.0. In the 0.x series a breaking change is allowed.
+Because return types cannot be overloaded, the old signatures are replaced, not
+kept next to the new ones.
 
-| Release | Change | Breaks callers? |
-| --- | --- | --- |
-| 0.5.0 | Add `ImageOpError`. Change the silent `void` operators to return `Result!(void, ImageOpError)`. Add `tryConnectedComponents`. Deprecate `connectedComponents`. Document the rule in `ARCHITECTURE.md` and `error-model.md`. | Only code that takes the address of an operator. |
-| 1.0.0 | Change the `try…` functions and `…Result` structs in the table above to `Result`. Remove the deprecated functions and the `notAttempted`/`none` members. | Yes. Callers compare `result.hasError` and `result.error()` instead of an enum value. |
+| Release | Change |
+| --- | --- |
+| 0.5.0 | Add `ImageOpError` and the `error-d` dependency. Change every public function in the table of decision 3 to return `Result`. Replace `connectedComponents` by `tryConnectedComponents`; keep the old name one release as `deprecated`. Remove the `notAttempted` and `none` members and the three numbering schemes. Document the rule and the hot-path exception in `ARCHITECTURE.md` and `error-model.md`. |
+| 0.5.x | Remove the deprecated functions. Measure the public entry points against the 0.4.0 baseline. |
+
+Callers change `status == none` to `result.hasValue` and read the reason with
+`result.error()`. The changelog lists every function with its old and new
+signature.
 
 ## Tests
 
@@ -133,7 +168,9 @@ callers or needs a new name.
 
 * One shared `ImageOpError`, or one enum per module? One enum is simpler for callers.
   Separate enums let a module add members without affecting the others.
-* Convert the `try…` functions at 1.0.0 (one breaking release), or earlier under new
-  names such as `tryXResult`, which leaves two names for one operation?
 * Does imagery-d re-export `Result` (as `color.result` does), so that a consumer
   imports one module?
+* Does `Result!(void, E)` need a cheaper form? The 7 ns suggests the two-byte
+  struct is returned through memory. If a benchmark shows a cost at a public entry
+  point, `Result!(bool, E)` or a status enum behind a thin wrapper can replace it
+  there. A report to error-d is also possible.
