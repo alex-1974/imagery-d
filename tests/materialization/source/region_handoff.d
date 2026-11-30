@@ -33,8 +33,8 @@ JSONValue checkRegionHandoff(string path,size_t channels=1)
     auto decoded=decodeRegion(source,x,y,w,h);enforce(decoded.ok,"GeoTIFF visible region decode: "~to!string(decoded.error));
     enforce(decoded.region.info.width==w && decoded.region.info.height==h &&
         decoded.region.originX==x && decoded.region.originY==y && decoded.region.info.componentCount==channels);
-    auto frame=materializeUbyte(decoded.region,w*h*channels);enforce(frame.ok);
-    auto retained=frame.raster;
+    auto frame=materializeUbyte(decoded.region,w*h*channels);enforce(frame.hasValue);
+    auto retained=frame.value();
     // Decoder output may disappear; the materialized raster must stay valid.
     decoded.region.data[]=255; // prove storage independence before releasing input
     decoded=typeof(decoded).init;

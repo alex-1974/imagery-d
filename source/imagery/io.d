@@ -57,6 +57,7 @@ import color : SRgb, SRgbd, YCbCr, YCbCrMatrix, YCbCrRange,
 import color.ycbcr : toSRgb;
 import color : SRgb8, tryToSRgb8;
 import std.algorithm : min, max;
+import imagery.result : Result;
 import imagery.materialization : isImageModel, isGeometryPolicy, isOutputPolicy;
 
 /** A decoded region accepted by imagery-side materialization code. */
@@ -86,12 +87,10 @@ enum ImageMaterialization : ubyte
     rgb
 }
 
-/// Materialization status. Result fields initialize to notAttempted, preserving
-/// the historical enum numbers. none is reported only by a completed operation.
+/// Reason a component materialization produced no result. Success is the
+/// value of the returned `Result`, never an enum member.
 enum ImageMaterializationError : ubyte
 {
-    /++ The operation completed successfully. +/
-    none,
     /++ The selected materialization mode is unsupported. +/
     unsupportedMode,
     /++ No explicit component/color model was supplied. +/
@@ -108,8 +107,6 @@ enum ImageMaterializationError : ubyte
     unsupportedGeometry,
     /++ Geometry facts or requested policies conflict. +/
     conflictingGeometry,
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
     /++ Component geometry is invalid. +/
     invalidGeometry,
     /++ The requested pixel rectangle is empty or outside the source extent. +/
@@ -194,45 +191,27 @@ struct NativePlanesMaterialization
    consumer = Callback that reads the planes. Return true to accept; false is reported as `consumerRejected`.
 
   Returns:
- `ImageMaterializationError.none` on success; any other value names the failure.
+ Success, or an `ImageMaterializationError` naming the failure.
 
 
  Throws:
  Exceptions raised by consumer propagate; a false consumer return is instead reported as consumerRejected.
 +/
-ImageMaterializationError visitNativePlanes(scope ImageRegion image,
+Result!(void, ImageMaterializationError) visitNativePlanes(scope ImageRegion image,
     scope bool delegate(scope const ImageRegion source) @safe consumer) @safe
 {
-    if(consumer is null)return ImageMaterializationError.invalidConsumer;
+    alias R=Result!(void, ImageMaterializationError);
+    if(consumer is null)return R.failure(ImageMaterializationError.invalidConsumer);
     const status=validateComponents(image,false);
-    if(status!=ImageMaterializationError.none)return status;
-    return consumer(image)?ImageMaterializationError.none:ImageMaterializationError.consumerRejected;
+    if(status.hasError)return R.failure(status.error());
+    return consumer(image)?R.success():R.failure(ImageMaterializationError.consumerRejected);
 }
 
-/// Owned native/component result; .init has notAttempted status and no planes.
-struct ImageMaterializationResult
-{
-    /++
-     Explicit operation status; inspect it before using result data.
-    +/
-    ImageMaterializationError error = ImageMaterializationError.notAttempted;
-    /++
-     Retained native planes for a successful native-planes request.
-    +/
-    NativePlanesMaterialization native;
+/// Owned native/component result: the retained planes or the reason none were produced.
+alias ImageMaterializationResult = Result!(NativePlanesMaterialization, ImageMaterializationError);
 
-    /++
-     True when the recorded status denotes success; `.init` is not a completed operation.
-
-     Returns:
-     True when the recorded status and required data indicate success.
-    +/
-    @property bool ok() const @safe pure nothrow @nogc
-    { return error == ImageMaterializationError.none; }
-}
-
-/// Owned GC array result; .init is notAttempted. Only .ok results contain pixels.
-struct RgbMaterializationResult(T)
+/// Owned GC array of materialized RGB triplets with their dimensions.
+struct RgbMaterialization(T)
 {
     static if (is(T == ubyte))
         /++
@@ -254,10 +233,6 @@ ubyte b; }
     else
         alias Pixel = SRgb!T;
     /++
-     Explicit operation status; inspect it before using result data.
-    +/
-    ImageMaterializationError error = ImageMaterializationError.notAttempted;
-    /++
      Materialized RGB dimensions in pixels.
     +/
     size_t width;
@@ -270,45 +245,41 @@ ubyte b; }
     +/
     Pixel[] pixels;
 
-    /++
-     True when the recorded status denotes success; `.init` is not a completed operation.
-
-     Returns:
-     True when the recorded status and required data indicate success.
-    +/
-    @property bool ok() const @safe pure nothrow @nogc
-    { return error == ImageMaterializationError.none; }
 }
 
-private ImageMaterializationError validateComponents(scope const ImageRegion image,
+/// Materialized RGB triplets or the reason none were produced.
+alias RgbMaterializationResult(T) = Result!(RgbMaterialization!T, ImageMaterializationError);
+
+private Result!(void, ImageMaterializationError) validateComponents(scope const ImageRegion image,
     bool requireGeometry) @safe pure nothrow @nogc
 {
     alias E=ImageMaterializationError;
-    if (image.info.sampleFormat!=SampleFormat.u8) return E.unsupportedSampleFormat;
+    alias R=Result!(void, ImageMaterializationError);
+    if (image.info.sampleFormat!=SampleFormat.u8) return R.failure(E.unsupportedSampleFormat);
     if (!image.info.width || !image.info.height ||
         image.originX>size_t.max-image.info.width || image.originY>size_t.max-image.info.height)
-        return E.invalidRegion;
-    if (!image.planes.length) return E.missingPlanes;
-    if (image.info.componentCount!=image.planes.length) return E.componentCountMismatch;
+        return R.failure(E.invalidRegion);
+    if (!image.planes.length) return R.failure(E.missingPlanes);
+    if (image.info.componentCount!=image.planes.length) return R.failure(E.componentCountMismatch);
     foreach (ref plane;image.planes)
     {
         if (!plane.width || !plane.height || plane.rowStrideBytes<plane.width ||
             plane.height-1>(size_t.max-plane.width)/plane.rowStrideBytes ||
             plane.data.length<(plane.height-1)*plane.rowStrideBytes+plane.width ||
             plane.originX>size_t.max-plane.width || plane.originY>size_t.max-plane.height)
-            return E.invalidPlane;
+            return R.failure(E.invalidPlane);
         if (!requireGeometry) continue;
         const g=plane.info.geometry;
         switch (g.status)
         {
             case PlaneGeometryStatus.known: break;
-            case PlaneGeometryStatus.unavailable: return E.missingGeometry;
-            case PlaneGeometryStatus.unsupported: return E.unsupportedGeometry;
-            case PlaneGeometryStatus.conflicting: return E.conflictingGeometry;
-            default: return E.invalidGeometry;
+            case PlaneGeometryStatus.unavailable: return R.failure(E.missingGeometry);
+            case PlaneGeometryStatus.unsupported: return R.failure(E.unsupportedGeometry);
+            case PlaneGeometryStatus.conflicting: return R.failure(E.conflictingGeometry);
+            default: return R.failure(E.invalidGeometry);
         }
         if (!g.horizontalFactor || !g.verticalFactor || !g.centerOffsetX.valid || !g.centerOffsetY.valid ||
-            !plane.referenceOffsetX.valid || !plane.referenceOffsetY.valid) return E.invalidGeometry;
+            !plane.referenceOffsetX.valid || !plane.referenceOffsetY.valid) return R.failure(E.invalidGeometry);
         // This adapter admits sub-cell phases, not arbitrary translations hidden
         // in rational phase fields. The bound prevents catastrophic cancellation
         // after float64 conversion; integer storage origins carry translations.
@@ -317,63 +288,64 @@ private ImageMaterializationError validateComponents(scope const ImageRegion ima
             const spacing=i%2?g.verticalFactor:g.horizontalFactor;
             const magnitude=rational.numerator<0?0UL-cast(ulong)rational.numerator:cast(ulong)rational.numerator;
             const whole=magnitude/rational.denominator;
-            if(whole>spacing || (whole==spacing && magnitude%rational.denominator))return E.unsupportedGeometry;
+            if(whole>spacing || (whole==spacing && magnitude%rational.denominator))return R.failure(E.unsupportedGeometry);
         }
     }
-    return E.none;
+    return R.success();
 }
 
-private ImageMaterializationError validateRgb(alias Spec)(scope const ImageRegion image)
+private Result!(void, ImageMaterializationError) validateRgb(alias Spec)(scope const ImageRegion image)
     @safe pure nothrow @nogc
 {
     alias E=ImageMaterializationError;
+    alias R=Result!(void, ImageMaterializationError);
     const validation=validateComponents(image,true);
-    if (validation!=E.none) return validation;
-    if (image.info.componentCount!=Spec.model.componentCount) return E.componentCountMismatch;
+    if (validation.hasError) return validation;
+    if (image.info.componentCount!=Spec.model.componentCount) return R.failure(E.componentCountMismatch);
     enum y=Spec.model.yPlane, cb=Spec.model.cbPlane, cr=Spec.model.crPlane;
     if (y>=image.planes.length || cb>=image.planes.length || cr>=image.planes.length ||
-        y==cb || y==cr || cb==cr) return E.invalidComponentRole;
+        y==cb || y==cr || cb==cr) return R.failure(E.invalidComponentRole);
     bool haveY,haveCb,haveCr;
     foreach (ref plane;image.planes)
     {
         switch(plane.info.role)
         {
-            case ComponentRole.luma: if(haveY)return E.invalidComponentRole; haveY=true; break;
-            case ComponentRole.chromaBlue: if(haveCb)return E.invalidComponentRole; haveCb=true; break;
-            case ComponentRole.chromaRed: if(haveCr)return E.invalidComponentRole; haveCr=true; break;
+            case ComponentRole.luma: if(haveY)return R.failure(E.invalidComponentRole); haveY=true; break;
+            case ComponentRole.chromaBlue: if(haveCb)return R.failure(E.invalidComponentRole); haveCb=true; break;
+            case ComponentRole.chromaRed: if(haveCr)return R.failure(E.invalidComponentRole); haveCr=true; break;
             default: break;
         }
     }
-    if(!haveY || !haveCb || !haveCr) return E.missingComponentRole;
+    if(!haveY || !haveCb || !haveCr) return R.failure(E.missingComponentRole);
     if(image.planes[y].info.role!=ComponentRole.luma || image.planes[cb].info.role!=ComponentRole.chromaBlue ||
-        image.planes[cr].info.role!=ComponentRole.chromaRed) return E.invalidComponentRole;
+        image.planes[cr].info.role!=ComponentRole.chromaRed) return R.failure(E.invalidComponentRole);
     const m=image.info.colorMetadata;
     foreach(state;[m.state,m.modelState,m.matrixState,m.rangeState,m.transferState,m.primariesState,m.bitDepthState])
-        if(state==MetadataState.conflicting || state>MetadataState.conflicting) return E.conflictingMetadata;
-    if(m.state==MetadataState.unsupported)return E.unsupportedColorModel;
-    if(m.state!=MetadataState.known)return E.missingColorModel;
+        if(state==MetadataState.conflicting || state>MetadataState.conflicting) return R.failure(E.conflictingMetadata);
+    if(m.state==MetadataState.unsupported)return R.failure(E.unsupportedColorModel);
+    if(m.state!=MetadataState.known)return R.failure(E.missingColorModel);
     if(m.modelState==MetadataState.absent || m.model==SourceModel.unknown || image.info.sourceModel==SourceModel.unknown)
-        return E.missingColorModel;
-    if(m.modelState!=MetadataState.known) return E.unsupportedColorModel;
-    if(m.model!=image.info.sourceModel) return E.conflictingMetadata;
-    if(m.model!=SourceModel.yCbCr) return E.unsupportedColorModel;
-    if(m.matrixState==MetadataState.absent) return E.missingMatrix;
-    if(m.matrixState!=MetadataState.known || (m.matrix!=ColorMatrix.bt601 && m.matrix!=ColorMatrix.bt709)) return E.unsupportedMatrix;
-    if(m.rangeState==MetadataState.absent) return E.missingRange;
-    if(m.rangeState!=MetadataState.known || (m.range!=ColorRange.full && m.range!=ColorRange.video)) return E.unsupportedRange;
-    if(m.transferState==MetadataState.absent) return E.missingTransfer;
-    if(m.transferState!=MetadataState.known || m.transfer!=TransferFunction.sRGB) return E.unsupportedTransfer;
-    if(m.primariesState==MetadataState.absent) return E.missingPrimaries;
-    if(m.primariesState!=MetadataState.known || m.primaries!=ColorPrimaries.bt709) return E.unsupportedPrimaries;
-    if(m.bitDepthState==MetadataState.absent) return E.missingBitDepth;
-    if(m.bitDepthState!=MetadataState.known || m.bitDepth!=8 || Spec.model.colorPolicy.bitDepth!=8) return E.unsupportedBitDepth;
-    if(m.signedness!=SampleSignedness.unsigned) return E.unsupportedSampleFormat;
+        return R.failure(E.missingColorModel);
+    if(m.modelState!=MetadataState.known) return R.failure(E.unsupportedColorModel);
+    if(m.model!=image.info.sourceModel) return R.failure(E.conflictingMetadata);
+    if(m.model!=SourceModel.yCbCr) return R.failure(E.unsupportedColorModel);
+    if(m.matrixState==MetadataState.absent) return R.failure(E.missingMatrix);
+    if(m.matrixState!=MetadataState.known || (m.matrix!=ColorMatrix.bt601 && m.matrix!=ColorMatrix.bt709)) return R.failure(E.unsupportedMatrix);
+    if(m.rangeState==MetadataState.absent) return R.failure(E.missingRange);
+    if(m.rangeState!=MetadataState.known || (m.range!=ColorRange.full && m.range!=ColorRange.video)) return R.failure(E.unsupportedRange);
+    if(m.transferState==MetadataState.absent) return R.failure(E.missingTransfer);
+    if(m.transferState!=MetadataState.known || m.transfer!=TransferFunction.sRGB) return R.failure(E.unsupportedTransfer);
+    if(m.primariesState==MetadataState.absent) return R.failure(E.missingPrimaries);
+    if(m.primariesState!=MetadataState.known || m.primaries!=ColorPrimaries.bt709) return R.failure(E.unsupportedPrimaries);
+    if(m.bitDepthState==MetadataState.absent) return R.failure(E.missingBitDepth);
+    if(m.bitDepthState!=MetadataState.known || m.bitDepth!=8 || Spec.model.colorPolicy.bitDepth!=8) return R.failure(E.unsupportedBitDepth);
+    if(m.signedness!=SampleSignedness.unsigned) return R.failure(E.unsupportedSampleFormat);
     const expectedMatrix=Spec.model.colorPolicy.matrix==YCbCrMatrix.bt601?ColorMatrix.bt601:
         Spec.model.colorPolicy.matrix==YCbCrMatrix.bt709?ColorMatrix.bt709:ColorMatrix.unknown;
     const expectedRange=Spec.model.colorPolicy.range==YCbCrRange.full?ColorRange.full:ColorRange.video;
-    if(m.matrix!=expectedMatrix || m.range!=expectedRange) return E.policyMismatch;
-    static if(is(Spec.output.Sample==ubyte)) {if(!Spec.output.clip)return E.invalidOutputPolicy;}
-    else {if(Spec.output.clip)return E.invalidOutputPolicy;}
+    if(m.matrix!=expectedMatrix || m.range!=expectedRange) return R.failure(E.policyMismatch);
+    static if(is(Spec.output.Sample==ubyte)) {if(!Spec.output.clip)return R.failure(E.invalidOutputPolicy);}
+    else {if(Spec.output.clip)return R.failure(E.invalidOutputPolicy);}
     static if(Spec.geometry.kind=="native")
     {
         foreach(index;[y,cb,cr])
@@ -383,11 +355,11 @@ private ImageMaterializationError validateRgb(alias Spec)(scope const ImageRegio
                 p.originX!=image.originX || p.originY!=image.originY ||
                 g.horizontalFactor!=1 || g.verticalFactor!=1 || g.centerOffsetX.numerator ||
                 g.centerOffsetY.numerator || p.referenceOffsetX.numerator || p.referenceOffsetY.numerator)
-                return E.invalidGeometry;
+                return R.failure(E.invalidGeometry);
         }
     }
-    else static if(Spec.geometry.kind!="nearest" && Spec.geometry.kind!="bilinear") return E.unsupportedMode;
-    return E.none;
+    else static if(Spec.geometry.kind!="nearest" && Spec.geometry.kind!="bilinear") return R.failure(E.unsupportedMode);
+    return R.success();
 }
 
 // Invert imageio.sampleCenter(origin,index,spacing,cropOffset), then add the
@@ -486,32 +458,33 @@ SRgbd convertYCbCr(double y, double cb, double cr,
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead. Descriptors are not counted.
 
  Returns:
- A result with a status; check `ok` before reading its data.
+ The materialized planes, or the reason none were produced.
 +/
 ImageMaterializationResult materialize(ImageRegion image,
     ImageMaterialization mode = ImageMaterialization.nativePlanes,
     size_t maxResultBytes = size_t.max) @safe
 {
     alias E=ImageMaterializationError;
-    if(mode==ImageMaterialization.rgb)return ImageMaterializationResult(E.missingColorModel);
-    if(mode>ImageMaterialization.rgb)return ImageMaterializationResult(E.unsupportedMode);
+    alias R=ImageMaterializationResult;
+    if(mode==ImageMaterialization.rgb)return R.failure(E.missingColorModel);
+    if(mode>ImageMaterialization.rgb)return R.failure(E.unsupportedMode);
     const resample=mode!=ImageMaterialization.nativePlanes;
     const status=validateComponents(image,resample);
-    if(status!=E.none)return ImageMaterializationResult(status);
+    if(status.hasError)return R.failure(status.error());
     size_t bytes;
     if(resample)
     {
         if(image.info.width>cast(size_t)ptrdiff_t.max/image.info.height/image.planes.length)
-            return ImageMaterializationResult(E.resultExceedsBudget);
+            return R.failure(E.resultExceedsBudget);
         bytes=image.info.width*image.info.height*image.planes.length;
     }
     else foreach(ref plane;image.planes)
     {
         const span=(plane.height-1)*plane.rowStrideBytes+plane.width;
-        if(span>cast(size_t)ptrdiff_t.max-bytes)return ImageMaterializationResult(E.resultExceedsBudget);
+        if(span>cast(size_t)ptrdiff_t.max-bytes)return R.failure(E.resultExceedsBudget);
         bytes+=span;
     }
-    if(bytes>maxResultBytes)return ImageMaterializationResult(E.resultExceedsBudget);
+    if(bytes>maxResultBytes)return R.failure(E.resultExceedsBudget);
     auto owned=new ImagePlane[image.planes.length];
     foreach(index,ref source;image.planes)
     {
@@ -533,7 +506,7 @@ ImageMaterializationResult materialize(ImageRegion image,
         owned[index]=ImagePlane(info,image.info.width,image.info.height,image.originX,image.originY,
             image.info.width,data);
     }
-    return ImageMaterializationResult(E.none,NativePlanesMaterialization(owned,image.info,image.originX,image.originY));
+    return R.success(NativePlanesMaterialization(owned,image.info,image.originX,image.originY));
 }
 
 /++
@@ -545,18 +518,18 @@ ImageMaterializationResult materialize(ImageRegion image,
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead. Descriptors are not counted.
 
  Returns:
- A result with a status; check `ok` before reading its data.
+ The materialized planes, or the reason none were produced.
 +/
 ImageMaterializationResult materialize(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
 if (isImageModel!(Spec.model) && isGeometryPolicy!(Spec.geometry) && isOutputPolicy!(Spec.output))
 {
     if(image.info.componentCount!=Spec.model.componentCount)
-        return ImageMaterializationResult(ImageMaterializationError.componentCountMismatch);
+        return ImageMaterializationResult.failure(ImageMaterializationError.componentCountMismatch);
     static if(Spec.geometry.kind=="native")enum mode=ImageMaterialization.nativePlanes;
     else static if(Spec.geometry.kind=="nearest")enum mode=ImageMaterialization.upsampledComponents;
     else static if(Spec.geometry.kind=="bilinear")enum mode=ImageMaterialization.upsampledComponentsBilinear;
-    else return ImageMaterializationResult(ImageMaterializationError.unsupportedMode);
+    else return ImageMaterializationResult.failure(ImageMaterializationError.unsupportedMode);
     static if(__traits(compiles,mode))return materialize(image,mode,maxResultBytes);
 }
 
@@ -571,61 +544,42 @@ if (isImageModel!(Spec.model) && isGeometryPolicy!(Spec.geometry) && isOutputPol
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The RGB samples in row-major order, in the output sample type of the spec, with a status; check `ok` before use.
+ The RGB samples in row-major order, in the output sample type of the spec, or the reason none were produced.
 +/
 RgbMaterializationResult!(Spec.output.Sample) materializeRgb(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
 if (isImageModel!(Spec.model) && isGeometryPolicy!(Spec.geometry) && isOutputPolicy!(Spec.output))
 {
-    alias Result=RgbMaterializationResult!(Spec.output.Sample);
+    alias R=RgbMaterializationResult!(Spec.output.Sample);
+    alias Pixel=RgbMaterialization!(Spec.output.Sample).Pixel;
     static if(!__traits(compiles,Spec.model.colorPolicy.matrix,Spec.model.colorPolicy.range,
         Spec.model.colorPolicy.bitDepth,Spec.model.yPlane,Spec.model.cbPlane,Spec.model.crPlane))
-        return Result(ImageMaterializationError.missingColorModel);
+        return R.failure(ImageMaterializationError.missingColorModel);
     else
     {
         const status=validateRgb!Spec(image);
-        if(status!=ImageMaterializationError.none)return Result(status);
-        if(image.info.width>cast(size_t)ptrdiff_t.max/image.info.height/Result.Pixel.sizeof ||
-            image.info.width*image.info.height>maxResultBytes/Result.Pixel.sizeof)
-            return Result(ImageMaterializationError.resultExceedsBudget);
-        auto pixels=new Result.Pixel[image.info.width*image.info.height];
+        if(status.hasError)return R.failure(status.error());
+        if(image.info.width>cast(size_t)ptrdiff_t.max/image.info.height/Pixel.sizeof ||
+            image.info.width*image.info.height>maxResultBytes/Pixel.sizeof)
+            return R.failure(ImageMaterializationError.resultExceedsBudget);
+        auto pixels=new Pixel[image.info.width*image.info.height];
         foreach(y;0..image.info.height)foreach(x;0..image.info.width)
         {
             const rgb=rgbSample!Spec(image,x,y);
             static if(is(Spec.output.Sample==ubyte))
             {
                 const b=clippedRgb(rgb);
-                pixels[y*image.info.width+x]=Result.Pixel(b.r,b.g,b.b);
+                pixels[y*image.info.width+x]=Pixel(b.r,b.g,b.b);
             }
             else pixels[y*image.info.width+x]=SRgb!(Spec.output.Sample)(
                 cast(Spec.output.Sample)rgb.r,cast(Spec.output.Sample)rgb.g,cast(Spec.output.Sample)rgb.b);
         }
-        return Result(ImageMaterializationError.none,image.info.width,image.info.height,pixels);
+        return R.success(RgbMaterialization!(Spec.output.Sample)(image.info.width,image.info.height,pixels));
     }
 }
 
-/// Compatibility float-raster result; .init is notAttempted and owns no pixels.
-/// Use OwnedRgbMaterialization when source geometry/provenance is needed.
-struct RgbFloatRasterResult
-{
-    /++
-     Explicit operation status; inspect it before using result data.
-    +/
-    ImageMaterializationError error = ImageMaterializationError.notAttempted;
-    /++
-     Owned raster result, available on success; its lease controls storage lifetime.
-    +/
-    RasterLease!float raster;
-
-    /++
-     True when the recorded status denotes success; `.init` is not a completed operation.
-
-     Returns:
-     True when the recorded status and required data indicate success.
-    +/
-    @property bool ok() const @safe pure nothrow @nogc
-    { return error == ImageMaterializationError.none; }
-}
+/// Owned float RGB raster or the reason none was produced.
+alias RgbFloatRasterResult = Result!(RasterLease!float, ImageMaterializationError);
 
 /// Source-plane geometry only; no source sample arrays or decoder owners.
 struct MaterializedComponentOrigin
@@ -694,33 +648,33 @@ private bool allocateRgb(T)(size_t width,size_t height,ref RasterLease!T result)
  Turn decoded YCbCr component planes into an RGB raster that owns its pixels, in a single allocation.
  It works like `materializeRgb`, but writes straight into one raster-d buffer instead of an intermediate array. Nothing else is kept: no copy of the component planes and no lease on the source. The new raster takes exactly 3 × width × height × sizeof(sample) bytes, and that is what `maxResultBytes` limits.
 
- Float and double output keep values outside [0, 1]; byte output clips to [0, 1] and rounds. If the call fails or throws, `published` and everything that shares its storage stay unchanged. Metadata is copied before the new raster is published. Do not change the source bytes while the call runs. The time grows with width × height; the only extra memory is the output.
+ Float and double output keep values outside [0, 1]; byte output clips to [0, 1] and rounds. If the call fails or throws, no raster is returned. Metadata is copied into the result before it is returned. Do not change the source bytes while the call runs. The time grows with width × height; the only extra memory is the output.
 
  Params:
   image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
   maxResultBytes = Maximum size of the new pixel data, exactly 3 × width × height × sizeof(sample) bytes. Metadata and decoder input are not counted.
-  published = Output: the new RGB raster; changed only on success.
 
  Returns:
- `ImageMaterializationError.none` on success; any other value names the failure.
+ The new RGB raster with its source facts, or an `ImageMaterializationError` naming the failure.
 +/
-ImageMaterializationError tryMaterializeRgbOwned(alias Spec)(scope ImageRegion image,
-    size_t maxResultBytes,ref OwnedRgbMaterialization!(Spec.output.Sample) published) @safe
+Result!(OwnedRgbMaterialization!(Spec.output.Sample), ImageMaterializationError) tryMaterializeRgbOwned(alias Spec)(scope ImageRegion image,
+    size_t maxResultBytes) @safe
 if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.output.Sample==ubyte))
 {
     alias E=ImageMaterializationError;
+    alias R=Result!(OwnedRgbMaterialization!(Spec.output.Sample), ImageMaterializationError);
     static if(!__traits(compiles,Spec.model.colorPolicy.matrix,Spec.model.colorPolicy.range,
         Spec.model.colorPolicy.bitDepth,Spec.model.yPlane,Spec.model.cbPlane,Spec.model.crPlane))
-        return E.missingColorModel;
+        return R.failure(E.missingColorModel);
     else
     {
         const status=validateRgb!Spec(image);
-        if(status!=E.none)return status;
+        if(status.hasError)return R.failure(status.error());
         alias T=Spec.output.Sample;
         if(image.info.width>cast(size_t)ptrdiff_t.max/image.info.height/(3*T.sizeof) ||
-            image.info.width*image.info.height>maxResultBytes/(3*T.sizeof))return E.resultExceedsBudget;
+            image.info.width*image.info.height>maxResultBytes/(3*T.sizeof))return R.failure(E.resultExceedsBudget);
         OwnedRgbMaterialization!T candidate;
-        if(!allocateRgb!T(image.info.width,image.info.height,candidate.raster))return E.allocationFailure;
+        if(!allocateRgb!T(image.info.width,image.info.height,candidate.raster))return R.failure(E.allocationFailure);
         candidate.source=image.info; candidate.originX=image.originX; candidate.originY=image.originY;
         candidate.sampling=Spec.geometry.kind; candidate.recipe="imageio-sampleCenter-plus-geometry-v1";
         foreach(i,index;[Spec.model.yPlane,Spec.model.cbPlane,Spec.model.crPlane])
@@ -731,17 +685,16 @@ if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.ou
         }
         bool writable;
         scope auto output=candidate.raster.tryWritableView(writable);
-        if(!writable)return E.allocationFailure;
+        if(!writable)return R.failure(E.allocationFailure);
         foreach(y;0..image.info.height)foreach(x;0..image.info.width)
         {
             const rgb=rgbSample!Spec(image,x,y);
             T[3] values;
             static if(is(T==ubyte)){const bytes=clippedRgb(rgb);values=[bytes.r,bytes.g,bytes.b];}
             else values=[cast(T)rgb.r,cast(T)rgb.g,cast(T)rgb.b];
-            foreach(c;0..3)if(!output.trySetSample(c,x,y,values[c]))return E.invalidPlane;
+            foreach(c;0..3)if(!output.trySetSample(c,x,y,values[c]))return R.failure(E.invalidPlane);
         }
-        published=candidate;
-        return E.none;
+        return R.success(candidate);
     }
 }
 
@@ -764,8 +717,9 @@ if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.ou
     foreach(i,role;[ComponentRole.luma,ComponentRole.chromaBlue,ComponentRole.chromaRed])
         planes~=ImagePlane(ImagePlaneInfo(cast(uint)i,1,1,zeroPhaseSampling(1,1),role),
             1,1,0,0,1,[cast(ubyte)(i?128:16)]);
-    OwnedRgbMaterialization!float published;
-    assert(tryMaterializeRgbOwned!Spec(ImageRegion(info,0,0,null,planes),12,published)==ImageMaterializationError.none);
+    auto status=tryMaterializeRgbOwned!Spec(ImageRegion(info,0,0,null,planes),12);
+    assert(status.hasValue);
+    OwnedRgbMaterialization!float published=status.value();
     float red=1;
     assert(published.raster.view().trySample(0,0,0,red) && red==0);
     assert(published.components[1].index==1);
@@ -773,53 +727,49 @@ if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.ou
 
 /++
  Convert decoded YCbCr planes into a float RGB raster that owns its pixels.
- This is a convenience wrapper around `tryMaterializeRgbOwned` that returns a result struct instead of filling an output parameter. Prefer `tryMaterializeRgbOwned` in new code.
+ This is a convenience wrapper around `tryMaterializeRgbOwned` that returns only the raster. Prefer `tryMaterializeRgbOwned` in new code.
 
  Params:
   image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The float RGB raster with a status; check `ok` before use.
+ The float RGB raster, or the reason none was produced.
 +/
 RgbFloatRasterResult materializeRgbFloatRaster(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
 if(is(Spec.output.Sample==float))
 {
-    OwnedRgbMaterialization!float output;
-    const status=tryMaterializeRgbOwned!Spec(image,maxResultBytes,output);
-    return RgbFloatRasterResult(status,output.raster);
+    auto status=tryMaterializeRgbOwned!Spec(image,maxResultBytes);
+    if(status.hasError)return RgbFloatRasterResult.failure(status.error());
+    return RgbFloatRasterResult.success(status.value().raster);
 }
 
 /++
  Convert decoded YCbCr planes into an 8-bit RGB raster that owns its pixels.
- Values are clipped to [0, 1] and rounded to the nearest byte. This is a convenience wrapper that returns a result struct. Its `sourceError` field keeps the detailed `ImageMaterializationError` that the older `RasterMaterializationError` cannot express.
+ Values are clipped to [0, 1] and rounded to the nearest byte. This is a convenience wrapper that returns only the raster; the failure keeps the detailed `ImageMaterializationError`.
 
  Params:
   image = Decoded region with its component planes, as returned by the `open…` functions. It is borrowed for the call.
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The 8-bit RGB raster with a status; check `ok` before use.
+ The 8-bit RGB raster, or the reason none was produced.
 +/
-RasterMaterializationResult materializeRgbUbyteRaster(alias Spec)(ImageRegion image,
+Result!(RasterLease!ubyte, ImageMaterializationError) materializeRgbUbyteRaster(alias Spec)(ImageRegion image,
     size_t maxResultBytes=size_t.max) @safe
 if(is(Spec.output.Sample==ubyte))
 {
-    OwnedRgbMaterialization!ubyte output;
-    const status=tryMaterializeRgbOwned!Spec(image,maxResultBytes,output);
-    auto result=RasterMaterializationResult(status==ImageMaterializationError.none?
-        RasterMaterializationError.none:RasterMaterializationError.importFailure,output.raster);
-    result.sourceError=status;
-    return result;
+    alias R=Result!(RasterLease!ubyte, ImageMaterializationError);
+    auto status=tryMaterializeRgbOwned!Spec(image,maxResultBytes);
+    if(status.hasError)return R.failure(status.error());
+    return R.success(status.value().raster);
 }
 
-/// Compact raw-copy and compatibility raster status. Result fields start at notAttempted;
-/// historical enum values are preserved. invalidLayout never means allocation failure.
+/// Reason a raw sample copy produced no raster. `invalidLayout` never means
+/// allocation failure.
 enum RasterMaterializationError : ubyte
 {
-    /++ The operation completed successfully. +/
-    none,
     /++ The decoded native sample format is unsupported. +/
     unsupportedFormat,
     /++ Plane strides, dimensions or byte layout are invalid. +/
@@ -828,36 +778,12 @@ enum RasterMaterializationError : ubyte
     allocationFailure,
     /++ The raster ownership/layout import failed. +/
     importFailure,
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
     /++ Required retained output storage exceeds the caller’s budget. +/
     resultExceedsBudget
 }
 
-/// Owned u8 copy or compatibility RGB wrapper. .init is notAttempted and empty.
-/// Typed RGB failures retain their detailed sourceError alongside the old status.
-struct RasterMaterializationResult
-{
-    /++
-     Explicit operation status; inspect it before using result data.
-    +/
-    RasterMaterializationError error = RasterMaterializationError.notAttempted;
-    /++
-     Owned raster result, available on success; its lease controls storage lifetime.
-    +/
-    RasterLease!ubyte raster;
-    /// Detailed typed-RGB conversion status; notAttempted for raw-copy adapters.
-    ImageMaterializationError sourceError = ImageMaterializationError.notAttempted;
-
-    /++
-     True when the recorded status denotes success; `.init` is not a completed operation.
-
-     Returns:
-     True when the recorded status and required data indicate success.
-    +/
-    @property bool ok() const @safe pure nothrow @nogc
-    { return error == RasterMaterializationError.none; }
-}
+/// Owned u8 copy or the reason none was produced.
+alias RasterMaterializationResult = Result!(RasterLease!ubyte, RasterMaterializationError);
 
 // T is unsigned byte/word, so every imported bit pattern is valid. The safe
 // caller checks sizes before this boundary; raster-d validates all layouts.
@@ -874,29 +800,31 @@ if(is(T==ubyte) || is(T==ushort))
     return tryImportOwnedRaster!T(owner,layouts,Region2D(0,0,width,height),result).ok;
 }
 
-private RasterMaterializationError copyFlatRegion(T)(ImageRegion region,size_t maxResultBytes,
-    ref RasterLease!T result) @safe
+private Result!(RasterLease!T, RasterMaterializationError) copyFlatRegion(T)(ImageRegion region,size_t maxResultBytes) @safe
 {
     alias E=RasterMaterializationError;
+    alias R=Result!(RasterLease!T, RasterMaterializationError);
     static if(is(T==ubyte))enum format=SampleFormat.u8;else enum format=SampleFormat.u16;
-    if(region.info.sampleFormat!=format || !region.info.componentCount)return E.unsupportedFormat;
+    if(region.info.sampleFormat!=format || !region.info.componentCount)return R.failure(E.unsupportedFormat);
     const w=region.info.width,h=region.info.height,c=region.info.componentCount;
-    if(!w || !h || region.info.layout>PixelLayout.planar)return E.invalidLayout;
-    if(w>cast(size_t)ptrdiff_t.max/h/c/T.sizeof)return E.allocationFailure;
+    if(!w || !h || region.info.layout>PixelLayout.planar)return R.failure(E.invalidLayout);
+    if(w>cast(size_t)ptrdiff_t.max/h/c/T.sizeof)return R.failure(E.allocationFailure);
     const count=w*h,bytes=count*c*T.sizeof;
-    if(bytes>maxResultBytes)return E.resultExceedsBudget;
-    if(bytes!=region.data.length)return E.invalidLayout;
+    if(bytes>maxResultBytes)return R.failure(E.resultExceedsBudget);
+    if(bytes!=region.data.length)return R.failure(E.invalidLayout);
     const planar=region.info.layout==PixelLayout.planar;
     const row=planar?w*T.sizeof:w*c*T.sizeof;
     const sample=planar?T.sizeof:c*T.sizeof;
     const plane=planar?count*T.sizeof:0;
     if((region.info.rowStrideBytes && region.info.rowStrideBytes!=row) ||
         (region.info.sampleStrideBytes && region.info.sampleStrideBytes!=sample) ||
-        (region.info.planeStrideBytes && region.info.planeStrideBytes!=plane))return E.invalidLayout;
+        (region.info.planeStrideBytes && region.info.planeStrideBytes!=plane))return R.failure(E.invalidLayout);
     auto layouts=new PlaneByteLayout[c];
     foreach(index;0..c)layouts[index]=PlaneByteLayout(planar?index*plane:index*T.sizeof,
         cast(ptrdiff_t)row,cast(ptrdiff_t)sample);
-    return copyFlatBytes!T(region.data,layouts,w,h,result)?E.none:E.importFailure;
+    RasterLease!T copied;
+    if(!copyFlatBytes!T(region.data,layouts,w,h,copied))return R.failure(E.importFailure);
+    return R.success(copied);
 }
 
 /++
@@ -908,36 +836,16 @@ private RasterMaterializationError copyFlatRegion(T)(ImageRegion region,size_t m
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The 8-bit raster with a status; check `ok` before use.
+ The 8-bit raster, or the reason none was produced.
 +/
 RasterMaterializationResult materializeUbyte(ImageRegion region,
     size_t maxResultBytes=size_t.max) @safe
 {
-    RasterMaterializationResult result;
-    result.error=copyFlatRegion!ubyte(region,maxResultBytes,result.raster);
-    return result;
+    return copyFlatRegion!ubyte(region,maxResultBytes);
 }
 
-/// Owned native-host-order u16 copy. Source byte order is not converted.
-struct UshortRasterMaterializationResult
-{
-    /++
-     Explicit operation status; inspect it before using result data.
-    +/
-    RasterMaterializationError error=RasterMaterializationError.notAttempted;
-    /++
-     Owned raster result, available on success; its lease controls storage lifetime.
-    +/
-    RasterLease!ushort raster;
-    /++
-     True when the recorded status denotes success; `.init` is not a completed operation.
-
-     Returns:
-     True when the recorded status and required data indicate success.
-    +/
-    @property bool ok() const @safe pure nothrow @nogc
-    {return error==RasterMaterializationError.none;}
-}
+/// Owned native-host-order u16 copy or the reason none was produced. Source byte order is not converted.
+alias UshortRasterMaterializationResult = Result!(RasterLease!ushort, RasterMaterializationError);
 
 /++
  Copy the 16-bit samples of a decoded region into a raster that you own.
@@ -948,14 +856,12 @@ struct UshortRasterMaterializationResult
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The 16-bit raster with a status; check `ok` before use.
+ The 16-bit raster, or the reason none was produced.
 +/
 UshortRasterMaterializationResult materializeUshort(ImageRegion region,
     size_t maxResultBytes=size_t.max) @safe
 {
-    UshortRasterMaterializationResult result;
-    result.error=copyFlatRegion!ushort(region,maxResultBytes,result.raster);
-    return result;
+    return copyFlatRegion!ushort(region,maxResultBytes);
 }
 
 /++
@@ -1201,21 +1107,21 @@ unittest
         0, 0, null, [luma, chroma]);
 
     auto result = materialize(region);
-    assert(result.ok);
-    assert(result.native.planes.length == 2);
-    assert(result.native.planes[0].width == 4);
-    assert(result.native.planes[1].width == 2);
-    assert(result.native.planes[1].info.horizontalSampling == 2);
-    assert(result.native.planes[1].data[0] == 10);
-    assert(result.native.planes[1].data.ptr != chroma.data.ptr);
-    assert(materialize(region, ImageMaterialization.rgb).error
+    assert(result.hasValue);
+    assert(result.value().planes.length == 2);
+    assert(result.value().planes[0].width == 4);
+    assert(result.value().planes[1].width == 2);
+    assert(result.value().planes[1].info.horizontalSampling == 2);
+    assert(result.value().planes[1].data[0] == 10);
+    assert(result.value().planes[1].data.ptr != chroma.data.ptr);
+    assert(materialize(region, ImageMaterialization.rgb).error()
         == ImageMaterializationError.missingColorModel);
     auto expanded = materialize(region, ImageMaterialization.upsampledComponents);
-    assert(expanded.ok);
-    assert(expanded.native.planes[1].width == 4
-        && expanded.native.planes[1].height == 2);
-    assert(expanded.native.planes[1].info.horizontalSampling == 1);
-    assert(expanded.native.planes[1].data == [ubyte(10), 20, 20, 20,
+    assert(expanded.hasValue);
+    assert(expanded.value().planes[1].width == 4
+        && expanded.value().planes[1].height == 2);
+    assert(expanded.value().planes[1].info.horizontalSampling == 1);
+    assert(expanded.value().planes[1].data == [ubyte(10), 20, 20, 20,
         10, 20, 20, 20]);
 
     auto unknownChroma = ImagePlane(ImagePlaneInfo(2, 2, 2), 2, 1, 0, 0, 2,
@@ -1224,21 +1130,21 @@ unittest
         ImageRegionInfo(4, 2, 2, SampleFormat.u8, PixelLayout.planar),
         0, 0, null, [luma, unknownChroma]);
     assert(materialize(unknownRegion,
-        ImageMaterialization.upsampledComponents).error
+        ImageMaterialization.upsampledComponents).error()
         == ImageMaterializationError.missingGeometry);
 
     alias Spec = ValidatedMaterializationSpec!(
         ComponentModel!2, NearestUpsampling, LinearFloatOutput!double);
     auto planned = materialize!Spec(region);
-    assert(planned.ok);
+    assert(planned.hasValue);
     alias NativeSpec = ValidatedMaterializationSpec!(
         ComponentModel!2, NativePlanesGeometry, LinearFloatOutput!double);
     auto nativePlanned = materialize!NativeSpec(region);
-    assert(nativePlanned.native.planes[1].width == 2);
+    assert(nativePlanned.value().planes[1].width == 2);
     alias BilinearSpec = ValidatedMaterializationSpec!(
         ComponentModel!2, BilinearUpsampling, LinearFloatOutput!double);
     auto bilinear = materialize!BilinearSpec(region);
-    assert(bilinear.ok);
+    assert(bilinear.hasValue);
 }
 
 unittest
@@ -1278,16 +1184,16 @@ unittest
     alias Spec = ValidatedMaterializationSpec!(
         Model, BilinearUpsampling, LinearFloatOutput!double);
     auto result = materializeRgb!Spec(region);
-    assert(result.ok && result.width == 1 && result.height == 1);
-    assert(result.pixels[0] == SRgbd(0.0, 0.0, 0.0));
+    assert(result.hasValue && result.value().width == 1 && result.value().height == 1);
+    assert(result.value().pixels[0] == SRgbd(0.0, 0.0, 0.0));
     alias UbyteSpec = ValidatedMaterializationSpec!(
         Model, BilinearUpsampling, ClippedUbyteOutput);
     auto bytes = materializeRgb!UbyteSpec(region);
-    assert(bytes.ok && bytes.pixels[0].r == 0
-        && bytes.pixels[0].g == 0 && bytes.pixels[0].b == 0);
+    assert(bytes.hasValue && bytes.value().pixels[0].r == 0
+        && bytes.value().pixels[0].g == 0 && bytes.value().pixels[0].b == 0);
     auto raster = materializeRgbUbyteRaster!UbyteSpec(region);
-    assert(raster.ok);
-    scope auto rasterView = raster.raster.view();
+    assert(raster.hasValue);
+    scope auto rasterView = raster.value().view();
     ubyte sample;
     assert(rasterView.trySample(0, 0, 0, sample) && sample == 0);
 }
@@ -1308,11 +1214,11 @@ unittest
     alias Spec = ValidatedMaterializationSpec!(
         ComponentModel!1, BilinearUpsampling, LinearFloatOutput!float);
     auto expanded = materialize!Spec(region);
-    assert(expanded.ok);
+    assert(expanded.hasValue);
     // Corner preservation and a genuinely weighted interior sample.
-    assert(expanded.native.planes[0].data[0] == 0);
-    assert(expanded.native.planes[0].data[$ - 1] == 255);
-    assert(expanded.native.planes[0].data[1 * 4 + 1] == 139);
+    assert(expanded.value().planes[0].data[0] == 0);
+    assert(expanded.value().planes[0].data[$ - 1] == 255);
+    assert(expanded.value().planes[0].data[1 * 4 + 1] == 139);
 }
 
 unittest
@@ -1325,8 +1231,8 @@ unittest
         ImageRegionInfo(2, 2, 2, SampleFormat.u8, PixelLayout.planar),
         0, 0, planar);
     auto materialized = materializeUbyte(region);
-    assert(materialized.ok);
-    scope auto view = materialized.raster.view();
+    assert(materialized.hasValue);
+    scope auto view = materialized.value().view();
     ubyte sample;
     assert(view.trySample(0, 1, 1, sample) && sample == 4);
     assert(view.trySample(1, 1, 1, sample) && sample == 40);
@@ -1343,8 +1249,8 @@ unittest
         ImageRegionInfo(2, 2, 2, SampleFormat.u16, PixelLayout.planar),
         0, 0, planar);
     auto materialized = materializeUshort(region);
-    assert(materialized.ok);
-    scope auto view = materialized.raster.view();
+    assert(materialized.hasValue);
+    scope auto view = materialized.value().view();
     ushort sample;
     assert(view.trySample(0, 1, 1, sample) && sample == 4);
     assert(view.trySample(1, 1, 1, sample) && sample == 40);
@@ -1382,29 +1288,29 @@ version (unittest) private ImageRegion materializationRegression()
         BilinearUpsampling,LinearFloatOutput!double);
     auto source=materializationRegression();
     auto result=materializeRgb!Spec(source);
-    assert(result.ok);
+    assert(result.hasValue);
     auto expected=convertYCbCr(80.0/255,128.5/255,134.5/255,
         YCbCrMatrix.bt601,YCbCrRange.video);
-    assert(abs(result.pixels[1].r-expected.r)<1e-14 &&
-        abs(result.pixels[1].g-expected.g)<1e-14 &&
-        abs(result.pixels[1].b-expected.b)<1e-14,
+    assert(abs(result.value().pixels[1].r-expected.r)<1e-14 &&
+        abs(result.value().pixels[1].g-expected.g)<1e-14 &&
+        abs(result.value().pixels[1].b-expected.b)<1e-14,
         "Bilinear float RGB must preserve fractional component samples and source centers");
     source.info.colorMetadata.matrix=ColorMatrix.bt709;
-    assert(!materializeRgb!Spec(source).ok,"Source/policy matrix mismatch must fail");
+    assert(!materializeRgb!Spec(source).hasValue,"Source/policy matrix mismatch must fail");
 }
 
 @safe unittest
 {
-    assert(!ImageMaterializationResult.init.ok && !RgbMaterializationResult!double.init.ok,
+    assert(ImageMaterializationResult.init.isEmpty && RgbMaterializationResult!double.init.isEmpty,
         "Default materialization results are not successful");
-    assert(!ImageOpenResult.init.ok && !RasterMaterializationResult.init.ok && !UshortRasterMaterializationResult.init.ok);
+    assert(!ImageOpenResult.init.ok && RasterMaterializationResult.init.isEmpty && UshortRasterMaterializationResult.init.isEmpty);
     auto empty=ImageRegion(ImageRegionInfo(0,1,1,SampleFormat.u8,PixelLayout.interleaved));
-    assert(materializeUbyte(empty).error==RasterMaterializationError.invalidLayout);
+    assert(materializeUbyte(empty).error() == RasterMaterializationError.invalidLayout);
     empty.info.width=size_t.max;empty.info.height=2;
-    assert(materializeUbyte(empty).error==RasterMaterializationError.allocationFailure);
+    assert(materializeUbyte(empty).error() == RasterMaterializationError.allocationFailure);
     empty.info.width=empty.info.height=1;empty.data=[ubyte(7)];
-    assert(materializeUbyte(empty,0).error==RasterMaterializationError.resultExceedsBudget);
+    assert(materializeUbyte(empty,0).error() == RasterMaterializationError.resultExceedsBudget);
     empty.info.rowStrideBytes=2;
-    assert(materializeUbyte(empty).error==RasterMaterializationError.invalidLayout);
+    assert(materializeUbyte(empty).error() == RasterMaterializationError.invalidLayout);
 }
 }
