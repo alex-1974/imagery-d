@@ -21,7 +21,7 @@ Percentile contrast stretch by relative luminance for decoded RGB8 images.
 +/
 module imagery.presentation.luminance_stretch;
 
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import core.stdc.stdlib : malloc, free, calloc;
 import core.atomic : MemoryOrder, atomicFetchAdd, atomicLoad, atomicStore;
 version (ImageryPerfAttribution) import core.time : MonoTime;
@@ -741,7 +741,7 @@ private Result!(RasterLease!float, LuminanceStretchError) stretchImpl(bool Clip,
             return R.failure(LuminanceStretchError.outOfGamut);
         return R.failure(LuminanceStretchError.sampleFailure);
     }
-    return R.success(temporary);
+    return rasterSuccess!LuminanceStretchError(temporary);
 }
 
 /++

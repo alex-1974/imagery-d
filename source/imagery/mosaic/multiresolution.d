@@ -671,7 +671,30 @@ Result!(MosaicFrame, MosaicError) tryAssembleMosaicOwned(scope const MosaicSourc
     MosaicFrame candidate;
     const assembled=assembleCandidate(sources,request,candidate,metrics);
     if(assembled.hasError)return R.failure(assembled.error());
-    return R.success(candidate);
+    // Trust only fresh tagged storage for this concrete payload: two retained
+    // rasters and immutable/plain frame metadata. No provider or consumer runs
+    // here. Copy/move/destruction remain compiler-checked safe; SumType owns
+    // the discriminant. See docs/result-ownership.md.
+    static assert(__traits(compiles, () @safe nothrow @nogc {
+        MosaicFrame original;
+        auto copied = original;
+        import std.algorithm.mutation : move;
+        auto transferred = move(copied);
+    }));
+    static R packOwned(MosaicFrame owned) @safe nothrow @nogc
+    {
+        static if (__VERSION__ < 2113)
+            return R.success(owned);
+        else
+        {
+            static R pack(MosaicFrame value) @trusted nothrow @nogc
+            {
+                return R.success(value);
+            }
+            return pack(owned);
+        }
+    }
+    return packOwned(candidate);
 }
 
 private Result!(void, MosaicError) assembleCandidate(bool privateDisplayBuffer=false)(scope const MosaicSource[] sources,

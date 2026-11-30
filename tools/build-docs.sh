@@ -103,9 +103,10 @@ test -s build/ddox/site/imagery/analysis/cost_path/CostPath.html
 test -s build/ddox/site/imagery/analysis/cost_path/CostPath.predecessorOf.html
 test -s build/ddox/site/imagery/analysis/quality/RegionQuality.html
 test -s build/ddox/site/imagery/analysis/quality/tryRegionQuality.html
-for symbol in QualityContributor tryQualityWeights ValidityPolicyError ValidityDecision tryResolveValidity; do
+for symbol in QualityContributor tryQualityWeights ValidityDecision tryResolveValidity; do
     test -s "build/ddox/site/imagery/mosaic/validity_policy/$symbol.html"
 done
+test ! -e build/ddox/site/imagery/mosaic/validity_policy/ValidityPolicyError.html
 grep -q "1e-160" build/ddox/site/imagery/mosaic/validity_policy/tryQualityWeights.html
 for symbol in MosaicSource MosaicRequest MosaicFrame MosaicMetrics MosaicFilter MosaicError MosaicTileStatus MosaicTileConsumer MosaicTileReader MosaicQualityReader MosaicSourceProvenance MosaicDisplayWorkspace MosaicDisplayInfo MosaicDisplayConsumer tryAssembleMosaicOwned; do
     test -s "build/ddox/site/imagery/mosaic/multiresolution/$symbol.html"

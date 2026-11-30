@@ -8,7 +8,7 @@ module imagery.mosaic.overlap_blend;
 import color : LinearSRgbd, SRgb8, makeSRgb8Decoder, toSRgb,
     tryToSRgb8;
 import core.stdc.stdlib : free, malloc;
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 
@@ -123,7 +123,7 @@ Result!(RasterLease!ubyte, OverlapBlendError) tryBlendLinearSrgbOverlapOwned(
             !output.trySetSample(2, dx, dy, encoded.b))
             return R.failure(OverlapBlendError.sampleFailure);
     }
-    return R.success(temporary);
+    return rasterSuccess!OverlapBlendError(temporary);
 }
 
 /// Blend two views with explicit source weights.

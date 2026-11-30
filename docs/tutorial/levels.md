@@ -7,7 +7,8 @@ blue numerically.
 
 ## Run the example
 
-Follow [installation](../how-to/install.md), then replace the application's
+This program uses the development API (0.5.0, unreleased). Follow
+[installation](../how-to/install.md) to select `develop`, then replace the application's
 `source/app.d` with this program. Run it with `dub run` so the assertions execute.
 The small `makeRgb` function creates test pixels through raster-d; a decoder
 would normally supply the input owner.
@@ -115,5 +116,6 @@ bytes blend the two. This is edit coverage, not alpha or a NoData declaration.
 See [mask roles](../concepts/image-data.md#three-kinds-of-masks).
 
 The operation can allocate and has no universal `nothrow`/`@nogc` or concurrent
-mutation guarantee. The [versioned Levels reference](https://alex-1974.github.io/imagery-d/v0.4.0/imagery/presentation/levels/tryLevelsOwned.html)
-is the complete contract.
+mutation guarantee. Build this checkout's reference with `bash tools/build-docs.sh`
+for its current contract. The [released v0.4.0 Levels reference](https://alex-1974.github.io/imagery-d/v0.4.0/imagery/presentation/levels/tryLevelsOwned.html)
+describes the earlier output-parameter interface.

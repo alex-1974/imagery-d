@@ -13,25 +13,6 @@ import imagery.result : Result;
 
 @safe:
 
-/// Noise and detail measurements, independent of geographic scale.
-/// `.init` has no samples and is not a successful measurement. A successful
-/// measurement may legitimately have zero noise/energy/frequency.
-struct RegionQuality
-{
-    /// Robust sigma from the MAD of a normalized separable second difference.
-    /// This assumes locally white Gaussian noise; texture can raise the value.
-    double noiseSigma;
-    /// Mean squared central gradient, in squared input units per pixel².
-    double gradientEnergy;
-    /// sqrt(gradientEnergy / populationVariance)/(2*pi), cycles/pixel.
-/// A detail-frequency indicator, not a physical sensor resolution estimate.
-/// A single-frequency sinusoid retains this ratio under blur even though
-/// its contrast and gradient energy decrease.
-    double detailFrequency;
-    /// Number of complete, finite 3x3 stencils included.
-    size_t samples;
-}
-
 /++
 Why a region could not be measured. Nothing is written to `scratch` before the
 first two reasons are found.
@@ -44,6 +25,25 @@ enum RegionQualityError : ubyte
     scratchTooShort,
     /// No 3x3 neighbourhood of the region consists of finite samples only.
     noUsableSamples,
+}
+
+/// Noise and detail measurements, independent of geographic scale.
+/// `.init` has no samples and is not a successful measurement. A successful
+/// measurement may legitimately have zero noise/energy/frequency.
+struct RegionQuality
+{
+    /// Robust sigma from the MAD of a normalized separable second difference.
+    /// This assumes locally white Gaussian noise; texture can raise the value.
+    double noiseSigma;
+    /// Mean squared central gradient, in squared input units per pixel².
+    double gradientEnergy;
+    /// sqrt(gradientEnergy / populationVariance)/(2*pi), cycles/pixel.
+    /// A detail-frequency indicator, not a physical sensor resolution estimate.
+    /// A single-frequency sinusoid retains this ratio under blur even though
+    /// its contrast and gradient energy decrease.
+    double detailFrequency;
+    /// Number of complete, finite 3x3 stencils included.
+    size_t samples;
 }
 
 /// Sample count distinguishes empty state from a measured constant plane.

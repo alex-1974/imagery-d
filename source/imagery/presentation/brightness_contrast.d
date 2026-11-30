@@ -15,7 +15,7 @@ Normalized image-domain brightness and contrast mapping.
 +/
 module imagery.presentation.brightness_contrast;
 
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import core.stdc.stdlib : malloc, free;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, WritableRasterView, tryAdoptMallocResource,
@@ -217,7 +217,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
     if (!writable) return R.failure(BrightnessContrastError.allocationFailure);
     const status = execute!T(src, roi, affected, settings, mask, hasMask, output);
     if (status.hasError) return R.failure(status.error());
-    return R.success(temporary);
+    return rasterSuccess!BrightnessContrastError(temporary);
 }
 
 /++

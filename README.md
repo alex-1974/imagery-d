@@ -19,14 +19,15 @@ See the [changelog](CHANGELOG.md) for versioned changes.
 
 ## Install
 
-Clone the released source alongside your DUB application:
+These examples describe the development API (0.5.0, unreleased). Clone that
+source alongside your DUB application:
 
 ```sh
-git clone --branch v0.4.0 --depth 1 https://github.com/alex-1974/imagery-d.git
+git clone --branch develop --depth 1 https://github.com/alex-1974/imagery-d.git
 ```
 
-To follow the development branch (0.5.0, unreleased), clone `--branch develop`
-instead. The first example below needs that branch.
+For the released v0.4.0 API, use the
+[tagged README and examples](https://github.com/alex-1974/imagery-d/blob/v0.4.0/README.md).
 
 Add this dependency to the `dub.sdl` of a sibling application:
 
@@ -96,7 +97,7 @@ File-format and layout limits are described in the [I/O guide](docs/how-to/image
   [Levels tutorial](docs/tutorial/levels.md), [installation](docs/how-to/install.md).
 - **Understand the data:** [pixels, masks and ownership](docs/concepts/image-data.md),
   [glossary](docs/glossary.md).
-- **Look up a contract:** [versioned API reference](https://alex-1974.github.io/imagery-d/v0.4.0/).
+- **Look up a released contract:** [v0.4.0 API reference](https://alex-1974.github.io/imagery-d/v0.4.0/).
   In a Git checkout, run `bash tools/build-docs.sh` and open `build/ddox/site/index.html`.
 - **Check numerical and performance limits:** [accuracy and validation](docs/accuracy-and-validation.md),
   [released benchmark evidence](https://github.com/alex-1974/imagery-d/tree/v0.4.0/docs/benchmarks).

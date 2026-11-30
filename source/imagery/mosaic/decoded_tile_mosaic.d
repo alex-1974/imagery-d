@@ -7,7 +7,7 @@ caller-provided output budget.
 module imagery.mosaic.decoded_tile_mosaic;
 
 import core.stdc.stdlib : free, malloc;
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 
@@ -204,5 +204,5 @@ Result!(RasterLease!ubyte, TileMosaicError) tryMapNearestRgbaTilesOwned(
                 return R.failure(TileMosaicError.sampleFailure);
         }
     }
-    return R.success(temporary);
+    return rasterSuccess!TileMosaicError(temporary);
 }

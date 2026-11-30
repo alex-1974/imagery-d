@@ -14,9 +14,10 @@ result can use your existing buffers or needs an independently owned raster.
 | What does a term mean here? | [Glossary](glossary.md) |
 | What are the numerical and performance limits? | [Accuracy and validation](accuracy-and-validation.md) |
 
-The [versioned reference](https://alex-1974.github.io/imagery-d/v0.4.0/) defines
-each public symbol's inputs, units, result and failure behavior. For a checkout's
-current source reference, run `bash tools/build-docs.sh` from the repository root
+These guides follow the unreleased development API (0.5.0). The
+[v0.4.0 reference](https://alex-1974.github.io/imagery-d/v0.4.0/) describes the
+earlier released interface. For this checkout's complete contracts, run
+`bash tools/build-docs.sh` from the repository root
 and open `build/ddox/site/index.html`.
 
 For implementation work, start with [CONTRIBUTING](../CONTRIBUTING.md) and the

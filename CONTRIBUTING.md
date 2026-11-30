@@ -39,6 +39,11 @@ oracle. Full DDox and paired LDC Release consumer runs are automated by
 workflow separately challenges declared compiler floors and nonblocking
 portability canaries.
 
+Positive API probes reject safety deprecations. DMD runs them with `-de`;
+LDC diagnostics are checked for unsafe calls while keeping its unrelated
+upstream notices visible. The [owner storage note](docs/result-ownership.md)
+records the scoped constructor bridge and its removal canary.
+
 New feature, bugfix, documentation and CI work normally uses short-lived
 branches from `develop` and PRs. A PR should contain a precise
 consumer requirement, semantic/failure/ownership contracts, independent

@@ -12,7 +12,7 @@ import raster :
     Region2D, WritableRasterView, tryAdoptMallocResource,
     tryImportOwnedRaster;
 import std.math : pow, sqrt;
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 
 /++
  Settings for a scalar normalized-channel Levels adjustment.
@@ -319,7 +319,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
  changing the mathematical model. No colour-space/alpha metadata is inferred.
 
  This operation may allocate or throw on runtime allocation failure.
- It is `@safe` through one reviewed malloc/adoption trust boundary but
+ It is `@safe` through reviewed malloc/adoption and Result-storage boundaries but
  promises neither `@nogc` nor `nothrow`. A returned allocationFailure
  applies to detected overflows, malloc failure and failed raster adoption.
 +/
@@ -387,7 +387,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
     if (status.hasError)
         return R.failure(status.error());
 
-    return R.success(temporary);
+    return rasterSuccess!LevelsError(temporary);
 }
 
 /++

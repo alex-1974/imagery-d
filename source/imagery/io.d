@@ -57,7 +57,7 @@ import color : SRgb, SRgbd, YCbCr, YCbCrMatrix, YCbCrRange,
 import color.ycbcr : toSRgb;
 import color : SRgb8, tryToSRgb8;
 import std.algorithm : min, max;
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import imagery.materialization : isImageModel, isGeometryPolicy, isOutputPolicy;
 
 /** A decoded region accepted by imagery-side materialization code. */
@@ -694,7 +694,31 @@ if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.ou
             else values=[cast(T)rgb.r,cast(T)rgb.g,cast(T)rgb.b];
             foreach(c;0..3)if(!output.trySetSample(c,x,y,values[c]))return R.failure(E.invalidPlane);
         }
-        return R.success(candidate);
+        // Only tagged storage construction is trusted. The concrete payload
+        // contains a retained raster and plain source/geometry metadata, with
+        // no caller hooks. All copy/move/destruction operations are checked
+        // safe below; SumType packs fresh storage and sets its own tag.
+        // See docs/result-ownership.md.
+        static assert(__traits(compiles, () @safe nothrow @nogc {
+            OwnedRgbMaterialization!T original;
+            auto copied = original;
+            import std.algorithm.mutation : move;
+            auto transferred = move(copied);
+        }));
+        static R packOwned(OwnedRgbMaterialization!T owned) @safe nothrow @nogc
+        {
+            static if (__VERSION__ < 2113)
+                return R.success(owned);
+            else
+            {
+                static R pack(OwnedRgbMaterialization!T value) @trusted nothrow @nogc
+                {
+                    return R.success(value);
+                }
+                return pack(owned);
+            }
+        }
+        return packOwned(candidate);
     }
 }
 
@@ -763,7 +787,7 @@ if(is(Spec.output.Sample==ubyte))
     alias R=Result!(RasterLease!ubyte, ImageMaterializationError);
     auto status=tryMaterializeRgbOwned!Spec(image,maxResultBytes);
     if(status.hasError)return R.failure(status.error());
-    return R.success(status.value().raster);
+    return rasterSuccess!ImageMaterializationError(status.value().raster);
 }
 
 /// Reason a raw sample copy produced no raster. `invalidLayout` never means
@@ -824,7 +848,7 @@ private Result!(RasterLease!T, RasterMaterializationError) copyFlatRegion(T)(Ima
         cast(ptrdiff_t)row,cast(ptrdiff_t)sample);
     RasterLease!T copied;
     if(!copyFlatBytes!T(region.data,layouts,w,h,copied))return R.failure(E.importFailure);
-    return R.success(copied);
+    return rasterSuccess!RasterMaterializationError(copied);
 }
 
 /++

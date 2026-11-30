@@ -6,7 +6,7 @@ choose a blend mode when needed.
 +/
 module imagery.compositing.source_over;
 
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import core.stdc.stdlib : malloc, free;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
@@ -326,7 +326,7 @@ Result!(RasterLease!ubyte, SourceOverError) tryRgbaSourceOverOwnedMode(
             !output.trySetSample(3, x - roi.x, y - roi.y, cast(ubyte)(composited.a * 255.0 + 0.5)))
             return R.failure(SourceOverError.nonFiniteSample);
     }
-    return R.success(temporary);
+    return rasterSuccess!SourceOverError(temporary);
 }
 
 /++
@@ -387,7 +387,7 @@ Result!(RasterLease!ubyte, SourceOverError) tryRgbaSourceOverOwnedValidity(
                 return R.failure(SourceOverError.nonFiniteSample);
         }
     }
-    return R.success(result);
+    return rasterSuccess!SourceOverError(result);
 }
 
 unittest

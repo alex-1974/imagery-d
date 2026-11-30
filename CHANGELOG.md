@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- Restore the complete Ddoc gate after the Result migration and reattach the
+  `RegionQuality` example to its type. Align installation, examples and
+  tutorials with the unreleased development API; link v0.4.0 instructions
+  separately.
+- Qualify retained-owner Result construction through narrowly typed storage
+  bridges. Public operations remain `@safe`; strict API probes reject safety
+  deprecations and an upstream canary requires requalification when the bridge
+  becomes unnecessary. See [owner storage](docs/result-ownership.md).
+
 - Include DDox styles, scripts and symbol icons in rendered documentation.
   Restore the missing assets on stable and historical Pages and check local
   HTML/CSS resource references before publication.
