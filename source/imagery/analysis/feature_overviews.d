@@ -74,10 +74,10 @@ FeatureOverview selectFeatureOverview(scope const Source[] levels,
     auto dimensions = new OverviewLevel[levels.length];
     foreach (i, level; levels)
         dimensions[i] = OverviewLevel(level.width, level.height);
-    OverviewSelection selection;
-    if (trySelectOverviewLevel(dimensions, targetWidth, targetHeight, selection) !=
-        OverviewSelectionError.none || levels[selection.index].read is null)
+    const chosen = trySelectOverviewLevel(dimensions, targetWidth, targetHeight);
+    if (chosen.hasError || levels[chosen.value().index].read is null)
         throw new Exception("Invalid overview grids");
+    const selection = chosen.value();
     const level = levels[selection.index];
     sourceMetadata(level);
     return FeatureOverview(level, cast(double)levels[0].width / level.width,

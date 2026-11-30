@@ -24,7 +24,7 @@ void runCannyWorkspaceBench(size_t size,size_t repeats)
         long[] timings;ulong allocated,checksum;
         foreach(run;0..repeats+1) {
             const before=GC.stats().allocatedInCurrentThread,start=MonoTime.currTime;
-            if(prepared)enforce(workspace.tryRun(input,size,size,.15f,.3f,edges)==CannyWorkerError.none);
+            if(prepared)enforce(workspace.tryRun(input,size,size,.15f,.3f,edges).hasValue);
             else enforce(canny(input,size,size,.15f,.3f,edges).hasValue);
             const elapsed=(MonoTime.currTime-start).total!"nsecs";
             const bytes=GC.stats().allocatedInCurrentThread-before;

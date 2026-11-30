@@ -6,6 +6,7 @@ choose a blend mode when needed.
 +/
 module imagery.compositing.source_over;
 
+import imagery.result : Result;
 import core.stdc.stdlib : malloc, free;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
@@ -34,11 +35,9 @@ enum BlendMode : ubyte {
     /++ Use the larger channel. +/
     lighten }
 /++
- Report compositing status. `.init` is none, which is also the success return; a default value does not prove execution.
+ Why a raster compositing call failed. The per-pixel functions report failure as a plain `bool`; only the raster functions return this value.
 +/
 enum SourceOverError : ubyte {
-    /++ Compositing succeeded. +/
-    none,
     /++ Invalid alpha or raster request/materialization parameters. +/
     invalidParameters,
     /++ A color component is nonfinite or outside [0,1]. +/
@@ -59,17 +58,15 @@ struct RgbaNormalized
     double a;
 }
 
-/// Composite straight alpha and inspect the status before reading the output.
+/// Composite straight alpha and check the result before reading the output.
 @safe unittest
 {
     RgbaNormalized result;
-    auto status=sourceOver(RgbaNormalized(1,0,0,0.5),
-        RgbaNormalized(0,0,1,1),AlphaAssociation.straight,result);
-    assert(status==SourceOverError.none);
+    assert(sourceOver(RgbaNormalized(1,0,0,0.5),
+        RgbaNormalized(0,0,1,1),AlphaAssociation.straight,result));
     assert(result.r==0.5 && result.b==0.5 && result.a==1);
-    status=sourceOver(RgbaNormalized(1,0,0,2),
-        RgbaNormalized(0,0,1,1),AlphaAssociation.straight,result);
-    assert(status==SourceOverError.invalidParameters);
+    assert(!sourceOver(RgbaNormalized(1,0,0,2),
+        RgbaNormalized(0,0,1,1),AlphaAssociation.straight,result));
 }
 
 
@@ -113,23 +110,22 @@ private bool inUnit(double value) @safe pure nothrow @nogc
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   result = Output: the combined pixel; reset to `RgbaNormalized.init` on entry.
 
+ This runs once per pixel, so it reports failure as a plain `bool`, without a reason, instead of a `Result` (see ADR 0028, hot paths).
+
  Returns:
- none on success, invalidParameters for alpha outside [0,1] or nonfinite
-  alpha, and nonFiniteSample for RGB outside [0,1] or nonfinite RGB. The out result
-  is reset to RgbaNormalized.init on entry and remains so on validation failure.
+ `true` on success. `false` when an alpha or a color component is nonfinite or outside [0,1]; the out result is then `RgbaNormalized.init`.
 +/
-SourceOverError trySourceOver(
+bool trySourceOver(
     RgbaNormalized source,
     RgbaNormalized destination,
     AlphaAssociation association,
     out RgbaNormalized result)
 @safe pure nothrow @nogc
 {
-    if (!inUnit(source.a) || !inUnit(destination.a))
-        return SourceOverError.invalidParameters;
-    if (!inUnit(source.r) || !inUnit(source.g) || !inUnit(source.b) ||
+    if (!inUnit(source.a) || !inUnit(destination.a) ||
+        !inUnit(source.r) || !inUnit(source.g) || !inUnit(source.b) ||
         !inUnit(destination.r) || !inUnit(destination.g) || !inUnit(destination.b))
-        return SourceOverError.nonFiniteSample;
+        return false;
     const inverse = 1.0 - source.a;
     const outA = source.a + destination.a * inverse;
     if (association == AlphaAssociation.premultiplied)
@@ -141,13 +137,13 @@ SourceOverError trySourceOver(
     }
     else
     {
-        if (outA == 0.0) { result = RgbaNormalized(0, 0, 0, 0); return SourceOverError.none; }
+        if (outA == 0.0) { result = RgbaNormalized(0, 0, 0, 0); return true; }
         result = RgbaNormalized(
             (source.r * source.a + destination.r * destination.a * inverse) / outA,
             (source.g * source.a + destination.g * destination.a * inverse) / outA,
             (source.b * source.a + destination.b * destination.a * inverse) / outA, outA);
     }
-    return SourceOverError.none;
+    return true;
 }
 
 /++
@@ -161,10 +157,12 @@ SourceOverError trySourceOver(
   mode = How the colors are combined: normal, multiply, screen, darken or lighten.
   result = Output: the combined pixel; reset to `RgbaNormalized.init` on entry.
 
+ Like `trySourceOver`, this runs once per pixel and reports failure as a plain `bool`.
+
  Returns:
- none on success, invalidParameters for invalid alpha, or nonFiniteSample for invalid color components.
+ `true` on success; `false` for an invalid alpha or color component.
 +/
-SourceOverError tryBlendSourceOver(
+bool tryBlendSourceOver(
     RgbaNormalized source, RgbaNormalized destination,
     AlphaAssociation association, BlendMode mode,
     out RgbaNormalized result)
@@ -192,10 +190,12 @@ SourceOverError tryBlendSourceOver(
   result = Output: the combined pixel.
   resultValid = Output: whether the result contains a valid contributor; reset to false on entry and may change before a later reported error.
 
+ Like `trySourceOver`, this runs once per pixel and reports failure as a plain `bool`.
+
  Returns:
- `SourceOverError.none` on success; any other value names the failure.
+ `true` on success; `false` for an invalid alpha or color component of a valid contributor.
 +/
-SourceOverError tryValidityAwareSourceOver(
+bool tryValidityAwareSourceOver(
     RgbaNormalized source, bool sourceValid,
     RgbaNormalized destination, bool destinationValid,
     AlphaAssociation association,
@@ -206,10 +206,10 @@ SourceOverError tryValidityAwareSourceOver(
     {
         result = RgbaNormalized(0, 0, 0, 0);
         resultValid = false;
-        return SourceOverError.none;
+        return true;
     }
-    if (!sourceValid) { result = destination; resultValid = true; return SourceOverError.none; }
-    if (!destinationValid) { result = source; resultValid = true; return SourceOverError.none; }
+    if (!sourceValid) { result = destination; resultValid = true; return true; }
+    if (!destinationValid) { result = source; resultValid = true; return true; }
     resultValid = true;
     return trySourceOver(source, destination, association, result);
 }
@@ -233,25 +233,24 @@ private bool ownedBytes(size_t bytes, ref OwnedByteResource owner)
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
-  published = Output: the new RGBA8 raster, replaced only on success.
 
  Returns:
- none on success, otherwise invalidParameters or a sample failure.
+ The new RGBA8 raster, or `SourceOverError.invalidParameters` for an invalid request or a failed allocation, or `nonFiniteSample` when a sample cannot be read or written.
 
  Throws:
  Metadata allocation exceptions may propagate.
 +/
-SourceOverError tryRgbaSourceOverOwned(
+Result!(RasterLease!ubyte, SourceOverError) tryRgbaSourceOverOwned(
     scope RasterView!ubyte source,
     scope RasterView!ubyte destination,
     Region2D roi,
     AlphaAssociation association,
-    size_t maxResultBytes,
-    ref RasterLease!ubyte published)
+    size_t maxResultBytes)
 @safe
 {
+    alias R = Result!(RasterLease!ubyte, SourceOverError);
     return tryRgbaSourceOverOwnedMode(source, destination, roi,
-        association, BlendMode.normal, maxResultBytes, published);
+        association, BlendMode.normal, maxResultBytes);
 }
 
 /++
@@ -265,49 +264,48 @@ SourceOverError tryRgbaSourceOverOwned(
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   mode = How the colors are combined: normal, multiply, screen, darken or lighten.
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
-  published = Output: the new RGBA8 raster, replaced only on success.
 
  Returns:
- none on success, otherwise invalidParameters or a sample failure.
+ The new RGBA8 raster, or `SourceOverError.invalidParameters` for an invalid request or a failed allocation, or `nonFiniteSample` when a sample cannot be read or written.
 
  Throws:
  Metadata allocation exceptions may propagate.
 +/
-SourceOverError tryRgbaSourceOverOwnedMode(
+Result!(RasterLease!ubyte, SourceOverError) tryRgbaSourceOverOwnedMode(
     scope RasterView!ubyte source,
     scope RasterView!ubyte destination,
     Region2D roi,
     AlphaAssociation association,
     BlendMode mode,
-    size_t maxResultBytes,
-    ref RasterLease!ubyte published)
+    size_t maxResultBytes)
 @safe
 {
+    alias R = Result!(RasterLease!ubyte, SourceOverError);
     if (source.planeCount != 4 || destination.planeCount != 4 ||
         source.width == 0 || source.height == 0 ||
         destination.width != source.width || destination.height != source.height)
-        return SourceOverError.invalidParameters;
+        return R.failure(SourceOverError.invalidParameters);
     if (roi.width == 0 || roi.height == 0 || roi.x > source.width ||
         roi.y > source.height || roi.width > source.width - roi.x ||
         roi.height > source.height - roi.y)
-        return SourceOverError.invalidParameters;
+        return R.failure(SourceOverError.invalidParameters);
     if (roi.width > size_t.max / roi.height ||
         roi.width * roi.height > size_t.max / 4)
-        return SourceOverError.invalidParameters;
+        return R.failure(SourceOverError.invalidParameters);
     const bytes = roi.width * roi.height * 4;
-    if (bytes > maxResultBytes) return SourceOverError.invalidParameters;
+    if (bytes > maxResultBytes) return R.failure(SourceOverError.invalidParameters);
     OwnedByteResource owner;
-    if (!ownedBytes(bytes, owner)) return SourceOverError.invalidParameters;
+    if (!ownedBytes(bytes, owner)) return R.failure(SourceOverError.invalidParameters);
     PlaneByteLayout[4] layouts;
     foreach (c; 0 .. 4) layouts[c] = PlaneByteLayout(c,
         cast(ptrdiff_t)(roi.width * 4), 4);
     RasterLease!ubyte temporary;
     if (!tryImportOwnedRaster!ubyte(owner, layouts[],
         Region2D(0, 0, roi.width, roi.height), temporary).ok)
-        return SourceOverError.invalidParameters;
+        return R.failure(SourceOverError.invalidParameters);
     bool writable;
     scope auto output = temporary.tryWritableView(writable);
-    if (!writable) return SourceOverError.invalidParameters;
+    if (!writable) return R.failure(SourceOverError.invalidParameters);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     {
@@ -317,19 +315,18 @@ SourceOverError tryRgbaSourceOverOwnedMode(
             !source.trySample(2, x, y, sb) || !source.trySample(3, x, y, sa) ||
             !destination.trySample(0, x, y, dr) || !destination.trySample(1, x, y, dg) ||
             !destination.trySample(2, x, y, db) || !destination.trySample(3, x, y, da))
-            return SourceOverError.nonFiniteSample;
+            return R.failure(SourceOverError.nonFiniteSample);
         s = RgbaNormalized(sr / 255.0, sg / 255.0, sb / 255.0, sa / 255.0);
         d = RgbaNormalized(dr / 255.0, dg / 255.0, db / 255.0, da / 255.0);
-        auto status = tryBlendSourceOver(s, d, association, mode, composited);
-        if (status != SourceOverError.none) return status;
+        if (!tryBlendSourceOver(s, d, association, mode, composited))
+            return R.failure(SourceOverError.nonFiniteSample);
         if (!output.trySetSample(0, x - roi.x, y - roi.y, cast(ubyte)(composited.r * 255.0 + 0.5)) ||
             !output.trySetSample(1, x - roi.x, y - roi.y, cast(ubyte)(composited.g * 255.0 + 0.5)) ||
             !output.trySetSample(2, x - roi.x, y - roi.y, cast(ubyte)(composited.b * 255.0 + 0.5)) ||
             !output.trySetSample(3, x - roi.x, y - roi.y, cast(ubyte)(composited.a * 255.0 + 0.5)))
-            return SourceOverError.nonFiniteSample;
+            return R.failure(SourceOverError.nonFiniteSample);
     }
-    published = temporary;
-    return SourceOverError.none;
+    return R.success(temporary);
 }
 
 /++
@@ -345,41 +342,41 @@ SourceOverError tryRgbaSourceOverOwnedMode(
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   mode = How the colors are combined: normal, multiply, screen, darken or lighten.
   maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
-  published = Output: the new RGBA8 raster, replaced only on success.
 
  Returns:
- none on success, otherwise invalidParameters or a sample failure.
+ The new RGBA8 raster, or `SourceOverError.invalidParameters` for an invalid request or a failed allocation, or `nonFiniteSample` when a sample cannot be read or written.
 
  Throws:
  Metadata allocation exceptions may propagate.
 +/
-SourceOverError tryRgbaSourceOverOwnedValidity(
+Result!(RasterLease!ubyte, SourceOverError) tryRgbaSourceOverOwnedValidity(
     scope RasterView!ubyte source, scope RasterView!ubyte destination,
     scope RasterView!ubyte sourceValidity, scope RasterView!ubyte destinationValidity,
     Region2D roi, AlphaAssociation association, BlendMode mode,
-    size_t maxResultBytes, ref RasterLease!ubyte published)
+    size_t maxResultBytes)
 @safe
 {
+    alias R = Result!(RasterLease!ubyte, SourceOverError);
     if (sourceValidity.planeCount != 1 || destinationValidity.planeCount != 1 ||
         sourceValidity.width != source.width || sourceValidity.height != source.height ||
         destinationValidity.width != source.width || destinationValidity.height != source.height)
-        return SourceOverError.invalidParameters;
-    RasterLease!ubyte result;
-    auto status = tryRgbaSourceOverOwnedMode(source, destination, roi, association, mode, maxResultBytes, result);
-    if (status != SourceOverError.none) return status;
+        return R.failure(SourceOverError.invalidParameters);
+    auto status = tryRgbaSourceOverOwnedMode(source, destination, roi, association, mode, maxResultBytes);
+    if (status.hasError) return R.failure(status.error());
+    RasterLease!ubyte result = status.value();
     bool writable;
     scope auto output = result.tryWritableView(writable);
-    if (!writable) return SourceOverError.invalidParameters;
+    if (!writable) return R.failure(SourceOverError.invalidParameters);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     {
         ubyte sv, dv;
         if (!sourceValidity.trySample(0, x, y, sv) || !destinationValidity.trySample(0, x, y, dv))
-            return SourceOverError.nonFiniteSample;
+            return R.failure(SourceOverError.nonFiniteSample);
         if (sv != 0 && dv != 0) continue;
         if (sv == 0 && dv == 0)
         {
-            foreach (c; 0 .. 4) if (!output.trySetSample(c, x - roi.x, y - roi.y, 0)) return SourceOverError.nonFiniteSample;
+            foreach (c; 0 .. 4) if (!output.trySetSample(c, x - roi.x, y - roi.y, 0)) return R.failure(SourceOverError.nonFiniteSample);
             continue;
         }
         auto validView = sv != 0 ? source : destination;
@@ -387,21 +384,20 @@ SourceOverError tryRgbaSourceOverOwnedValidity(
         {
             ubyte value;
             if (!validView.trySample(c, x, y, value) || !output.trySetSample(c, x - roi.x, y - roi.y, value))
-                return SourceOverError.nonFiniteSample;
+                return R.failure(SourceOverError.nonFiniteSample);
         }
     }
-    published = result;
-    return SourceOverError.none;
+    return R.success(result);
 }
 
 unittest
 {
     RgbaNormalized result;
     assert(trySourceOver(RgbaNormalized(1, 0, 0, 1),
-        RgbaNormalized(0, 0, 1, 1), AlphaAssociation.straight, result) == SourceOverError.none);
+        RgbaNormalized(0, 0, 1, 1), AlphaAssociation.straight, result));
     assert(result.r == 1 && result.b == 0 && result.a == 1);
     assert(trySourceOver(RgbaNormalized(1, 1, 1, 0),
-        RgbaNormalized(0.2, 0.3, 0.4, 0), AlphaAssociation.straight, result) == SourceOverError.none);
+        RgbaNormalized(0.2, 0.3, 0.4, 0), AlphaAssociation.straight, result));
     assert(result.a == 0);
     assert(blendChannel(0.25, 0.5, BlendMode.multiply) == 0.125);
     assert(blendChannel(0.25, 0.5, BlendMode.screen) == 0.625);
@@ -410,10 +406,10 @@ unittest
     bool resultValid;
     assert(tryValidityAwareSourceOver(RgbaNormalized(1, 0, 0, 1), false,
         RgbaNormalized(0.2, 0.3, 0.4, 1), true, AlphaAssociation.straight,
-        result, resultValid) == SourceOverError.none && resultValid && result.r == 0.2);
+        result, resultValid) && resultValid && result.r == 0.2);
     assert(tryValidityAwareSourceOver(RgbaNormalized.init, false,
         RgbaNormalized.init, false, AlphaAssociation.straight,
-        result, resultValid) == SourceOverError.none && !resultValid);
+        result, resultValid) && !resultValid);
 }
 
 /++

@@ -185,7 +185,7 @@ private class Work {
                     if(!viewOnly)foreach(i,v;values)frame.setValue((r.y+i/r.width)*size+r.x+i%r.width,v);
                 });
         } else if(mode=="canny-d") {
-            enforce(canny.tryRun(cannyInput,size,size,.1f,.2f,cannyEdges)==CannyWorkerError.none);
+            enforce(canny.tryRun(cannyInput,size,size,.1f,.2f,cannyEdges).hasValue);
         } else if(mode=="canny-c") {
             enforce(native(cannyInput.ptr,size,size,.1f,.2f,nativeEdges.ptr,nativeMagnitude.ptr,
                 nativeThin.ptr,nativeSectors.ptr,nativeStaging.ptr,nativeStack.ptr)==1);
@@ -195,9 +195,9 @@ private class Work {
             });
     }
     long unchangedControl() {
-        enforce(control.tryRun(controlInput,64,64,.1f,.2f,controlEdges)==CannyWorkerError.none);
+        enforce(control.tryRun(controlInput,64,64,.1f,.2f,controlEdges).hasValue);
         const start=MonoTime.currTime;
-        enforce(control.tryRun(controlInput,64,64,.1f,.2f,controlEdges)==CannyWorkerError.none);
+        enforce(control.tryRun(controlInput,64,64,.1f,.2f,controlEdges).hasValue);
         return (MonoTime.currTime-start).total!"nsecs";
     }
     string digest(string mode) {

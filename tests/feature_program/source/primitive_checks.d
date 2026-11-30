@@ -36,7 +36,7 @@ void checkPrimitives(ref JSONValue root)
         enforce(cannyParallel(input,w,h,pair[0],pair[1],frontier,2,4).hasValue);
         enforce(direct==frontier);
         const before=GC.stats().allocatedInCurrentThread;
-        enforce(workspace.tryRun(input,w,h,pair[0],pair[1],frontier)==CannyWorkerError.none);
+        enforce(workspace.tryRun(input,w,h,pair[0],pair[1],frontier).hasValue);
         enforce(GC.stats().allocatedInCurrentThread==before&&direct==frontier,"Prepared Canny exact/zero-GC");
         JSONValue item;
         item["low"]=JSONValue(pair[0]);item["high"]=JSONValue(pair[1]);
@@ -58,7 +58,7 @@ void checkPrimitives(ref JSONValue root)
             foreach(pair;[[0.0f,0.0f],[0.0f,.3f],[.1f,.3f],[50.0f,100.0f]]) {
                 import std.format : format;
                 enforce(canny(image,width,height,pair[0],pair[1],baseline).hasValue);
-                enforce(worker.tryRun(image,width,height,pair[0],pair[1],actual)==CannyWorkerError.none&&actual==baseline,
+                enforce(worker.tryRun(image,width,height,pair[0],pair[1],actual).hasValue&&actual==baseline,
                     format("Canny prepared reference: %sx%s fixture=%s low=%s high=%s",width,height,fixture,pair[0],pair[1]));++cannyCases;
                 JSONValue referenceCase;
                 double[] pixels;int[] expected;

@@ -1038,26 +1038,25 @@ private void runOverviewSelectionConsumer()
         OverviewLevel(2048, 1024), OverviewLevel(1024, 512),
         OverviewLevel(512, 256)
     ];
-    OverviewSelection selected;
-    need(trySelectOverviewLevel(levels[], 1920, 1080, selected) ==
-        OverviewSelectionError.none &&
-        selected == OverviewSelection(1, true),
+    const first = trySelectOverviewLevel(levels[], 1920, 1080);
+    need(first.hasValue &&
+        first.value() == OverviewSelection(1, true),
         "overview avoids undersampling on both axes");
 
     // A target beyond the finest grid remains explicit rather than silently
     // pretending that native detail satisfies it.
-    need(trySelectOverviewLevel(levels[], 16_384, 8192, selected) ==
-        OverviewSelectionError.none &&
-        selected == OverviewSelection(0, false),
+    const second = trySelectOverviewLevel(levels[], 16_384, 8192);
+    need(second.hasValue &&
+        second.value() == OverviewSelection(0, false),
         "overview reports unavoidable undersampling");
 
-    const retained = selected;
     OverviewLevel[2] malformed = [
         OverviewLevel(1024, 512), OverviewLevel(2048, 256)
     ];
-    need(trySelectOverviewLevel(malformed[], 800, 400, selected) ==
-        OverviewSelectionError.invalidLevels && selected == retained,
-        "malformed overview list preserves prior publication");
+    const third = trySelectOverviewLevel(malformed[], 800, 400);
+    need(third.hasError &&
+        third.error() == OverviewSelectionError.invalidLevels,
+        "malformed overview list is rejected");
     writeln("M5_OVERVIEW_SELECTION_CONSUMER=PASS; explicit grid density, " ~
         "undersampling flag and rollback");
 }

@@ -11,18 +11,19 @@ global eight-connected hysteresis match imagery.analysis.primitives.canny.
 +/
 module imagery.analysis.canny_worker;
 
+import imagery.result : Result;
 import std.math : abs,isFinite,sqrt;
 import std.algorithm : min,max;
 import std.algorithm.mutation : move;
 
 @safe:
 
-/// .init is not success. Every failure preserves the caller destination.
+/++
+ Why a Canny run did not complete. Every failure leaves the caller destination unchanged.
++/
 enum CannyWorkerError : ubyte {
     /++ Required preparation has not completed. +/
     notPrepared,
-    /++ The operation completed successfully. +/
-    none,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
     invalidRequest,
     /++ An input observation violates the required numeric/sample domain. +/
@@ -108,26 +109,27 @@ struct CannyWorkspace
       cancelled = Optional function that returns true to stop the run. It is checked from time to time.
 
      Returns:
- `CannyWorkerError.none` on success; any other value names the failure.
+ Success, or a `CannyWorkerError` that names the failure. The destination is unchanged on failure.
 +/
-    CannyWorkerError tryRun(scope const(float)[] input,size_t width,size_t height,
+    Result!(void, CannyWorkerError) tryRun(scope const(float)[] input,size_t width,size_t height,
         float low,float high,scope ubyte[] destination,
         scope bool delegate() @safe nothrow @nogc cancelled=null) nothrow @nogc
     {
-        if(!maxWidth)return CannyWorkerError.notPrepared;
+    alias R = Result!(void, CannyWorkerError);
+        if(!maxWidth)return R.failure(CannyWorkerError.notPrepared);
         if(!width||!height||width>maxWidth||height>maxHeight||width>size_t.max/height||
             input.length!=width*height||destination.length<input.length||
-            !isFinite(low)||!isFinite(high)||low<0||high<low)return CannyWorkerError.invalidRequest;
+            !isFinite(low)||!isFinite(high)||low<0||high<low)return R.failure(CannyWorkerError.invalidRequest);
         const n=input.length;bool clean=true;
         foreach(y;0..height) {
-            if(cancelled !is null&&cancelled())return CannyWorkerError.cancelled;
+            if(cancelled !is null&&cancelled())return R.failure(CannyWorkerError.cancelled);
             foreach(value;input[y*width..(y+1)*width]) {
-                if(!isFinite(value))return CannyWorkerError.invalidSample;
+                if(!isFinite(value))return R.failure(CannyWorkerError.invalidSample);
                 clean&=abs(value)<=float.max/32;
             }
         }
         foreach(y;0..height) {
-            if(cancelled !is null&&cancelled())return CannyWorkerError.cancelled;
+            if(cancelled !is null&&cancelled())return R.failure(CannyWorkerError.cancelled);
             scalarSobel(input,width,height,0,y);
             if(width>1)scalarSobel(input,width,height,width-1,y);
             if(!clean) {
@@ -147,7 +149,7 @@ struct CannyWorkspace
         // This distinction matters for inclusive zero thresholds.
         thin[0..n]=float.nan;staging[0..n]=0;
         foreach(y;1..(height>1?height-1:1)) {
-            if(cancelled !is null&&cancelled())return CannyWorkerError.cancelled;
+            if(cancelled !is null&&cancelled())return R.failure(CannyWorkerError.cancelled);
             foreach(x;1..(width>1?width-1:1)) {
                 const i=y*width+x;float a,b;
                 switch(sector[i]) {
@@ -163,7 +165,7 @@ struct CannyWorkspace
         size_t head,tail;
         foreach(i;0..n)if(thin[i]>=high){staging[i]=1;queue[tail++]=cast(uint)i;}
         while(head<tail) {
-            if((head&255)==0&&cancelled !is null&&cancelled())return CannyWorkerError.cancelled;
+            if((head&255)==0&&cancelled !is null&&cancelled())return R.failure(CannyWorkerError.cancelled);
             const i=queue[head++],x=i%width,y=i/width;
             foreach(dy;-1..2)foreach(dx;-1..2) {
                 const nx=cast(long)x+dx,ny=cast(long)y+dy;
@@ -172,8 +174,8 @@ struct CannyWorkspace
                 if(!staging[next]&&thin[next]>=low){staging[next]=1;queue[tail++]=cast(uint)next;}
             }
         }
-        if(cancelled !is null&&cancelled())return CannyWorkerError.cancelled;
-        destination[0..n]=staging[0..n];return CannyWorkerError.none;
+        if(cancelled !is null&&cancelled())return R.failure(CannyWorkerError.cancelled);
+        destination[0..n]=staging[0..n];return R.success();
     }
 }
 
@@ -181,17 +183,17 @@ struct CannyWorkspace
 @safe unittest
 {
     CannyWorkspace worker;float[25] image=0;ubyte[26] edges=99;
-    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[])==CannyWorkerError.notPrepared);
+    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[]).error() == CannyWorkerError.notPrepared);
     worker.prepare(5,5);foreach(y;0..5)foreach(x;3..5)image[y*5+x]=1;
-    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[])==CannyWorkerError.none&&edges[25]==99);
+    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[]).hasValue&&edges[25]==99);
     const prior=edges;
-    assert(worker.tryRun(image[],5,5,-1,.2f,edges[])==CannyWorkerError.invalidRequest&&edges==prior);
-    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[],() @safe nothrow @nogc {return true;})==CannyWorkerError.cancelled&&edges==prior);
+    assert(worker.tryRun(image[],5,5,-1,.2f,edges[]).error() == CannyWorkerError.invalidRequest&&edges==prior);
+    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[],() @safe nothrow @nogc {return true;}).error() == CannyWorkerError.cancelled&&edges==prior);
     size_t polls;
-    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[],() @safe nothrow @nogc {++polls;return false;})==CannyWorkerError.none);
+    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[],() @safe nothrow @nogc {++polls;return false;}).hasValue);
     const complete=edges;size_t current;
-    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[],() @safe nothrow @nogc {return ++current==polls;})==CannyWorkerError.cancelled&&edges==complete);
+    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[],() @safe nothrow @nogc {return ++current==polls;}).error() == CannyWorkerError.cancelled&&edges==complete);
     image[0]=float.nan;
-    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[])==CannyWorkerError.invalidSample&&edges==prior);
+    assert(worker.tryRun(image[],5,5,.1f,.2f,edges[]).error() == CannyWorkerError.invalidSample&&edges==prior);
     assert(worker.storageBytes==25*14);
 }

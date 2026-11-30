@@ -15,6 +15,7 @@ Normalized image-domain brightness and contrast mapping.
 +/
 module imagery.presentation.brightness_contrast;
 
+import imagery.result : Result;
 import core.stdc.stdlib : malloc, free;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, WritableRasterView, tryAdoptMallocResource,
@@ -43,8 +44,8 @@ struct BrightnessContrast
     auto identity=BrightnessContrast(0,0);
     assert(valid(identity) && !valid(BrightnessContrast.init));
     double output;
-    assert(tryMapNormalized(0.25,identity,output)==BrightnessContrastError.none && output==0.25);
-    assert(tryMapNormalized(double.nan,identity,output)==BrightnessContrastError.nonFiniteSample);
+    assert(tryMapNormalized(0.25,identity,output) && output==0.25);
+    assert(!tryMapNormalized(double.nan,identity,output));
     assert(isNaN(output));
 }
 
@@ -61,11 +62,13 @@ struct BrightnessContrast
     PlaneByteLayout[4] layouts;
     foreach (c; 0 .. 4) layouts[c] = PlaneByteLayout(c * float.sizeof,
         4 * float.sizeof, 4 * float.sizeof);
-    RasterLease!float source, result;
+    RasterLease!float source;
     assert(tryImportOwnedRaster!float(owner, layouts[], Region2D(0, 0, 1, 1), source).ok);
     bool[4] affected = [true, false, true, false];
-    assert(tryBrightnessContrastOwned(source.view, Region2D(0, 0, 1, 1), affected[],
-        BrightnessContrast(0.125, 0), 16, result) == BrightnessContrastError.none);
+    auto mapped = tryBrightnessContrastOwned(source.view, Region2D(0, 0, 1, 1), affected[],
+        BrightnessContrast(0.125, 0), 16);
+    assert(mapped.hasValue);
+    RasterLease!float result = mapped.value();
     float value;
     assert(result.view.trySample(0, 0, 0, value) && value == 0.375f);
     assert(result.view.trySample(1, 0, 0, value) && value == 0.75f);
@@ -73,12 +76,10 @@ struct BrightnessContrast
 }
 
 /++
- Report mapping or raster-materialization status. `.init` is none; callers must use the returned status, not infer that an operation ran.
+ Why a brightness and contrast mapping failed.
 +/
 enum BrightnessContrastError : ubyte
 {
-    /++ The operation completed successfully. +/
-    none,
     /++ Parameters or materialization prerequisites are invalid. +/
     invalidParameters,
     /++ A numeric sample is nonfinite or outside the required domain. +/
@@ -126,37 +127,38 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
     else return cast(double)value;
 }
 
-private BrightnessContrastError execute(T)(scope RasterView!T src,
+private Result!(void, BrightnessContrastError) execute(T)(scope RasterView!T src,
     Region2D roi, scope const(bool)[] affected,
     BrightnessContrast settings, scope RasterView!ubyte mask,
     bool hasMask, scope WritableRasterView!float dst)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(void, BrightnessContrastError);
     if (src.planeCount == 0 || src.width == 0 || src.height == 0)
-        return BrightnessContrastError.invalidSource;
+        return R.failure(BrightnessContrastError.invalidSource);
     if (!inside(roi, src.width, src.height))
-        return BrightnessContrastError.invalidRegion;
+        return R.failure(BrightnessContrastError.invalidRegion);
     if (affected.length != src.planeCount || !valid(settings))
-        return affected.length != src.planeCount
+        return R.failure(affected.length != src.planeCount
             ? BrightnessContrastError.invalidChannelSelection
-            : BrightnessContrastError.invalidParameters;
+            : BrightnessContrastError.invalidParameters);
     if (hasMask && (mask.planeCount != 1 || mask.width != src.width ||
-        mask.height != src.height)) return BrightnessContrastError.invalidMask;
+        mask.height != src.height)) return R.failure(BrightnessContrastError.invalidMask);
     if (dst.planeCount != src.planeCount || dst.width != roi.width ||
-        dst.height != roi.height) return BrightnessContrastError.allocationFailure;
+        dst.height != roi.height) return R.failure(BrightnessContrastError.allocationFailure);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     {
         ubyte weight = 255;
         if (hasMask && !mask.trySample(0, x, y, weight))
-            return BrightnessContrastError.sampleFailure;
+            return R.failure(BrightnessContrastError.sampleFailure);
         const strength = cast(double)weight / 255.0;
         foreach (channel; 0 .. src.planeCount)
         {
             T raw;
             if (!src.trySample(channel, x, y, raw))
-                return BrightnessContrastError.sampleFailure;
+                return R.failure(BrightnessContrastError.sampleFailure);
             float mapped;
             static if (is(T == float)) mapped = raw;
             else mapped = cast(float)normalized(raw);
@@ -166,41 +168,42 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
                 if (isFinite(original))
                 {
                     double adjusted;
-                    auto status = tryMapNormalized(original, settings, adjusted);
-                    if (status != BrightnessContrastError.none) return status;
+                    if (!tryMapNormalized(original, settings, adjusted))
+                        return R.failure(BrightnessContrastError.nonFiniteSample);
                     mapped = cast(float)(original + strength * (adjusted - original));
                 }
             }
             if (!dst.trySetSample(channel, x - roi.x, y - roi.y,
-                mapped)) return BrightnessContrastError.sampleFailure;
+                mapped)) return R.failure(BrightnessContrastError.sampleFailure);
         }
     }
-    return BrightnessContrastError.none;
+    return R.success();
 }
 
-private BrightnessContrastError tryBrightnessContrastOwnedImpl(T)(
+private Result!(RasterLease!float, BrightnessContrastError) tryBrightnessContrastOwnedImpl(T)(
     scope RasterView!T src, Region2D roi, scope const(bool)[] affected,
     BrightnessContrast settings, scope RasterView!ubyte mask, bool hasMask,
-    size_t maxResultBytes, ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, BrightnessContrastError);
     if (src.planeCount == 0 || src.width == 0 || src.height == 0)
-        return BrightnessContrastError.invalidSource;
+        return R.failure(BrightnessContrastError.invalidSource);
     if (!inside(roi, src.width, src.height))
-        return BrightnessContrastError.invalidRegion;
+        return R.failure(BrightnessContrastError.invalidRegion);
     if (affected.length != src.planeCount)
-        return BrightnessContrastError.invalidChannelSelection;
-    if (!valid(settings)) return BrightnessContrastError.invalidParameters;
+        return R.failure(BrightnessContrastError.invalidChannelSelection);
+    if (!valid(settings)) return R.failure(BrightnessContrastError.invalidParameters);
     if (hasMask && (mask.planeCount != 1 || mask.width != src.width || mask.height != src.height))
-        return BrightnessContrastError.invalidMask;
+        return R.failure(BrightnessContrastError.invalidMask);
     if (roi.width > size_t.max / roi.height || src.planeCount > size_t.max / (roi.width * roi.height) / float.sizeof)
-        return BrightnessContrastError.allocationFailure;
+        return R.failure(BrightnessContrastError.allocationFailure);
     const bytes = roi.width * roi.height * src.planeCount * float.sizeof;
     if (bytes > maxResultBytes || bytes > cast(size_t)ptrdiff_t.max)
-        return BrightnessContrastError.resultExceedsBudget;
+        return R.failure(BrightnessContrastError.resultExceedsBudget);
     OwnedByteResource owned;
-    if (!tryOwnedBytes(bytes, owned)) return BrightnessContrastError.allocationFailure;
+    if (!tryOwnedBytes(bytes, owned)) return R.failure(BrightnessContrastError.allocationFailure);
     auto layouts = new PlaneByteLayout[](src.planeCount);
     foreach (c; 0 .. src.planeCount)
         layouts[c] = PlaneByteLayout(c * float.sizeof,
@@ -208,14 +211,13 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
             cast(ptrdiff_t)(src.planeCount * float.sizeof));
     RasterLease!float temporary;
     if (!tryImportOwnedRaster!float(owned, layouts[], Region2D(0, 0, roi.width, roi.height), temporary).ok)
-        return BrightnessContrastError.allocationFailure;
+        return R.failure(BrightnessContrastError.allocationFailure);
     bool writable;
     scope auto output = temporary.tryWritableView(writable);
-    if (!writable) return BrightnessContrastError.allocationFailure;
-    auto status = execute!T(src, roi, affected, settings, mask, hasMask, output);
-    if (status != BrightnessContrastError.none) return status;
-    published = temporary;
-    return BrightnessContrastError.none;
+    if (!writable) return R.failure(BrightnessContrastError.allocationFailure);
+    const status = execute!T(src, roi, affected, settings, mask, hasMask, output);
+    if (status.hasError) return R.failure(status.error());
+    return R.success(temporary);
 }
 
 /++
@@ -230,23 +232,22 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
   affected = One flag per source plane; true maps the channel and false copies its normalized value.
   settings = Brightness and contrast; see `BrightnessContrast`. Both finite.
   maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
-  published = Replaced only on success; unchanged on a reported failure.
 
  Returns:
- none on success, otherwise the named validation, budget, allocation or sample error.
+ The new float raster, or the named validation, budget, allocation or sample error.
 
  Throws:
  Allocation exceptions from metadata arrays may propagate; this API is not nothrow.
 +/
-BrightnessContrastError tryBrightnessContrastOwned(T)(
+Result!(RasterLease!float, BrightnessContrastError) tryBrightnessContrastOwned(T)(
     scope RasterView!T src, Region2D roi, scope const(bool)[] affected,
-    BrightnessContrast settings, size_t maxResultBytes,
-    ref RasterLease!float published)
+    BrightnessContrast settings, size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, BrightnessContrastError);
     return tryBrightnessContrastOwnedImpl!T(src, roi, affected, settings,
-        RasterView!ubyte.init, false, maxResultBytes, published);
+        RasterView!ubyte.init, false, maxResultBytes);
 }
 
 /++
@@ -260,23 +261,23 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
   settings = Brightness and contrast; see `BrightnessContrast`. Both finite.
   mask = Byte mask in the source grid: 0 keeps the original sample, 255 applies the adjustment fully, values between blend.
   maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
-  published = Replaced only on success; unchanged on a reported failure.
 
  Returns:
- none on success, otherwise the named validation, budget, allocation or sample error.
+ The new float raster, or the named validation, budget, allocation or sample error.
 
  Throws:
  Allocation exceptions from metadata arrays may propagate; this API is not nothrow.
 +/
-BrightnessContrastError tryBrightnessContrastOwned(T)(
+Result!(RasterLease!float, BrightnessContrastError) tryBrightnessContrastOwned(T)(
     scope RasterView!T src, Region2D roi, scope const(bool)[] affected,
     BrightnessContrast settings, scope RasterView!ubyte mask,
-    size_t maxResultBytes, ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, BrightnessContrastError);
     return tryBrightnessContrastOwnedImpl!T(src, roi, affected, settings,
-        mask, true, maxResultBytes, published);
+        mask, true, maxResultBytes);
 }
 
 /++
@@ -305,19 +306,19 @@ bool valid(BrightnessContrast settings)
   settings = Brightness and contrast settings; use BrightnessContrast(0,0) for identity.
   output = Output: the adjusted value; NaN after an early failure.
 
+ The raster functions call this once per sample, so it reports failure as a plain `bool` instead of a `Result`.
+
  Returns:
- none on success, invalidParameters for invalid settings, or nonFiniteSample for nonfinite input.
+ `true` on success; `false` for invalid settings or a nonfinite input.
 +/
-BrightnessContrastError tryMapNormalized(
+bool tryMapNormalized(
     double input,
     BrightnessContrast settings,
     out double output)
 @safe pure nothrow @nogc
 {
-    if (!valid(settings))
-        return BrightnessContrastError.invalidParameters;
-    if (!isFinite(input))
-        return BrightnessContrastError.nonFiniteSample;
+    if (!valid(settings) || !isFinite(input))
+        return false;
 
     double mapped = (input - 0.5) * (1.0 + settings.contrast) +
         0.5 + settings.brightness;
@@ -326,23 +327,19 @@ BrightnessContrastError tryMapNormalized(
     else if (mapped > 1.0)
         mapped = 1.0;
     output = mapped;
-    return BrightnessContrastError.none;
+    return true;
 }
 
 unittest
 {
     double output;
-    assert(tryMapNormalized(0.25, BrightnessContrast(0, 0), output) ==
-        BrightnessContrastError.none);
+    assert(tryMapNormalized(0.25, BrightnessContrast(0, 0), output));
     assert(output == 0.25);
-    assert(tryMapNormalized(0.25, BrightnessContrast(0.1, 0), output) ==
-        BrightnessContrastError.none);
+    assert(tryMapNormalized(0.25, BrightnessContrast(0.1, 0), output));
     assert(output == 0.35);
-    assert(tryMapNormalized(0.25, BrightnessContrast(0, 1), output) ==
-        BrightnessContrastError.none);
+    assert(tryMapNormalized(0.25, BrightnessContrast(0, 1), output));
     assert(output == 0.0);
-    assert(tryMapNormalized(double.nan, BrightnessContrast(0, 0), output) ==
-        BrightnessContrastError.nonFiniteSample);
+    assert(!tryMapNormalized(double.nan, BrightnessContrast(0, 0), output));
     assert(!valid(BrightnessContrast(double.nan, 0)));
 }
 

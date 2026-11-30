@@ -696,9 +696,10 @@ private MosaicError assembleCandidate(bool privateDisplayBuffer=false)(scope con
             source.association != RgbaAlphaAssociation.straight || source.read is null)
             return MosaicError.invalidSource;
         if (!validQualityContributor(source.quality)) return MosaicError.invalidQuality;
-        OverviewSelection selected;
-        if (trySelectOverviewLevel(source.levels, w, h, selected) != OverviewSelectionError.none)
+        const chosen = trySelectOverviewLevel(source.levels, w, h);
+        if (chosen.hasError)
             return MosaicError.invalidSource;
+        const selected = chosen.value();
         foreach (level; source.levels)
             if (level.width>maxAxis || level.height>maxAxis) return MosaicError.invalidSource;
         const level = source.levels[selected.index];

@@ -146,18 +146,7 @@ unittest
     assert(weights[0]==1.0/3 && weights[1]==1.0/3 && weights[2]==1.0/3);
 }
 
-/// `.init` means notAttempted, never success. bothInvalid publishes no decision.
-enum ValidityPolicyError : ubyte
-{
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
-    /++ Neither contributor is valid. +/
-    bothInvalid
-}
-
-/// `.init` has outputValid=false; use the returned status before consuming it.
+/// `.init` has outputValid=false; check the return value of `tryResolveValidity` before consuming it.
 struct ValidityDecision
 {
     /// True when at least one source can provide the output sample.
@@ -168,7 +157,7 @@ struct ValidityDecision
 
 /++
  Decide how to combine two sources when either of them may have no data at a pixel.
- If both are valid, your requested weight is kept. If only one is valid, that source takes over completely (weight 0 selects A, weight 255 selects B). If neither is valid, the function reports `bothInvalid`. Validity is never guessed from pixel values or alpha; you supply it.
+ If both are valid, your requested weight is kept. If only one is valid, that source takes over completely (weight 0 selects A, weight 255 selects B). If neither is valid, the function returns `false`. Validity is never guessed from pixel values or alpha; you supply it.
 
  Params:
   validA = Whether the first source has data at this pixel.
@@ -176,40 +165,41 @@ struct ValidityDecision
   requestedWeight = Weight used when both sources are valid: 0 selects A, 255 selects B, values between mix them.
   published = Output: whether the pixel has data and the weight to use; left unchanged when both sources are invalid.
 
+ This runs once per pixel, so it reports failure as a plain `bool` rather than a `Result` (see ADR 0028, hot paths). The only failure is that neither source has data.
+
  Returns:
- `ValidityPolicyError.none` on success; `bothInvalid` when neither source has data.
+ `true` on success; `false` when neither source has data.
 +/
-ValidityPolicyError tryResolveValidity(
+bool tryResolveValidity(
     bool validA, bool validB, ubyte requestedWeight,
     ref ValidityDecision published)
 @safe pure nothrow @nogc
 {
     if (!validA && !validB)
-        return ValidityPolicyError.bothInvalid;
+        return false;
     if (!validA)
     {
         published = ValidityDecision(true, 255);
-        return ValidityPolicyError.none;
+        return true;
     }
     if (!validB)
     {
         published = ValidityDecision(true, 0);
-        return ValidityPolicyError.none;
+        return true;
     }
     published = ValidityDecision(true, requestedWeight);
-    return ValidityPolicyError.none;
+    return true;
 }
 
 @safe pure nothrow @nogc unittest
 {
     ValidityDecision d = ValidityDecision(false, 17);
-    assert(tryResolveValidity(true, true, 91, d) ==
-        ValidityPolicyError.none && d == ValidityDecision(true, 91));
-    assert(tryResolveValidity(false, true, 91, d) ==
-        ValidityPolicyError.none && d == ValidityDecision(true, 255));
-    assert(tryResolveValidity(true, false, 91, d) ==
-        ValidityPolicyError.none && d == ValidityDecision(true, 0));
+    assert(tryResolveValidity(true, true, 91, d) &&
+        d == ValidityDecision(true, 91));
+    assert(tryResolveValidity(false, true, 91, d) &&
+        d == ValidityDecision(true, 255));
+    assert(tryResolveValidity(true, false, 91, d) &&
+        d == ValidityDecision(true, 0));
     const sentinel = d;
-    assert(tryResolveValidity(false, false, 91, d) ==
-        ValidityPolicyError.bothInvalid && d == sentinel);
+    assert(!tryResolveValidity(false, false, 91, d) && d == sentinel);
 }

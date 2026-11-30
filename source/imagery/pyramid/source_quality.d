@@ -6,6 +6,8 @@ separately.
 +/
 module imagery.pyramid.source_quality;
 
+import imagery.result : Result;
+
 /++
  Supply an explicit quality score and eligibility flag. `.init` is ineligible with a NaN score; quality is not inferred from pixels.
 +/
@@ -17,26 +19,23 @@ struct SourceQuality
     bool eligible;
 }
 
-/// Select the first highest-scoring eligible source and preserve the previous result on failure.
+/// Select the first highest-scoring eligible source.
 @safe unittest
 {
     SourceQuality[3] choices=[SourceQuality(0.5,true),SourceQuality(1,true),SourceQuality(1,true)];
-    size_t selected=99;
-    assert(trySelectSourceQuality(choices[],selected)==SourceQualityError.none && selected==1);
+    const selected=trySelectSourceQuality(choices[]);
+    assert(selected.hasValue && selected.value()==1);
     choices[]=SourceQuality(0,false);
-    assert(trySelectSourceQuality(choices[],selected)==SourceQualityError.noEligibleCandidate && selected==1);
+    const none=trySelectSourceQuality(choices[]);
+    assert(none.hasError && none.error()==SourceQualityError.noEligibleCandidate);
 }
 
 
 /++
- Report quality-selection status. `.init` is notAttempted, not success.
+ Why no source could be selected by quality.
 +/
 enum SourceQualityError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ No candidates were supplied. +/
     emptyCandidates,
     /++ An eligible candidate has a nonfinite quality score. +/
@@ -51,18 +50,17 @@ enum SourceQualityError : ubyte
 
  Params:
   candidates = Scored candidates in order; ineligible ones are skipped.
-  published = Output: index into `candidates` of the winner; changed only on success.
 
  Returns:
- `SourceQualityError.none` on success; any other value names the failure.
+ The index into `candidates` of the winner. `SourceQualityError.emptyCandidates` when the list is empty; `invalidScore` when an eligible candidate has a nonfinite score; `noEligibleCandidate` when no candidate is eligible.
 +/
-SourceQualityError trySelectSourceQuality(
-    scope const SourceQuality[] candidates,
-    ref size_t published)
+Result!(size_t, SourceQualityError) trySelectSourceQuality(
+    scope const SourceQuality[] candidates)
 @safe pure nothrow @nogc
 {
+    alias R = Result!(size_t, SourceQualityError);
     if (candidates.length == 0)
-        return SourceQualityError.emptyCandidates;
+        return R.failure(SourceQualityError.emptyCandidates);
 
     bool found;
     size_t selected;
@@ -74,7 +72,7 @@ SourceQualityError trySelectSourceQuality(
             if (candidate.score != candidate.score ||
                 candidate.score == double.infinity ||
                 candidate.score == -double.infinity)
-                return SourceQualityError.invalidScore;
+                return R.failure(SourceQualityError.invalidScore);
             if (!found || candidate.score > best)
             {
                 found = true;
@@ -84,9 +82,8 @@ SourceQualityError trySelectSourceQuality(
         }
     }
     if (!found)
-        return SourceQualityError.noEligibleCandidate;
-    published = selected;
-    return SourceQualityError.none;
+        return R.failure(SourceQualityError.noEligibleCandidate);
+    return R.success(selected);
 }
 
 @safe pure nothrow @nogc unittest
@@ -95,9 +92,8 @@ SourceQualityError trySelectSourceQuality(
         SourceQuality(0.8, true), SourceQuality(1.0, true),
         SourceQuality(1.0, true)
     ];
-    size_t selected = 99;
-    assert(trySelectSourceQuality(values[], selected) ==
-        SourceQualityError.none && selected == 1);
+    const selected = trySelectSourceQuality(values[]);
+    assert(selected.hasValue && selected.value() == 1);
 }
 
 @safe pure nothrow @nogc unittest
@@ -105,10 +101,11 @@ SourceQualityError trySelectSourceQuality(
     SourceQuality[2] values = [
         SourceQuality(10, false), SourceQuality(20, false)
     ];
-    size_t selected = 77;
-    assert(trySelectSourceQuality(values[], selected) ==
-        SourceQualityError.noEligibleCandidate && selected == 77);
+    const none = trySelectSourceQuality(values[]);
+    assert(none.hasError && none.error() == SourceQualityError.noEligibleCandidate);
     SourceQuality[1] invalid = [SourceQuality(double.nan, true)];
-    assert(trySelectSourceQuality(invalid[], selected) ==
-        SourceQualityError.invalidScore && selected == 77);
+    const bad = trySelectSourceQuality(invalid[]);
+    assert(bad.hasError && bad.error() == SourceQualityError.invalidScore);
+    const empty = trySelectSourceQuality(null);
+    assert(empty.hasError && empty.error() == SourceQualityError.emptyCandidates);
 }
