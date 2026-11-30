@@ -10,6 +10,7 @@ import color : LinearSRgbd, SRgb8, SRgb8Decoder, makeSRgb8Decoder, toSRgb, tryTo
 import color.alpha : Alpha, Premultiplied, premultiply, unpremultiply;
 import core.stdc.stdlib : free, malloc;
 import imagery.mosaic.decoded_tile_mosaic : RgbaAlphaAssociation;
+import imagery.result : Result;
 import imagery.mosaic.validity_policy : QualityContributor, tryQualityWeights, validQualityContributor;
 import imagery.pyramid.overview_selection : OverviewLevel, OverviewSelection,
     OverviewSelectionError, trySelectOverviewLevel;
@@ -226,28 +227,29 @@ struct MosaicDisplayWorkspace
       metrics = Output: counts of the work and storage used; may change even when the call fails.
 
      Returns:
- `MosaicError.none` on success; any other value names the failure.
+ Success once the consumer accepted the frame, otherwise a `MosaicError` naming the failure.
 +/
-    MosaicError tryVisit(scope const MosaicSource[] sources,
+    Result!(void, MosaicError) tryVisit(scope const MosaicSource[] sources,
         scope ref const MosaicRequest request,scope MosaicDisplayConsumer consumer,
         out MosaicMetrics metrics) @safe
     {
-        if(busy || consumer is null)return MosaicError.invalidRequest;
+        alias R=Result!(void, MosaicError);
+        if(busy || consumer is null)return R.failure(MosaicError.invalidRequest);
         busy=true;
         // Keep the active owner local across foreign callbacks. Even resetting
         // the public workspace value cannot destroy these borrowed pixels.
         auto candidate=move(buffer);
         scope(exit){move(candidate,buffer);busy=false;}
-        const error=assembleCandidate!true(sources,request,candidate,metrics);
-        if(error!=MosaicError.none)return error;
+        const prepared=assembleCandidate!true(sources,request,candidate,metrics);
+        if(prepared.hasError)return prepared;
         try
         {
-            if(request.cancelled !is null && request.cancelled())return MosaicError.cancelled;
+            if(request.cancelled !is null && request.cancelled())return R.failure(MosaicError.cancelled);
             scope auto rgba=candidate.rgba.view(),mask=candidate.validity.view();
             return consumer(rgba,mask,MosaicDisplayInfo(candidate.targetWidth,candidate.targetHeight,
-                candidate.region,candidate.filter,candidate.recipe,candidate.sources)) ? MosaicError.none : MosaicError.readFailure;
+                candidate.region,candidate.filter,candidate.recipe,candidate.sources)) ? R.success() : R.failure(MosaicError.readFailure);
         }
-        catch(Exception){return MosaicError.callbackException;}
+        catch(Exception){return R.failure(MosaicError.callbackException);}
     }
 }
 
@@ -272,39 +274,35 @@ struct MosaicDisplayWorkspace
         MosaicMetrics nested;
         assert(workspace.tryVisit(sources,request,
             (scope RasterView!ubyte a,scope RasterView!ubyte b,MosaicDisplayInfo m) @safe {return true;},
-            nested)==MosaicError.invalidRequest);
+            nested).error()==MosaicError.invalidRequest);
         return true;
     };
-    assert(workspace.tryVisit(sources,request,consume,metrics)==MosaicError.none);
+    assert(workspace.tryVisit(sources,request,consume,metrics).hasValue);
     assert(visits==1&&!metrics.reusedOutput&&metrics.allocatedOutputBytes==5);
-    assert(workspace.tryVisit(sources,request,consume,metrics)==MosaicError.none);
+    assert(workspace.tryVisit(sources,request,consume,metrics).hasValue);
     assert(visits==2&&metrics.reusedOutput&&metrics.allocatedOutputBytes==0);
     request.cancelled=(){return true;};
-    assert(workspace.tryVisit(sources,request,consume,metrics)==MosaicError.cancelled&&visits==2);
+    assert(workspace.tryVisit(sources,request,consume,metrics).error()==MosaicError.cancelled&&visits==2);
     request.cancelled=null;request.maxWorkBytes=0;
-    assert(workspace.tryVisit(sources,request,consume,metrics)==MosaicError.workExceedsBudget&&visits==2);
+    assert(workspace.tryVisit(sources,request,consume,metrics).error()==MosaicError.workExceedsBudget&&visits==2);
     request.maxWorkBytes=4096;
     assert(workspace.tryVisit(sources,request,
         (scope RasterView!ubyte a,scope RasterView!ubyte b,MosaicDisplayInfo m) @safe {return false;},
-        metrics)==MosaicError.readFailure);
+        metrics).error()==MosaicError.readFailure);
     assert(workspace.tryVisit(sources,request,
         delegate bool(scope RasterView!ubyte a,scope RasterView!ubyte b,MosaicDisplayInfo m) @safe {throw new Exception("consumer");},
-        metrics)==MosaicError.callbackException);
-    assert(workspace.tryVisit(sources,request,consume,metrics)==MosaicError.none&&visits==3);
+        metrics).error()==MosaicError.callbackException);
+    assert(workspace.tryVisit(sources,request,consume,metrics).hasValue&&visits==3);
     assert(workspace.tryVisit(sources,request,
         (scope RasterView!ubyte rgba,scope RasterView!ubyte mask,MosaicDisplayInfo info) @safe {
             workspace=MosaicDisplayWorkspace.init;
             ubyte value=255;return mask.trySample(0,0,0,value)&&value==0;
-        },metrics)==MosaicError.none);
+        },metrics).hasValue);
 }
 
 /// Default is not success. Every failure preserves `published` and its aliases.
 enum MosaicError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Source shape, identity or sample descriptor is invalid. +/
     invalidSource,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
@@ -398,13 +396,13 @@ private struct Job
     // Keep this boundary inline so those loads/divisions can be optimized in
     // context; provider misses still use the scoped callback below.
     pragma(inline, true)
-    MosaicError tap(scope const MosaicSource[] sources,
+    bool tap(scope const MosaicSource[] sources,
         scope const MosaicSourceProvenance[] plans, scope ref const MosaicRequest request,
         size_t source, size_t x, size_t y, ref MosaicMetrics metrics,
-        ref LinearSample sample) @safe
+        ref LinearSample sample, ref MosaicError reason) @safe
     {
         sample = LinearSample.init;
-        if (metrics.sourceSamples == request.maxSourceSamples) return MosaicError.sampleBudgetExceeded;
+        if (metrics.sourceSamples == request.maxSourceSamples) { reason = MosaicError.sampleBudgetExceeded; return false; }
         ++metrics.sourceSamples;
         const tw = plans[source].tileWidth, th = plans[source].tileHeight;
         const tx = x / tw, ty = y / th;
@@ -416,8 +414,8 @@ private struct Job
             { index = i; ++metrics.cacheHits; break; }
         if (index == slotCount)
         {
-            if (request.cancelled !is null && request.cancelled()) return MosaicError.cancelled;
-            if (metrics.tileReads == request.maxTileReads) return MosaicError.tileBudgetExceeded;
+            if (request.cancelled !is null && request.cancelled()) { reason = MosaicError.cancelled; return false; }
+            if (metrics.tileReads == request.maxTileReads) { reason = MosaicError.tileBudgetExceeded; return false; }
             index = 0;
             foreach (i, slot; slots)
             {
@@ -468,33 +466,33 @@ private struct Job
                     return true;
                 });
             if (!((status == MosaicTileStatus.ready && calls == 1 && copied) ||
-                  (status == MosaicTileStatus.missing && calls == 0))) return MosaicError.readFailure;
+                  (status == MosaicTileStatus.missing && calls == 0))) { reason = MosaicError.readFailure; return false; }
             slots[index] = CacheSlot(true, status == MosaicTileStatus.missing, source, tx, ty,
                 startX, startY, copyWidth, copyHeight, 0);
         }
         slots[index].used = ++clock;
-        if (slots[index].missing) return MosaicError.none;
+        if (slots[index].missing) return true;
         const p = index * slotBytes + 5 * ((y-slots[index].startY) * slots[index].width + x-slots[index].startX);
         auto bytes = tileBytes[];
-        if (!bytes[p + 4]) return MosaicError.none;
+        if (!bytes[p + 4]) return true;
         const a = bytes[p + 3] / 255.0;
         const linear = premultiply(Alpha!LinearSRgbd(
             LinearSRgbd(decode[bytes[p]], decode[bytes[p+1]], decode[bytes[p+2]]), a));
         sample = LinearSample([linear.color.r, linear.color.g, linear.color.b, linear.alpha], true);
-        return MosaicError.none;
+        return true;
     }
 
-    MosaicError resample(MosaicFilter filter)(scope const MosaicSource[] sources,
+    bool resample(MosaicFilter filter)(scope const MosaicSource[] sources,
         scope const MosaicSourceProvenance[] plans, scope ref const MosaicRequest request,
         size_t source, size_t x, size_t y, ref MosaicMetrics metrics,
-        ref LinearSample result) @safe
+        ref LinearSample result, ref MosaicError reason) @safe
     {
         result = LinearSample.init;
         const sw = plans[source].level.width, sh = plans[source].level.height;
         static if (filter == MosaicFilter.nearest)
             return tap(sources, plans, request, source,
                 cast(size_t)((2UL*x+1)*sw/(2UL*request.targetWidth)),
-                cast(size_t)((2UL*y+1)*sh/(2UL*request.targetHeight)), metrics, result);
+                cast(size_t)((2UL*y+1)*sh/(2UL*request.targetHeight)), metrics, result, reason);
         size_t x0, x1, y0, y1;
         double fx = 0, fy = 0;
         static if (filter == MosaicFilter.bilinear)
@@ -511,11 +509,11 @@ private struct Job
         }
         // Preflight a possibly enormous area footprint without visiting it.
         const taps = cast(ulong)(x1-x0+1)*(y1-y0+1);
-        if (taps > request.maxSourceSamples-metrics.sourceSamples) return MosaicError.sampleBudgetExceeded;
+        if (taps > request.maxSourceSamples-metrics.sourceSamples) { reason = MosaicError.sampleBudgetExceeded; return false; }
         result.valid = true;
         foreach (sy; y0 .. y1+1)
         {
-            if (request.cancelled !is null && request.cancelled()) return MosaicError.cancelled;
+            if (request.cancelled !is null && request.cancelled()) { reason = MosaicError.cancelled; return false; }
             const wy = filter == MosaicFilter.bilinear ?
                 (y0 == y1 ? 1.0 : sy == y0 ? 1-fy : fy) :
                 overlap(y, sh, request.targetHeight, sy);
@@ -525,25 +523,26 @@ private struct Job
                     (x0 == x1 ? 1.0 : sx == x0 ? 1-fx : fx) :
                     overlap(x, sw, request.targetWidth, sx);
                 LinearSample value;
-                const error = tap(sources, plans, request, source, sx, sy, metrics, value);
-                if (error != MosaicError.none) return error;
-                if (!value.valid) { result = LinearSample.init; return MosaicError.none; }
+                if (!tap(sources, plans, request, source, sx, sy, metrics, value, reason))
+                    return false;
+                if (!value.valid) { result = LinearSample.init; return true; }
                 foreach (c; 0 .. 4) result.channels[c] += wx*wy*value.channels[c];
             }
         }
-        return MosaicError.none;
+        return true;
     }
 }
 
 // Exact single-source nearest/identity filtering. Read each needed provider tile
 // directly into the output block while its affine planes are borrowed. Sparse
 // target-to-source mappings visit sampled tiles, never a huge bounding rectangle.
-private MosaicError directBlock(scope const MosaicSource[] sources,
+private Result!(void, MosaicError) directBlock(scope const MosaicSource[] sources,
     scope const MosaicSourceProvenance[] plans,scope ref const MosaicRequest request,
     size_t left,size_t top,size_t width,size_t height,size_t stride,
     scope const(QualityContributor)[] factors,scope ubyte[] bytes,
     ref MosaicMetrics metrics) @safe
 {
+    alias R=Result!(void, MosaicError);
     size_t[256] xs;size_t[16] ys;
     foreach(x;0..width)xs[x]=cast(size_t)((2UL*(left+x)+1)*plans[0].level.width/(2UL*request.targetWidth));
     foreach(y;0..height)ys[y]=cast(size_t)((2UL*(top+y)+1)*plans[0].level.height/(2UL*request.targetHeight));
@@ -560,13 +559,13 @@ private MosaicError directBlock(scope const MosaicSource[] sources,
             {
                 const q=factors[y*stride+x];
                 if(!q.valid||!q.coverage||!q.quality||!q.preference)continue;
-                if(metrics.sourceSamples==request.maxSourceSamples)return MosaicError.sampleBudgetExceeded;
+                if(metrics.sourceSamples==request.maxSourceSamples)return R.failure(MosaicError.sampleBudgetExceeded);
                 ++metrics.sourceSamples;bytes[5*(y*stride+x)+4]=1;needed=true;
             }
             if(needed)
             {
-                if(request.cancelled !is null && request.cancelled())return MosaicError.cancelled;
-                if(metrics.tileReads==request.maxTileReads)return MosaicError.tileBudgetExceeded;
+                if(request.cancelled !is null && request.cancelled())return R.failure(MosaicError.cancelled);
+                if(metrics.tileReads==request.maxTileReads)return R.failure(MosaicError.tileBudgetExceeded);
                 ++metrics.tileReads;size_t calls;bool copied;
                 const tileWidth=min(tw,plans[0].level.width-tx*tw),tileHeight=min(th,plans[0].level.height-ty*th);
                 const status=sources[0].read(plans[0].selection.index,tx,ty,
@@ -590,7 +589,7 @@ private MosaicError directBlock(scope const MosaicSource[] sources,
                         copied=true;return true;
                     });
                 if(!((status==MosaicTileStatus.ready&&calls==1&&copied)||
-                    (status==MosaicTileStatus.missing&&calls==0)))return MosaicError.readFailure;
+                    (status==MosaicTileStatus.missing&&calls==0)))return R.failure(MosaicError.readFailure);
                 if(status==MosaicTileStatus.missing)
                     foreach(y;y0..y1)foreach(x;x0..x1)bytes[5*(y*stride+x)+4]=0;
             }
@@ -598,7 +597,7 @@ private MosaicError directBlock(scope const MosaicSource[] sources,
         }
         y0=y1;
     }
-    return MosaicError.none;
+    return R.success();
 }
 
 // Exact integer coordinate arithmetic up to 2^30 per axis. Bilinear clamping
@@ -654,37 +653,38 @@ private void interval(MosaicFilter filter, size_t start, size_t count,
 
  All sources must already share one grid and extent; no reprojection happens. Resampling is nearest (ties go to the right), bilinear (center mapping, clamped edges) or area (exact pixel-cell overlap). Quality weights are relative weights and do not describe how much of a pixel is covered. Alpha is mixed separately from validity.
 
- Memory use is explicit: two owned rasters, bounded scratch space and a small provenance record per source. Memory used by tile providers is theirs. The work grows with the number of filter taps, plus pixels times sources, plus the decoded tile bytes. Cancellation is cooperative and is checked before reads, blocks and publication. Any failure, cancellation or thrown exception leaves `published` unchanged. `Exception`s thrown by your callbacks return `callbackException`; `Error`s propagate. The result keeps no callbacks, views or leases of the inputs.
+ Memory use is explicit: two owned rasters, bounded scratch space and a small provenance record per source. Memory used by tile providers is theirs. The work grows with the number of filter taps, plus pixels times sources, plus the decoded tile bytes. Cancellation is cooperative and is checked before reads, blocks and publication. Any failure, cancellation or thrown exception returns no frame. `Exception`s thrown by your callbacks return `callbackException`; `Error`s propagate. The result keeps no callbacks, views or leases of the inputs.
 
  Params:
   sources = Ordered image sources, each a pyramid over the same extent. Their owners must stay alive during the call.
   request = Output size, region, resampling filter and resource limits.
-  published = Output: the new frame; changed only on success.
   metrics = Output: counts of the work and storage used; may change even when the call fails.
 
  Returns:
- `MosaicError.none` on success; any other value names the failure.
+ The new frame on success, otherwise a `MosaicError` naming the failure.
 +/
-MosaicError tryAssembleMosaicOwned(scope const MosaicSource[] sources,
-    scope ref const MosaicRequest request, ref MosaicFrame published,
+Result!(MosaicFrame, MosaicError) tryAssembleMosaicOwned(scope const MosaicSource[] sources,
+    scope ref const MosaicRequest request,
     out MosaicMetrics metrics) @safe
 {
+    alias R=Result!(MosaicFrame, MosaicError);
     MosaicFrame candidate;
-    const error=assembleCandidate(sources,request,candidate,metrics);
-    if(error==MosaicError.none)published=candidate;
-    return error;
+    const assembled=assembleCandidate(sources,request,candidate,metrics);
+    if(assembled.hasError)return R.failure(assembled.error());
+    return R.success(candidate);
 }
 
-private MosaicError assembleCandidate(bool privateDisplayBuffer=false)(scope const MosaicSource[] sources,
+private Result!(void, MosaicError) assembleCandidate(bool privateDisplayBuffer=false)(scope const MosaicSource[] sources,
     scope ref const MosaicRequest request,ref MosaicFrame candidate,
     out MosaicMetrics metrics) @safe
 {
-    if (!sources.length || sources.length > 16) return MosaicError.invalidSource;
+    alias R=Result!(void, MosaicError);
+    if (!sources.length || sources.length > 16) return R.failure(MosaicError.invalidSource);
     const w = request.targetWidth, h = request.targetHeight, r = request.region;
     if (!w || !h || w>maxAxis || h>maxAxis || !r.width || !r.height ||
         r.x>w || r.y>h || r.width>w-r.x || r.height>h-r.y ||
-        !request.maxSourceSamples || !request.maxTileReads) return MosaicError.invalidRequest;
-    if (request.filter<MosaicFilter.nearest || request.filter>MosaicFilter.area) return MosaicError.invalidFilter;
+        !request.maxSourceSamples || !request.maxTileReads) return R.failure(MosaicError.invalidRequest);
+    if (request.filter<MosaicFilter.nearest || request.filter>MosaicFilter.area) return R.failure(MosaicError.invalidFilter);
     MosaicSourceProvenance[16] storage;
     auto plans = storage[0 .. sources.length];
     size_t tilePixels;
@@ -694,25 +694,25 @@ private MosaicError assembleCandidate(bool privateDisplayBuffer=false)(scope con
             source.grid != sources[0].grid || !source.qualityPolicy.length || !source.qualityRevision.length ||
             !source.tileWidth || !source.tileHeight || source.tileWidth>256 || source.tileHeight>256 ||
             source.association != RgbaAlphaAssociation.straight || source.read is null)
-            return MosaicError.invalidSource;
-        if (!validQualityContributor(source.quality)) return MosaicError.invalidQuality;
+            return R.failure(MosaicError.invalidSource);
+        if (!validQualityContributor(source.quality)) return R.failure(MosaicError.invalidQuality);
         const chosen = trySelectOverviewLevel(source.levels, w, h);
         if (chosen.hasError)
-            return MosaicError.invalidSource;
+            return R.failure(MosaicError.invalidSource);
         const selected = chosen.value();
         foreach (level; source.levels)
-            if (level.width>maxAxis || level.height>maxAxis) return MosaicError.invalidSource;
+            if (level.width>maxAxis || level.height>maxAxis) return R.failure(MosaicError.invalidSource);
         const level = source.levels[selected.index];
         if (request.filter == MosaicFilter.area && (w>level.width || h>level.height))
-            return MosaicError.invalidFilter;
+            return R.failure(MosaicError.invalidFilter);
         plans[i] = MosaicSourceProvenance(source.identity, source.revision, source.grid,
             source.qualityPolicy, source.qualityRevision, selected, level,
             source.tileWidth, source.tileHeight, source.quality, source.qualityRead !is null);
         tilePixels = max(tilePixels, source.tileWidth*source.tileHeight);
     }
-    if (r.width > cast(size_t)ptrdiff_t.max / 5 / r.height) return MosaicError.resultExceedsBudget;
+    if (r.width > cast(size_t)ptrdiff_t.max / 5 / r.height) return R.failure(MosaicError.resultExceedsBudget);
     metrics.resultBytes = r.width*r.height*5;
-    if (metrics.resultBytes>request.maxResultBytes) return MosaicError.resultExceedsBudget;
+    if (metrics.resultBytes>request.maxResultBytes) return R.failure(MosaicError.resultExceedsBudget);
     const direct=sources.length==1 && (request.filter==MosaicFilter.nearest ||
         (plans[0].level.width==w && plans[0].level.height==h));
     if(direct)return renderCandidate!(privateDisplayBuffer,true,MosaicFilter.unspecified)(sources,plans,request,tilePixels,candidate,metrics);
@@ -721,17 +721,18 @@ private MosaicError assembleCandidate(bool privateDisplayBuffer=false)(scope con
         case MosaicFilter.nearest:return renderCandidate!(privateDisplayBuffer,false,MosaicFilter.nearest)(sources,plans,request,tilePixels,candidate,metrics);
         case MosaicFilter.bilinear:return renderCandidate!(privateDisplayBuffer,false,MosaicFilter.bilinear)(sources,plans,request,tilePixels,candidate,metrics);
         case MosaicFilter.area:return renderCandidate!(privateDisplayBuffer,false,MosaicFilter.area)(sources,plans,request,tilePixels,candidate,metrics);
-        case MosaicFilter.unspecified:return MosaicError.invalidFilter;
+        case MosaicFilter.unspecified:return R.failure(MosaicError.invalidFilter);
     }
 }
 
 // Sampling/ownership capabilities are fixed before entering the hot worker.
 // The general worker carries no per-pixel direct-display branch or byte buffer.
-private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,MosaicFilter filter)(
+private Result!(void, MosaicError) renderCandidate(bool privateDisplayBuffer,bool direct,MosaicFilter filter)(
     scope const MosaicSource[] sources,scope const MosaicSourceProvenance[] validatedPlans,
     scope ref const MosaicRequest request,size_t tilePixels,ref MosaicFrame candidate,
     ref MosaicMetrics metrics) @safe
 {
+    alias R=Result!(void, MosaicError);
     // Keep validated invariant plans local to the worker, separate from foreign
     // provider storage and writable pixel addresses.
     MosaicSourceProvenance[16] localPlans;
@@ -743,7 +744,7 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
     metrics.workBytes = metrics.tileCacheBytes + (direct?0:count*LinearSample.sizeof) +
         count*QualityContributor.sizeof + sources.length*(QualityContributor.sizeof+double.sizeof) + (direct?blockPixels*5:0) +
         (direct ? (256+16)*size_t.sizeof : 0);
-    if (metrics.workBytes>request.maxWorkBytes) return MosaicError.workExceedsBudget;
+    if (metrics.workBytes>request.maxWorkBytes) return R.failure(MosaicError.workExceedsBudget);
     Job job;
     job.slotBytes = tilePixels*5;
     Scratch!LinearSample samples;
@@ -753,7 +754,7 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
     if ((!direct && (!job.tileBytes.allocate(metrics.tileCacheBytes) || !samples.allocate(count))) ||
         !factors.allocate(count) || !pixelFactors.allocate(sources.length) || !weights.allocate(sources.length) ||
         (direct && !outputBytes.allocate(blockPixels*5)))
-        return MosaicError.allocationFailure;
+        return R.failure(MosaicError.allocationFailure);
     bool reusable;
     static if(privateDisplayBuffer)
     if(candidate.rgba.view().width==r.width&&candidate.rgba.view().height==r.height&&
@@ -768,7 +769,7 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
     {
         candidate=MosaicFrame.init;
         if (!allocateRaster(r.width, r.height, 4, candidate.rgba) ||
-            !allocateRaster(r.width, r.height, 1, candidate.validity)) return MosaicError.allocationFailure;
+            !allocateRaster(r.width, r.height, 1, candidate.validity)) return R.failure(MosaicError.allocationFailure);
         metrics.allocatedOutputBytes=metrics.resultBytes;
     }
     metrics.reusedOutput=reusable;
@@ -781,13 +782,13 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
     bool writableRgba, writableMask;
     scope auto output = candidate.rgba.tryWritableView(writableRgba);
     scope auto mask = candidate.validity.tryWritableView(writableMask);
-    if (!writableRgba || !writableMask) return MosaicError.allocationFailure;
+    if (!writableRgba || !writableMask) return R.failure(MosaicError.allocationFailure);
     try
     {
         for (size_t top=0; top<r.height; top+=blockHeight)
         for (size_t start=0; start<r.width; start+=block)
         {
-            if (request.cancelled !is null && request.cancelled()) return MosaicError.cancelled;
+            if (request.cancelled !is null && request.cancelled()) return R.failure(MosaicError.cancelled);
             const length = min(block, r.width-start);
             const height = min(blockHeight, r.height-top);
             foreach (s; 0 .. sources.length)
@@ -802,26 +803,27 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
                     auto row = factors[][base .. base+length];
                     row[] = plans[s].quality;
                     if (sources[s].qualityRead !is null && !sources[s].qualityRead(plans[s].selection.index,
-                        Region2D(r.x+start, r.y+top+yy, length, 1), row)) return MosaicError.invalidQuality;
+                        Region2D(r.x+start, r.y+top+yy, length, 1), row)) return R.failure(MosaicError.invalidQuality);
                     foreach (xx; 0 .. length)
                     {
-                        if (!validQualityContributor(row[xx])) return MosaicError.invalidQuality;
+                        if (!validQualityContributor(row[xx])) return R.failure(MosaicError.invalidQuality);
                         static if(!direct)
                         {
                             samples[][base+xx] = LinearSample.init;
                             if (!row[xx].valid || !row[xx].coverage || !row[xx].quality || !row[xx].preference) continue;
-                            const error = job.resample!filter(sources, plans, request, s, r.x+start+xx, r.y+top+yy,
-                                metrics, samples[][base+xx]);
-                            if (error != MosaicError.none) return error;
+                            MosaicError reason;
+                            if (!job.resample!filter(sources, plans, request, s, r.x+start+xx, r.y+top+yy,
+                                metrics, samples[][base+xx], reason))
+                                return R.failure(reason);
                         }
                     }
                 }
             }
             if(direct)
             {
-                const error=directBlock(sources,plans,request,r.x+start,r.y+top,length,height,block,
+                const blockStatus=directBlock(sources,plans,request,r.x+start,r.y+top,length,height,block,
                     factors[],outputBytes[],metrics);
-                if(error!=MosaicError.none)return error;
+                if(blockStatus.hasError)return blockStatus;
             }
             else foreach (yy; 0 .. height) foreach (xx; 0 .. length)
             {
@@ -856,12 +858,12 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
                     foreach (c; 0 .. 3) mixed[c] = min(mixed[3], max(0.0, mixed[c]));
                     const straight = unpremultiply(Premultiplied!LinearSRgbd(
                         LinearSRgbd(mixed[0], mixed[1], mixed[2]), mixed[3]));
-                    if (!tryToSRgb8(straight.color.toSRgb, encoded)) return MosaicError.readFailure;
+                    if (!tryToSRgb8(straight.color.toSRgb, encoded)) return R.failure(MosaicError.readFailure);
                 }
                 const ubyte[4] bytes = [encoded.r, encoded.g, encoded.b, alpha];
                 foreach(c;0..4)
-                    if(!output.trySetSample(c,start+xx,top+yy,bytes[c]))return MosaicError.readFailure;
-                if(!mask.trySetSample(0,start+xx,top+yy,cast(ubyte)valid))return MosaicError.readFailure;
+                    if(!output.trySetSample(c,start+xx,top+yy,bytes[c]))return R.failure(MosaicError.readFailure);
+                if(!mask.trySetSample(0,start+xx,top+yy,cast(ubyte)valid))return R.failure(MosaicError.readFailure);
             }
             // Validate each destination plane once per block. Stores remain
             // scoped raster-d operations; no writable pointer escapes.
@@ -876,13 +878,13 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
                     }
                 };
                 if (c<4 ? !withPlane(output,c,writeBlock) : !withPlane(mask,0,writeBlock))
-                    return MosaicError.readFailure;
+                    return R.failure(MosaicError.readFailure);
             }
         }
-        if (request.cancelled !is null && request.cancelled()) return MosaicError.cancelled;
+        if (request.cancelled !is null && request.cancelled()) return R.failure(MosaicError.cancelled);
     }
-    catch (Exception) { return MosaicError.callbackException; }
-    return MosaicError.none;
+    catch (Exception) { return R.failure(MosaicError.callbackException); }
+    return R.success();
 }
 
 /// Missing tiles publish explicit NoData, independently of transparent pixels.
@@ -902,8 +904,10 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
     request.region=Region2D(0,0,1,1); request.filter=MosaicFilter.nearest;
     request.maxResultBytes=5; request.maxWorkBytes=4096;
     request.maxSourceSamples=request.maxTileReads=1;
-    MosaicFrame frame; MosaicMetrics metrics;
-    assert(tryAssembleMosaicOwned([source],request,frame,metrics)==MosaicError.none);
+    MosaicMetrics metrics;
+    auto assembled=tryAssembleMosaicOwned([source],request,metrics);
+    assert(assembled.hasValue);
+    MosaicFrame frame=assembled.value();
     ubyte validity=255;
     assert(frame.validity.view().trySample(0,0,0,validity) && validity==0);
     assert(metrics.resultBytes==5 && metrics.tileReads==1);
@@ -912,11 +916,11 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
 // Invalid requests never call the provider or replace an existing frame.
 @safe unittest
 {
-    MosaicFrame frame;
     MosaicRequest request;
     MosaicMetrics metrics;
-    assert(tryAssembleMosaicOwned(null, request, frame, metrics) == MosaicError.invalidSource);
-    assert(frame.rgba.view().planeCount == 0 && metrics.tileReads == 0);
+    const assembled = tryAssembleMosaicOwned(null, request, metrics);
+    assert(assembled.hasError && assembled.error() == MosaicError.invalidSource);
+    assert(metrics.tileReads == 0);
 }
 
 @safe pure nothrow @nogc unittest
@@ -951,8 +955,10 @@ private MosaicError renderCandidate(bool privateDisplayBuffer,bool direct,Mosaic
     MosaicRequest request;request.targetWidth=request.targetHeight=2;
     request.region=Region2D(0,0,2,2);request.filter=MosaicFilter.bilinear;
     request.maxResultBytes=20;request.maxWorkBytes=4096;request.maxSourceSamples=4;request.maxTileReads=4;
-    MosaicFrame frame;MosaicMetrics metrics;
-    assert(tryAssembleMosaicOwned([source],request,frame,metrics)==MosaicError.none);
+    MosaicMetrics metrics;
+    auto assembled=tryAssembleMosaicOwned([source],request,metrics);
+    assert(assembled.hasValue);
+    MosaicFrame frame=assembled.value();
     foreach(y;0..2)foreach(x;0..2){ubyte value;
         assert(frame.rgba.view().trySample(0,x,y,value)&&value==17);
         assert(frame.validity.view().trySample(0,x,y,value)&&value==1);}

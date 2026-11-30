@@ -1,14 +1,15 @@
 module mosaic_positive;
 import imagery.mosaic.multiresolution;
+import imagery.result : Result;
 import raster : RasterView;
 
-static assert(MosaicError.init==MosaicError.notAttempted);
+static assert(Result!(MosaicFrame,MosaicError).init.isEmpty);
 static assert(MosaicFilter.init==MosaicFilter.unspecified);
 
-@safe MosaicError assemble(scope const MosaicSource[] input,
-    scope ref const MosaicRequest options, ref MosaicFrame frame, out MosaicMetrics receipt)
+@safe Result!(MosaicFrame,MosaicError) assemble(scope const MosaicSource[] input,
+    scope ref const MosaicRequest options, out MosaicMetrics receipt)
 {
-    return tryAssembleMosaicOwned(sources:input,request:options,published:frame,metrics:receipt);
+    return tryAssembleMosaicOwned(sources:input,request:options,metrics:receipt);
 }
 
 // The positive consumer uses the same scoped arguments as the rejected escape.
