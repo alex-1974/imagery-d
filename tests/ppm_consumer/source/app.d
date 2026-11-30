@@ -224,10 +224,10 @@ private void stretchMain(string[] args)
         Region2D(0, 0, image.width, image.height), histogram) ==
         RgbHistogramError.none, "RGB histogram for contrast stretch");
 
-    ubyte[256][3] lut;
-    require(tryRgbPercentileStretchLut(histogram,
-        to!uint(args[4]), to!uint(args[5]), lut),
-        "invalid contrast percentiles");
+    const stretch = tryRgbPercentileStretchLut(histogram,
+        to!uint(args[4]), to!uint(args[5]));
+    require(stretch.hasValue, "invalid contrast percentiles");
+    const lut = stretch.value();
 
     writeMappedP6(image, outputPath, lut, "M3_RGB_STRETCH_PPM_COMPLETE");
 }
@@ -245,9 +245,9 @@ private void equalizeMain(string[] args)
     require(tryRgbHistogram256(source.view(),
         Region2D(0, 0, image.width, image.height), histogram) ==
         RgbHistogramError.none, "RGB histogram for equalization");
-    ubyte[256][3] lut;
-    require(tryRgbEqualizationLut(histogram, lut),
-        "invalid RGB equalization histogram");
+    const equalized = tryRgbEqualizationLut(histogram);
+    require(equalized.hasValue, "invalid RGB equalization histogram");
+    const lut = equalized.value();
     writeMappedP6(image, outputPath, lut, "M3_RGB_EQUALIZE_PPM_COMPLETE");
 }
 

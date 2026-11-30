@@ -70,7 +70,7 @@ void ordinaryPublicCalls()
 // invocation, must be compile-valid in DMD/LDC DIP1000 contexts.
 import imagery : RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbCumulativeCounts, tryRgbPercentile, tryRgbPercentileStretchLut,
-    tryRgbEqualizationLut;
+    tryRgbEqualizationLut, Result;
 static assert(RgbHistogramError.init == RgbHistogramError.notAttempted);
 @safe RgbHistogramError safelyHistogram(
     scope RasterView!ubyte rgb, scope RasterView!ubyte selection)
@@ -83,27 +83,22 @@ static assert(RgbHistogramError.init == RgbHistogramError.notAttempted);
         rgb: rgb, roi: Region2D(0, 0, 1, 1),
         selection: selection, published: published);
     assert(withoutMask == RgbHistogramError.invalidSource);
-    ulong[256][3] cumulative;
-    ubyte[3] percentile;
-    assert(tryRgbCumulativeCounts(published, cumulative));
-    assert(!tryRgbPercentile(published, 50, percentile));
-    ubyte[256][3] lut;
-    assert(!tryRgbPercentileStretchLut(published, 1, 99, lut));
-    assert(!tryRgbEqualizationLut(published, lut));
+    assert(tryRgbCumulativeCounts(published).hasValue);
+    assert(tryRgbPercentile(published, 50).hasError);
+    assert(tryRgbPercentileStretchLut(published, 1, 99).hasError);
+    assert(tryRgbEqualizationLut(published).hasError);
     return withMask;
 }
 
 // The derived lookup can run in a no-GC, nonthrowing pure consumer.
-@safe pure nothrow @nogc bool safelyBuildContrastLut(
-    const ref RgbHistogram256 histogram,
-    ref ubyte[256][3] published)
+@safe pure nothrow @nogc Result!(ubyte[256][3], RgbHistogramError)
+safelyBuildContrastLut(const ref RgbHistogram256 histogram)
 {
-    return tryRgbPercentileStretchLut(histogram, 1, 99, published);
+    return tryRgbPercentileStretchLut(histogram, 1, 99);
 }
 
-@safe pure nothrow @nogc bool safelyBuildEqualizationLut(
-    const ref RgbHistogram256 histogram,
-    ref ubyte[256][3] published)
+@safe pure nothrow @nogc Result!(ubyte[256][3], RgbHistogramError)
+safelyBuildEqualizationLut(const ref RgbHistogram256 histogram)
 {
-    return tryRgbEqualizationLut(histogram, published);
+    return tryRgbEqualizationLut(histogram);
 }

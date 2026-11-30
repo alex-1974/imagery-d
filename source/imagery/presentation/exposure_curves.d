@@ -309,6 +309,8 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
   settings = Finite stop adjustment in [-32,32].
   output = Receives the clipped sample; reset to NaN on entry and on early failure.
 
+ The exposure functions call this once per sample, so it reports failure as a plain `bool`, without a reason, instead of a `Result`.
+
  Returns:
  `true` on success; `false` for invalid stops or a nonfinite input.
 +/

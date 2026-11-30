@@ -93,8 +93,9 @@ members, and no new enum may start with `none = 0`.
 | `…Error tryX(…, out T value)` | `Result!(T, …Error)` |
 | `…Error tryX(…)` writing to a buffer | `Result!(void, …Error)` |
 | `…Result` structs with `status` and `ok` (for example `RgbMaterializationResult`) | `Result!(T, …Error)` |
-| `bool tryX(…)` with several failure reasons (`tryRgbPercentile`, `tryRgbCumulativeCounts`, `tryRgbPercentileStretchLut`, `tryRgbEqualizationLut`, `tryRgbHistogramMatchingLut`, `tryExposure`, `tryRegionQuality`) | `Result!(T, …Error)` |
+| `bool tryX(…)` with several failure reasons (`tryRgbPercentile`, `tryRgbCumulativeCounts`, `tryRgbPercentileStretchLut`, `tryRgbEqualizationLut`, `tryRgbHistogramMatchingLut`, `tryRegionQuality`) | `Result!(T, …Error)` |
 | `bool tryQualityWeights`, `bool tryCopyTo` (one failure reason) | stay `bool` |
+| `bool tryExposure` (one value per call, runs once per sample) | stays `bool`: a hot path |
 | silent `void` operators in `primitives.d` | `Result!(void, ImageOpError)` |
 | `connectedComponents` (count) | `Result!(size_t, ImageOpError)` as `tryConnectedComponents`; the old name is deprecated |
 | `*Parallel` functions returning `ParallelRowsResult` | `Result!(void, ImageOpError)` |
@@ -167,8 +168,17 @@ Done in the 0.5.0 work: `imagery.result` (`ImageOpError`, `ImageOpResult`,
 `imagery.analysis.primitives`, including the `*Parallel` forms and
 `tryConnectedComponents`. A first measurement is in
 [docs/performance/result-boundary-2026-11-29.md](../performance/result-boundary-2026-11-29.md).
-Still to do: the `bool try…` functions, the status enums and the `…Result`
-structs in the other modules.
+The `bool try…` functions with several failure reasons are converted:
+`tryRgbCumulativeCounts`, `tryRgbPercentile`, `tryRgbPercentileStretchLut`,
+`tryRgbEqualizationLut` and `tryRgbHistogramMatchingLut` return
+`Result!(T, RgbHistogramError)` (new members `invalidHistogram` and
+`invalidPercentile`; the derived values belong to the histogram domain, so they
+share its enum). `tryRegionQuality` returns
+`Result!(RegionQuality, RegionQualityError)`; `noUsableSamples` is a reason a caller
+acts on, so it gets its own enum. `tryExposure` stays `bool`: the exposure
+functions call it once per sample.
+Still to do: the status enums (including `RgbHistogramError.notAttempted` and
+`none`) and the `…Result` structs in the other modules.
 
 ## Migration
 

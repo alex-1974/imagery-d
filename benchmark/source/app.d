@@ -254,13 +254,13 @@ void qualitySweep(size_t size,size_t repeats)
     auto scratch=new double[input.length];
     long[] times;ulong allocated;double checksum=0;
     foreach(run;0..repeats+1) {
-        RegionQuality result;
         const before=GC.stats().allocatedInCurrentThread;
         const start=MonoTime.currTime;
-        const ok=tryRegionQuality(input,size,size,scratch,result);
+        const measured=tryRegionQuality(input,size,size,scratch);
         const elapsed=(MonoTime.currTime-start).total!"nsecs";
         const bytes=GC.stats().allocatedInCurrentThread-before;
-        if(!ok)throw new Exception("Quality benchmark needs an interior");
+        if(!measured.hasValue)throw new Exception("Quality benchmark needs an interior");
+        const result=measured.value();
         if(run) {times~=elapsed;allocated+=bytes;}
         checksum+=result.noiseSigma+result.gradientEnergy+result.detailFrequency+result.samples;
     }

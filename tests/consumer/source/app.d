@@ -663,9 +663,9 @@ private void runRgbHistogramAudit()
                 need(delta >= -1.0e-12 && delta <= 1.0e-12,
                     "RGB independent mean");
             }
-            ulong[256][3] cumulative;
-            need(tryRgbCumulativeCounts(observed, cumulative),
-                "RGB cumulative counts accepted");
+            const cumulativeResult = tryRgbCumulativeCounts(observed);
+            need(cumulativeResult.hasValue, "RGB cumulative counts accepted");
+            const cumulative = cumulativeResult.value();
             foreach (channel; 0 .. 3)
             {
                 ulong count;
@@ -678,11 +678,17 @@ private void runRgbHistogramAudit()
             }
             foreach (percentile; [0U, 1U, 50U, 99U, 100U])
             {
-                ubyte[3] actual;
-                need(tryRgbPercentile(observed, percentile, actual) ==
-                    (included != 0), "RGB percentile availability");
+                const percentileResult = tryRgbPercentile(observed, percentile);
+                need(percentileResult.hasValue == (included != 0),
+                    "RGB percentile availability");
                 if (included == 0)
+                {
+                    need(percentileResult.error() ==
+                        RgbHistogramError.invalidHistogram,
+                        "RGB percentile of an empty histogram");
                     continue;
+                }
+                const actual = percentileResult.value();
                 const rank = percentile == 0 ? 1UL :
                     (percentile * included + 99) / 100;
                 foreach (channel; 0 .. 3)
@@ -700,9 +706,9 @@ private void runRgbHistogramAudit()
                     }
                 }
             }
-            ubyte[256][3] lut;
-            need(tryRgbPercentileStretchLut(observed, 1, 99, lut) ==
-                (included != 0), "RGB contrast LUT availability");
+            const lutResult = tryRgbPercentileStretchLut(observed, 1, 99);
+            need(lutResult.hasValue == (included != 0),
+                "RGB contrast LUT availability");
             if (included != 0)
                 foreach (channel; 0 .. 3)
                 {
@@ -734,16 +740,17 @@ private void runRgbHistogramAudit()
                             expected = cast(uint)(
                                 cast(double)(v - bounds[0]) * 255 /
                                 (bounds[1] - bounds[0]) + 0.5);
-                        need(lut[channel][v] == expected,
+                        need(lutResult.value()[channel][v] == expected,
                             "RGB independent contrast LUT mapping");
                         if (v != 0)
-                            need(lut[channel][v - 1] <= lut[channel][v],
+                            need(lutResult.value()[channel][v - 1] <=
+                                lutResult.value()[channel][v],
                                 "RGB contrast LUT monotonicity");
                     }
                 }
-            ubyte[256][3] equalized;
-            need(tryRgbEqualizationLut(observed, equalized) ==
-                (included != 0), "RGB equalization LUT availability");
+            const equalizedResult = tryRgbEqualizationLut(observed);
+            need(equalizedResult.hasValue == (included != 0),
+                "RGB equalization LUT availability");
             if (included != 0)
                 foreach (channel; 0 .. 3)
                 {
@@ -763,11 +770,11 @@ private void runRgbHistogramAudit()
                             : count <= firstCount ? 0U
                             : cast(uint)(255.0 * (count - firstCount) /
                                 (included - firstCount) + 0.5);
-                        need(equalized[channel][v] == expected,
+                        need(equalizedResult.value()[channel][v] == expected,
                             "RGB independent equalization LUT mapping");
                         if (v != 0)
-                            need(equalized[channel][v - 1] <=
-                                equalized[channel][v],
+                            need(equalizedResult.value()[channel][v - 1] <=
+                                equalizedResult.value()[channel][v],
                                 "RGB equalization LUT monotonicity");
                     }
                 }

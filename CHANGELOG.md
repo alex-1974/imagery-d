@@ -26,6 +26,21 @@
 - **Migration:** `connectedComponents` is deprecated. Use
   `tryConnectedComponents`, which returns `Result!(size_t, ImageOpError)`, so
   that an empty or mismatched mask is no longer reported as zero regions.
+- **Migration:** the RGB histogram helpers return a value instead of filling a
+  `ref` argument, as `Result!(T, RgbHistogramError)`. Old call:
+  `tryRgbPercentile(h, 50, values)` returned `bool`. New call:
+  `const r = tryRgbPercentile(h, 50);`, then `r.value()` on success. The same
+  holds for `tryRgbCumulativeCounts`, `tryRgbPercentileStretchLut`,
+  `tryRgbEqualizationLut` and `tryRgbHistogramMatchingLut`. A failure now says
+  why: `invalidHistogram` for an empty or inconsistent histogram,
+  `invalidPercentile` for a percentile above 100 or a lower percentile that is not
+  below the upper one.
+- **Migration:** `tryRegionQuality` returns
+  `Result!(RegionQuality, RegionQualityError)` and no longer takes the output as
+  an argument. The reasons are `invalidSize`, `scratchTooShort` and
+  `noUsableSamples`.
+- `tryExposure` keeps returning `bool`. It runs once per sample inside the exposure
+  functions, so it follows the hot-path rule of ADR 0028.
 - `gradientMagnitude` now rejects a size that does not match `src`; before, it
   wrote a plane of zeros.
 

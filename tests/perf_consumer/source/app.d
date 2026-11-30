@@ -1635,10 +1635,9 @@ private ubyte[256][3] preparedRgbLut(scope RasterView!ubyte source)
         Region2D(0, 0, source.width, source.height), maskOwner.view(),
         histogram) == RgbHistogramError.none,
         "masked RGB histogram for prepared LUT");
-    ubyte[256][3] lut;
-    need(tryRgbPercentileStretchLut(histogram, 1, 99, lut),
-        "prepared RGB percentile LUT");
-    return lut;
+    const lut = tryRgbPercentileStretchLut(histogram, 1, 99);
+    need(lut.hasValue, "prepared RGB percentile LUT");
+    return lut.value();
 }
 
 private void validateFusedRgbLayouts()

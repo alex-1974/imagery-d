@@ -117,21 +117,25 @@ void main()
         histogram.bins[2][255] == 1 && histogram.bins[2][17] == 1 &&
         histogram.mean == [64.0, 128.0, 136.0],
         "archived independent RGB bins and means");
-    ulong[256][3] cumulative;
-    ubyte[3] percentile;
-    verify(tryRgbCumulativeCounts(histogram, cumulative) &&
-        cumulative[0][127] == 1 && cumulative[0][255] == 2 &&
-        tryRgbPercentile(histogram, 50, percentile) &&
-        percentile == [0, 64, 17],
+    const cumulativeResult = tryRgbCumulativeCounts(histogram);
+    const percentileResult = tryRgbPercentile(histogram, 50);
+    verify(cumulativeResult.hasValue &&
+        cumulativeResult.value()[0][127] == 1 &&
+        cumulativeResult.value()[0][255] == 2 &&
+        percentileResult.hasValue &&
+        percentileResult.value() == [0, 64, 17],
         "archived RGB cumulative and percentile API");
-    ubyte[256][3] lut;
-    verify(tryRgbPercentileStretchLut(histogram, 0, 100, lut) &&
-        lut[0][0] == 0 && lut[0][128] == 255 &&
+    const stretch = tryRgbPercentileStretchLut(histogram, 0, 100);
+    verify(stretch.hasValue, "archived RGB percentile stretch LUT built");
+    ubyte[256][3] lut = stretch.value();
+    verify(lut[0][0] == 0 && lut[0][128] == 255 &&
         lut[1][64] == 0 && lut[1][192] == 255 &&
         lut[2][17] == 0 && lut[2][255] == 255,
         "archived RGB percentile stretch LUT");
-    verify(tryRgbEqualizationLut(histogram, lut) &&
-        lut[0][0] == 0 && lut[0][127] == 0 && lut[0][128] == 255 &&
+    const equalized = tryRgbEqualizationLut(histogram);
+    verify(equalized.hasValue, "archived RGB equalization LUT built");
+    lut = equalized.value();
+    verify(lut[0][0] == 0 && lut[0][127] == 0 && lut[0][128] == 255 &&
         lut[1][64] == 0 && lut[1][192] == 255 &&
         lut[2][17] == 0 && lut[2][255] == 255,
         "archived RGB equalization LUT");
