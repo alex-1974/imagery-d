@@ -9,7 +9,7 @@ import raster.region : Region2D;
         blockEdge:64, maxScratchBytes:componentScratchBytes(1024),
         provenance:ComponentProvenance("consumer", "revision", "grid"), cancelled:null);
 }
-static assert(!ComponentResult.init.ok);
+static assert(!ComponentResult.init.hasValue);
 
 @safe LabelWriter stageInto(uint[] destination)
 {

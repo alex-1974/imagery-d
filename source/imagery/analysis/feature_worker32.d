@@ -17,6 +17,7 @@ Prepared scalar-image feature evaluation with float32 output planes.
 module imagery.analysis.feature_worker32;
 
 public import imagery.analysis.feature_regions : Feature;
+import imagery.result : Result;
 import imagery.analysis.feature_regions : Sample, Point, Value,
     describeTileKernel, evaluate, usesLocalMoments, fromLocalMoments;
 public import imagery.analysis.feature_parameters;
@@ -55,14 +56,11 @@ unittest
     assert(worker.halo==3);
 }
 
-/// `.init` is not success. Evaluation reports errors before changing published
-/// buffers. Individual missing/unrepresentable samples use the result masks.
+/++
+ Why a feature evaluation failed. A failed call reports the error before changing published buffers. Individual missing or unrepresentable samples use the result masks.
++/
 enum FeatureWorkerError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Required preparation has not completed. +/
     notPrepared,
     /++ The requested pixel rectangle is empty or outside the source extent. +/
@@ -79,8 +77,9 @@ unittest
     Float32FeatureWorker worker;
     RasterPlaneWindow!double empty;
     FeaturePlanes32 result;
-    assert(worker.tryEvaluate(empty,Region2D(0,0,1,1),result)==FeatureWorkerError.notPrepared);
-    assert(result.validity.length==0 && FeatureWorkerError.init!=FeatureWorkerError.none);
+    const status=worker.tryEvaluate(empty,Region2D(0,0,1,1),result);
+    assert(status.hasError && status.error()==FeatureWorkerError.notPrepared);
+    assert(result.validity.length==0);
 }
 
 /// Borrowed SoA result, valid until the worker's next successful evaluation or
@@ -539,21 +538,22 @@ struct Float32FeatureWorker
       mask = Optional byte mask with the same size as the window; nonzero marks a valid pixel.
 
      Returns:
- `FeatureWorkerError.none` on success; any other value names the failure.
+ Success, or a `FeatureWorkerError` that names the failure.
 +/
-    FeatureWorkerError tryEvaluate(T)(scope ref const RasterPlaneWindow!T input,
+    Result!(void, FeatureWorkerError) tryEvaluate(T)(scope ref const RasterPlaneWindow!T input,
         Region2D core,out FeaturePlanes32 result,
         scope const RasterPlaneWindow!ubyte mask=RasterPlaneWindow!ubyte.init) nothrow @nogc
     if(is(T==float) || is(T==double))
     {
-        if(!ready)return FeatureWorkerError.notPrepared;
+    alias R = Result!(void, FeatureWorkerError);
+        if(!ready)return R.failure(FeatureWorkerError.notPrepared);
         if(core.empty || core.width>maxWidth || core.height>maxHeight ||
             core.x>input.width || core.y>input.height || core.width>input.width-core.x || core.height>input.height-core.y ||
             core.x<requiredHalo || core.y<requiredHalo ||
             input.width-core.x-core.width<requiredHalo || input.height-core.y-core.height<requiredHalo)
-            return FeatureWorkerError.invalidRegion;
+            return R.failure(FeatureWorkerError.invalidRegion);
         if(mask.width || mask.height) {
-            if(mask.width!=input.width || mask.height!=input.height)return FeatureWorkerError.invalidMask;
+            if(mask.width!=input.width || mask.height!=input.height)return R.failure(FeatureWorkerError.invalidMask);
             return evaluateTile!(T,true)(input,core,result,mask);
         }
         return evaluateTile!(T,false)(input,core,result,mask);
@@ -566,23 +566,23 @@ struct Float32FeatureWorker
         import raster : RasterView,withPlane;
         static bool processTile(scope ref const RasterView!double view,
             ref Float32FeatureWorker worker,Region2D core,
-            out FeaturePlanes32 result,out FeatureWorkerError status) nothrow @nogc
+            out FeaturePlanes32 result,out Result!(void,FeatureWorkerError) status) nothrow @nogc
         {
-            status=FeatureWorkerError.notAttempted;
             return withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
                 status=worker.tryEvaluate(input,core,result);
             });
         }
         RasterView!double empty;
         Float32FeatureWorker worker;
-        FeaturePlanes32 result;FeatureWorkerError status;
+        FeaturePlanes32 result;Result!(void,FeatureWorkerError) status;
         assert(!processTile(empty,worker,Region2D(0,0,1,1),result,status));
-        assert(status==FeatureWorkerError.notAttempted && result.validity.length==0);
+        assert(status.isEmpty && result.validity.length==0);
     }
 
-    private FeatureWorkerError evaluateTile(T,bool masked)(scope ref const RasterPlaneWindow!T input,
+    private Result!(void, FeatureWorkerError) evaluateTile(T,bool masked)(scope ref const RasterPlaneWindow!T input,
         Region2D core,out FeaturePlanes32 result,scope const RasterPlaneWindow!ubyte mask) nothrow @nogc
     {
+    alias R = Result!(void, FeatureWorkerError);
         const h=requiredHalo,wide=core.width+2*h,tall=core.height+2*h;
         const left=core.x-h,top=core.y-h,count=core.width*core.height;
         const rowFeature=basicRowFeature(selected)||structuralRowFeature(selected);
@@ -599,7 +599,7 @@ struct Float32FeatureWorker
                     value=cast(double)row.load(left+x);
                     available=isFinite(value);
                     if(available && domain==FeaturePlaneDomain.linearLuminance && (value<0 || value>1))
-                        return FeatureWorkerError.invalidLuminance;
+                        return R.failure(FeatureWorkerError.invalidLuminance);
                 }
                 // Clean rows never consume the mask. Initialize its common
                 // all-valid state in bulk; only missing samples need stores.
@@ -656,7 +656,7 @@ struct Float32FeatureWorker
         result.width=core.width;result.height=core.height;result.inputSampleBytes=T.sizeof;
         foreach(c;0..3)result.channels[c]=planes[c][0..count];
         result.validity=valid[0..count];result.orientationValid=oriented[0..count];result.rangeFailure=range[0..count];
-        return FeatureWorkerError.none;
+        return R.success();
     }
 }
 

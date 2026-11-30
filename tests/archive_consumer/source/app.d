@@ -108,9 +108,9 @@ void main()
     static assert(LevelsError.init == LevelsError.notAttempted);
     auto input = makeInput();
     auto selection = makeMask();
-    RgbHistogram256 histogram, selected;
-    verify(tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1), histogram)
-        == RgbHistogramError.none, "archived RGB histogram");
+    const histogramStatus = tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1));
+    verify(histogramStatus.hasValue, "archived RGB histogram");
+    const RgbHistogram256 histogram = histogramStatus.value();
     verify(histogram.includedPixels == 2 && histogram.excludedPixels == 0 &&
         histogram.bins[0][0] == 1 && histogram.bins[0][128] == 1 &&
         histogram.bins[1][64] == 1 && histogram.bins[1][192] == 1 &&
@@ -139,9 +139,11 @@ void main()
         lut[1][64] == 0 && lut[1][192] == 255 &&
         lut[2][17] == 0 && lut[2][255] == 255,
         "archived RGB equalization LUT");
-    verify(tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1),
-        selection.view(), selected) == RgbHistogramError.none &&
-        selected.includedPixels == 1 && selected.excludedPixels == 1 &&
+    const selectedStatus = tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1),
+        selection.view());
+    verify(selectedStatus.hasValue, "archived selection histogram call");
+    const RgbHistogram256 selected = selectedStatus.value();
+    verify(selected.includedPixels == 1 && selected.excludedPixels == 1 &&
         selected.mean == [0.0, 64.0, 255.0],
         "archived binary selection histogram");
     RasterLease!float output;

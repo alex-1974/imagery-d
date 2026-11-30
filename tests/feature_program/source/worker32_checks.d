@@ -1,6 +1,7 @@
 module worker32_checks;
 
 import imagery.analysis.feature_worker32;
+import imagery.result : Result;
 import imagery.analysis.feature_regions;
 import raster : RasterLease, OwnedByteResource, PlaneByteLayout, Region2D,
     tryAdoptMallocResource, tryImportOwnedRaster, RasterPlaneWindow, withPlane;
@@ -86,14 +87,14 @@ private void fixture(T)(bool rgb,ref WorkerMetrics metrics)
         auto pixels=owner!T(padded,pw,ph,true,true,2,3);
         auto validity=owner!ubyte(paddedMask,pw,ph,false,true,3,5);
         auto view=pixels.view(),validView=validity.view();
-        FeaturePlanes32 result;FeatureWorkerError status;
+        FeaturePlanes32 result;Result!(void,FeatureWorkerError) status;
         const before=GC.stats().allocatedInCurrentThread;
         enforce(withPlane(view,0,(scope ref const RasterPlaneWindow!T input) @safe nothrow @nogc {
             withPlane(validView,0,(scope ref const RasterPlaneWindow!ubyte selected) @safe nothrow @nogc {
                 status=worker.tryEvaluate(input,Region2D(halo,halo,w,h),result,selected);
             });
         }));
-        enforce(status==FeatureWorkerError.none && GC.stats().allocatedInCurrentThread==before,"Prepared worker evaluation allocated");
+        enforce(status.hasValue && GC.stats().allocatedInCurrentThread==before,"Prepared worker evaluation allocated");
         enforce(result.width==w && result.height==h && result.inputSampleBytes==T.sizeof);
         Engine reference;
         auto whole=new Value[w*h];
@@ -120,7 +121,7 @@ private void fixture(T)(bool rgb,ref WorkerMetrics metrics)
                 status=worker.tryEvaluate(input,roi,result,selected);
             });
         }));
-        enforce(status==FeatureWorkerError.none && GC.stats().allocatedInCurrentThread==repeatBefore);
+        enforce(status.hasValue && GC.stats().allocatedInCurrentThread==repeatBefore);
         foreach(i;0..35) {
             const previous=whole[(2+i/7)*w+3+i%7];
             enforce(result.validity[i]==previous.valid);
@@ -153,12 +154,12 @@ private void configured(P)(Feature feature,P parameters,bool rgb,ref WorkerMetri
         padded[y*pw+x]=values[sy*w+sx];
     }
     auto lease=owner!double(padded,pw,ph);auto view=lease.view();
-    FeaturePlanes32 result;FeatureWorkerError status;
+    FeaturePlanes32 result;Result!(void,FeatureWorkerError) status;
     const before=GC.stats().allocatedInCurrentThread;
     enforce(withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(halo,halo,w,h),result);
     }));
-    enforce(status==FeatureWorkerError.none && GC.stats().allocatedInCurrentThread==before);
+    enforce(status.hasValue && GC.stats().allocatedInCurrentThread==before);
     Source source;
     source.identity="configured-worker";source.revision="1";source.grid="pixels";source.unit="1";
     source.band=rgb?"RGB":"scalar";source.rgb=rgb;source.width=w;source.height=h;
@@ -190,22 +191,22 @@ private size_t failuresAndRange()
     double[9*9] values;values[]=1;
     auto lease=owner!double(values[],9,9);auto view=lease.view();
     Float32FeatureWorker worker;
-    FeaturePlanes32 result;FeatureWorkerError status;
+    FeaturePlanes32 result;Result!(void,FeatureWorkerError) status;
     withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     });
-    enforce(status==FeatureWorkerError.notPrepared && !result.validity.length);
+    enforce((status.hasError&&status.error()==FeatureWorkerError.notPrepared) && !result.validity.length);
     worker.prepare(Feature.gradient,7,7);
     withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     });
-    enforce(status==FeatureWorkerError.none);
+    enforce(status.hasValue);
     const previous=result.channels[0].dup;
     const retained=result;
     withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(0,0,7,7),result);
     });
-    enforce(status==FeatureWorkerError.invalidRegion && !result.validity.length && retained.channels[0]==previous);
+    enforce((status.hasError&&status.error()==FeatureWorkerError.invalidRegion) && !result.validity.length && retained.channels[0]==previous);
     bool rejected;
     try {worker.prepare(Feature.ridge,7,7,RidgeParams(0,3));}catch(Exception){rejected=true;}
     enforce(rejected && worker.halo==1 && retained.channels[0]==previous);
@@ -215,7 +216,7 @@ private size_t failuresAndRange()
             status=worker.tryEvaluate(input,Region2D(1,1,7,7),result,mask);
         });
     });
-    enforce(status==FeatureWorkerError.invalidMask && !result.validity.length && retained.channels[0]==previous);
+    enforce((status.hasError&&status.error()==FeatureWorkerError.invalidMask) && !result.validity.length && retained.channels[0]==previous);
 
     // Overflow is a representability mask, not a fake finite feature value.
     foreach(i,ref value;values)value=(cast(double)(i%9)+i/9)*1e100;
@@ -223,27 +224,27 @@ private size_t failuresAndRange()
     withPlane(hugeView,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     });
-    enforce(status==FeatureWorkerError.none);
+    enforce(status.hasValue);
     foreach(i;0..49)enforce(!result.validity[i] && result.rangeFailure[i] && !result.orientationValid[i]);
     foreach(i,ref value;values)value=(cast(double)(i%9)+i/9)*1e-50;
     auto tiny=owner!double(values[],9,9);auto tinyView=tiny.view();
     withPlane(tinyView,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     });
-    enforce(status==FeatureWorkerError.none);
+    enforce(status.hasValue);
     foreach(i;0..49)enforce(result.validity[i] && !result.rangeFailure[i] && !result.orientationValid[i] && result.channels[0][i]==0);
 
     worker.prepare(Feature.gradient,7,7,FeaturePlaneDomain.linearLuminance);
     withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     });
-    enforce(status==FeatureWorkerError.none);
+    enforce(status.hasValue);
     const good=result;const goodValues=result.channels[0].dup;
     const goodValid=result.validity.dup,goodRange=result.rangeFailure.dup;
     withPlane(hugeView,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     });
-    enforce(status==FeatureWorkerError.invalidLuminance && !result.validity.length && good.channels[0]==goodValues &&
+    enforce((status.hasError&&status.error()==FeatureWorkerError.invalidLuminance) && !result.validity.length && good.channels[0]==goodValues &&
         good.validity==goodValid && good.rangeFailure==goodRange);
 
     // A nonrepresentable first direction must not be replaced by a weaker
@@ -257,7 +258,7 @@ private size_t failuresAndRange()
         withPlane(pathView,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
             status=worker.tryEvaluate(input,Region2D(4,4,1,1),result);
         });
-        enforce(status==FeatureWorkerError.none);
+        enforce(status.hasValue);
         if(mode==0)enforce(!result.validity[0] && result.rangeFailure[0]);
         else enforce(result.validity[0] && !result.rangeFailure[0] && result.channels[0][0]==1);
     }
@@ -267,7 +268,7 @@ private size_t failuresAndRange()
     withPlane(mathView,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(4,4,1,1),result);
     });
-    enforce(status==FeatureWorkerError.none && !result.validity[0] && !result.rangeFailure[0]);
+    enforce(status.hasValue && !result.validity[0] && !result.rangeFailure[0]);
 
     foreach(feature;[Feature.localStatistics,Feature.pathOpening,Feature.openingProfile,Feature.gabor,Feature.lineResponse]) {
         Float32FeatureWorker maximum;
@@ -289,12 +290,12 @@ void checkWorker32(ref JSONValue root)
     auto view=lease.view();
     Float32FeatureWorker worker;worker.prepare(Feature.gradient,7,7);
     FeaturePlanes32 result;
-    FeatureWorkerError status;
+    Result!(void,FeatureWorkerError) status;
     const before=GC.stats().allocatedInCurrentThread;
     enforce(withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
         status=worker.tryEvaluate(input,Region2D(1,1,7,7),result);
     }));
-    enforce(status==FeatureWorkerError.none && result.validity[24] && result.orientationValid[24]);
+    enforce(status.hasValue && result.validity[24] && result.orientationValid[24]);
     enforce(GC.stats().allocatedInCurrentThread==before);
     double gaussianError=0;
     const gaussianCases=gaussian32Checks!float(gaussianError)+gaussian32Checks!double(gaussianError);
@@ -332,12 +333,12 @@ private void cleanMedianChecks()
             fixture==4?.5+0x1p-25+(cast(int)(i%3)-1)*double.epsilon:
             fixture==5?cast(double)(i%99)*0x1p-150:fixture==6?-0.0:cast(double)(i%17)*1e-300;
         auto lease=owner!double(samples,width,height);auto view=lease.view();
-        FeaturePlanes32 actual;FeatureWorkerError status;
+        FeaturePlanes32 actual;Result!(void,FeatureWorkerError) status;
         const before=GC.stats().allocatedInCurrentThread;
         enforce(withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
             status=worker.tryEvaluate(input,Region2D(1,1,9,7),actual);
         }));
-        enforce(status==FeatureWorkerError.none&&GC.stats().allocatedInCurrentThread==before);
+        enforce(status.hasValue&&GC.stats().allocatedInCurrentThread==before);
         foreach(y;0..7)foreach(x;0..9) {
             double[9] sorted;size_t at;
             foreach(dy;0..3)foreach(dx;0..3)sorted[at++]=samples[(y+dy)*width+x+dx];
@@ -366,14 +367,14 @@ private size_t gaussian32Checks(T)(ref double maximumError)
         if(fixture==7){samples[3*width+2]=T.nan;mask[5*width+5]=0;}
         auto lease=owner!T(samples,width,height,true,true,2,3);auto view=lease.view();
         auto maskLease=owner!ubyte(mask,width,height,false,true,3,2);auto maskView=maskLease.view();
-        FeaturePlanes32 actual;FeatureWorkerError status;
+        FeaturePlanes32 actual;Result!(void,FeatureWorkerError) status;
         const before=GC.stats().allocatedInCurrentThread;
         enforce(withPlane(view,0,(scope ref const RasterPlaneWindow!T input) @safe nothrow @nogc {
             withPlane(maskView,0,(scope ref const RasterPlaneWindow!ubyte validity) @safe nothrow @nogc {
                 status=worker.tryEvaluate(input,Region2D(1,1,cw,ch),actual,validity);
             });
         }));
-        enforce(status==FeatureWorkerError.none&&GC.stats().allocatedInCurrentThread==before);
+        enforce(status.hasValue&&GC.stats().allocatedInCurrentThread==before);
         Source source;source.identity="gaussian32-oracle";source.revision="1";source.grid="pixels";
         source.unit="1";source.band="scalar";source.width=width;source.height=height;
         source.read=(Region2D r,scope Sample[] values) {
@@ -409,7 +410,7 @@ private size_t gaussian32Checks(T)(ref double maximumError)
                 status=worker.tryEvaluate(input,Region2D(2,2,7,5),actual,validity);
             });
         }));
-        enforce(status==FeatureWorkerError.none&&GC.stats().allocatedInCurrentThread==beforePartial);
+        enforce(status.hasValue&&GC.stats().allocatedInCurrentThread==beforePartial);
         foreach(y;0..5)foreach(x;0..7) {
             const old=(y+1)*cw+x+1,current=y*7+x;
             enforce(actual.channels[0][current]==strength[old]&&actual.validity[current]==validSnapshot[old]&&

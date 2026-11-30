@@ -18,7 +18,7 @@ import std.json : JSONValue;
 import raster :
     OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
-import imagery : Levels, LevelsError, tryLevelsOwned,
+import imagery : Result, Levels, LevelsError, tryLevelsOwned,
     RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbPercentileStretchLut, tryRgbEqualizationLut,
     LuminanceStretchError, tryRgbLuminanceStretchOwned;
@@ -159,8 +159,7 @@ private void histogramMain(string[] args)
     const roi = Region2D(to!size_t(args[3]), to!size_t(args[4]),
         to!size_t(args[5]), to!size_t(args[6]));
     auto source = importRgb(image);
-    RgbHistogram256 record;
-    RgbHistogramError status;
+    Result!(RgbHistogram256, RgbHistogramError) status;
     if (args.length == 8)
     {
         require(getSize(args[7]) == image.width * image.height,
@@ -177,11 +176,12 @@ private void histogramMain(string[] args)
                 require(writer.trySetSample(0, x, y,
                     bytes[y * image.width + x]), "mask sample write");
         }
-        status = tryRgbHistogram256(source.view(), roi, selection.view(), record);
+        status = tryRgbHistogram256(source.view(), roi, selection.view());
     }
     else
-        status = tryRgbHistogram256(source.view(), roi, record);
-    require(status == RgbHistogramError.none, "invalid RGB histogram request");
+        status = tryRgbHistogram256(source.view(), roi);
+    require(status.hasValue, "invalid RGB histogram request");
+    const RgbHistogram256 record = status.value();
 
     JSONValue result;
     result["includedPixels"] = JSONValue(record.includedPixels);
@@ -219,10 +219,10 @@ private void stretchMain(string[] args)
         "output must be a new file; never overwrite input or an existing file");
     const image = readP6(sourcePath);
     auto source = importRgb(image);
-    RgbHistogram256 histogram;
-    require(tryRgbHistogram256(source.view(),
-        Region2D(0, 0, image.width, image.height), histogram) ==
-        RgbHistogramError.none, "RGB histogram for contrast stretch");
+    const counted = tryRgbHistogram256(source.view(),
+        Region2D(0, 0, image.width, image.height));
+    require(counted.hasValue, "RGB histogram for contrast stretch");
+    const RgbHistogram256 histogram = counted.value();
 
     const stretch = tryRgbPercentileStretchLut(histogram,
         to!uint(args[4]), to!uint(args[5]));
@@ -241,10 +241,10 @@ private void equalizeMain(string[] args)
         "output must be a new file; never overwrite input or an existing file");
     const image = readP6(sourcePath);
     auto source = importRgb(image);
-    RgbHistogram256 histogram;
-    require(tryRgbHistogram256(source.view(),
-        Region2D(0, 0, image.width, image.height), histogram) ==
-        RgbHistogramError.none, "RGB histogram for equalization");
+    const counted = tryRgbHistogram256(source.view(),
+        Region2D(0, 0, image.width, image.height));
+    require(counted.hasValue, "RGB histogram for equalization");
+    const RgbHistogram256 histogram = counted.value();
     const equalized = tryRgbEqualizationLut(histogram);
     require(equalized.hasValue, "invalid RGB equalization histogram");
     const lut = equalized.value();

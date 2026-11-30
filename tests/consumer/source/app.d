@@ -586,8 +586,6 @@ private void runOwnershipAudit()
 +/
 private void runRgbHistogramAudit()
 {
-    static assert(RgbHistogramError.init == RgbHistogramError.notAttempted);
-    static assert(RgbHistogramError.init != RgbHistogramError.none);
     enum Region2D full = Region2D(0, 0, W, H);
     const Region2D[5] rois = [
         Region2D(0, 0, W, H), Region2D(0, 0, 4, 3),
@@ -607,13 +605,12 @@ private void runRgbHistogramAudit()
         RgbHistogram256[5] records;
         foreach (index, roi; rois)
         {
-            RgbHistogram256 observed;
             const status = masked
                 ? tryRgbHistogram256(image.view(), roi,
-                    selection.view(), observed)
-                : tryRgbHistogram256(image.view(), roi, observed);
-            need(status == RgbHistogramError.none,
-                "RGB histogram completed");
+                    selection.view())
+                : tryRgbHistogram256(image.view(), roi);
+            need(status.hasValue, "RGB histogram completed");
+            const RgbHistogram256 observed = status.value();
 
             ulong[256][3] expectedBins;
             ulong[3] expectedSum;
@@ -809,40 +806,36 @@ private void runRgbHistogramAudit()
             scope auto submask = selection.view().tryRoi(
                 Region2D(1, 1, W - 2, H - 2), maskOk);
             need(imageOk && maskOk, "RGB nested ROI setup");
-            RgbHistogram256 nested, direct;
             const local = Region2D(1, 1, 2, 2);
             const absolute = Region2D(2, 2, 2, 2);
             const nestedStatus = masked
-                ? tryRgbHistogram256(subimage, local, submask, nested)
-                : tryRgbHistogram256(subimage, local, nested);
+                ? tryRgbHistogram256(subimage, local, submask)
+                : tryRgbHistogram256(subimage, local);
             const directStatus = masked
-                ? tryRgbHistogram256(image.view(), absolute, selection.view(), direct)
-                : tryRgbHistogram256(image.view(), absolute, direct);
-            need(nestedStatus == RgbHistogramError.none &&
-                directStatus == RgbHistogramError.none && nested == direct,
+                ? tryRgbHistogram256(image.view(), absolute, selection.view())
+                : tryRgbHistogram256(image.view(), absolute);
+            need(nestedStatus.hasValue &&
+                directStatus.hasValue &&
+                nestedStatus.value() == directStatus.value(),
                 "RGB nested source/mask ROI coordinates");
         }
 
-        // Distinct prior value must survive each classified error.
-        auto prior = records[0];
-        const previous = prior;
+        // Each classified error is reported and returns no histogram.
         auto gray = makeOwner!ubyte(W, H, 1, Layout.planar);
-        need(tryRgbHistogram256(gray.view(), full, prior) ==
-            RgbHistogramError.invalidSource && prior == previous,
-            "RGB rejects 1-plane image and keeps prior");
-        need(tryRgbHistogram256(image.view(), Region2D(W, 0, 1, 1),
-            prior) == RgbHistogramError.invalidRegion &&
-            prior == previous, "RGB ROI out of bounds retains prior");
-        need(tryRgbHistogram256(image.view(), Region2D(0, 0, 0, 1),
-            prior) == RgbHistogramError.invalidRegion &&
-            prior == previous, "RGB empty ROI retains prior");
+        need(tryRgbHistogram256(gray.view(), full).error() ==
+            RgbHistogramError.invalidSource,
+            "RGB rejects 1-plane image");
+        need(tryRgbHistogram256(image.view(), Region2D(W, 0, 1, 1)).error() ==
+            RgbHistogramError.invalidRegion, "RGB ROI out of bounds");
+        need(tryRgbHistogram256(image.view(), Region2D(0, 0, 0, 1)).error() ==
+            RgbHistogramError.invalidRegion, "RGB empty ROI");
         need(tryRgbHistogram256(image.view(), full,
-            RasterView!ubyte.init, prior) ==
-            RgbHistogramError.invalidMask && prior == previous,
-            "RGB invalid selection retains prior");
+            RasterView!ubyte.init).error() ==
+            RgbHistogramError.invalidMask,
+            "RGB invalid selection");
         need(tryRgbHistogram256(image.view(), full,
-            image.view(), prior) == RgbHistogramError.invalidMask &&
-            prior == previous, "RGB three-plane mask rejected");
+            image.view()).error() == RgbHistogramError.invalidMask,
+            "RGB three-plane mask rejected");
 
         // An all-nonzero mask must agree with the generic unmasked
         // reduction, regardless of its magnitude (binary, not weighted).
@@ -857,18 +850,17 @@ private void runRgbHistogramAudit()
                     need(writable && write.trySetSample(0, x, y,
                         cast(ubyte)(1 + (x + y) % 255)), "RGB all-active mask");
             }
-            RgbHistogram256 unmasked, maskedResult;
-            need(tryRgbHistogram256(image.view(), full, unmasked) ==
-                RgbHistogramError.none &&
-                tryRgbHistogram256(image.view(), full, all.view(), maskedResult) ==
-                RgbHistogramError.none && unmasked == maskedResult,
+            const unmasked = tryRgbHistogram256(image.view(), full);
+            const maskedResult = tryRgbHistogram256(image.view(), full, all.view());
+            need(unmasked.hasValue && maskedResult.hasValue &&
+                unmasked.value() == maskedResult.value(),
                 "RGB generic unmasked vs all-active selection equality");
         }
 
         auto wrongShape = makeOwner!ubyte(W - 1, H, 1, Layout.planar);
-        need(tryRgbHistogram256(image.view(), full, wrongShape.view(), prior) ==
-            RgbHistogramError.invalidMask && prior == previous,
-            "RGB mask grid mismatch retains prior");
+        need(tryRgbHistogram256(image.view(), full, wrongShape.view()).error() ==
+            RgbHistogramError.invalidMask,
+            "RGB mask grid mismatch rejected");
 
         // All excluded is successful; a mask byte of 1 includes once.
         auto chosen = makeOwner!ubyte(W, H, 1, Layout.planar);
@@ -881,10 +873,10 @@ private void runRgbHistogramAudit()
                 need(write.trySetSample(0, x, y, 0),
                     "RGB clear mask");
         }
-        RgbHistogram256 none;
-        need(tryRgbHistogram256(image.view(), full,
-            chosen.view(), none) == RgbHistogramError.none &&
-            none.includedPixels == 0 &&
+        auto allExcluded = tryRgbHistogram256(image.view(), full, chosen.view());
+        need(allExcluded.hasValue, "RGB all-excluded call");
+        RgbHistogram256 none = allExcluded.value();
+        need(none.includedPixels == 0 &&
             none.excludedPixels == W * H,
             "RGB all-excluded succeeds");
         foreach (channel; 0 .. 3)
@@ -902,9 +894,10 @@ private void runRgbHistogramAudit()
             need(writable && write.trySetSample(0, 1, 0, 1),
                 "RGB nonzero one-byte inclusion");
         }
-        need(tryRgbHistogram256(image.view(), full,
-            chosen.view(), none) == RgbHistogramError.none &&
-            none.includedPixels == 1 &&
+        allExcluded = tryRgbHistogram256(image.view(), full, chosen.view());
+        need(allExcluded.hasValue, "RGB one-byte mask call");
+        none = allExcluded.value();
+        need(none.includedPixels == 1 &&
             none.excludedPixels == W * H - 1,
             "RGB mask byte 1 includes exactly once");
         foreach (channel; 0 .. 3)

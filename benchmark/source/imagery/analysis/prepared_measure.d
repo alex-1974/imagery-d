@@ -61,7 +61,7 @@ void runEpochBench(size_t size,size_t repeats)
             const resetStart=MonoTime.currTime;
             const error=search.reset(seed[],window);
             const elapsed=(MonoTime.currTime-resetStart).total!"nsecs";
-            enforce(error==PathSearchError.none);
+            enforce(error.hasValue);
             if(search.epochCleared){wrapTotal+=elapsed;++wraps;}else {normalTotal+=elapsed;++ordinary;}
         }
         const queryStart=MonoTime.currTime;
@@ -70,7 +70,7 @@ void runEpochBench(size_t size,size_t repeats)
             // The graph and seed move, so every request is actual new work.
             const shift=(size-edge)?i%(size-edge+1):0;
             seed[0]=shift*size+shift;
-            enforce(search.reset(seed[],Region2D(shift,shift,edge,edge))==PathSearchError.none);
+            enforce(search.reset(seed[],Region2D(shift,shift,edge,edge)).hasValue);
             const target=(shift+edge/4)*size+shift+edge/4;
             enforce(search.advance(target));checksum+=search.distanceTo(target);calls+=search.costEvaluations;
         }

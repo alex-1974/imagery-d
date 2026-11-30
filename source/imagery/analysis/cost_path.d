@@ -13,6 +13,7 @@ instead evaluates a stable cost functor only at touched global coordinates.
 module imagery.analysis.cost_path;
 
 import std.math : isFinite,sqrt;
+import imagery.result : Result;
 import raster.region : Region2D;
 public import imagery.analysis.lazy_cost_path : LazyCostPath,PathSearchError;
 
@@ -98,7 +99,7 @@ struct CostPath
         auto samples=new double[cost.length];foreach(i,value;cost)samples[i]=cast(double)value;
         candidate.owned=OwnedCostPlane(samples,w);
         candidate.search.prepare(candidate.owned,w,h,initialWindow.width*initialWindow.height,neighbors,xStep,yStep);
-        if(candidate.search.reset(seeds,initialWindow)!=PathSearchError.none)throw new Exception("Invalid initial search");
+        if(candidate.search.reset(seeds,initialWindow).hasError)throw new Exception("Invalid initial search");
         import std.algorithm.mutation : move;move(candidate,this);
     }
 
@@ -126,12 +127,13 @@ struct CostPath
       window = New search rectangle in image pixels. An empty value keeps the previous rectangle.
 
      Returns:
- `PathSearchError.none` when the new search has started; otherwise the reason it could not.
+ Success when the new search has started; otherwise the `PathSearchError` that says why it could not.
 +/
-    PathSearchError reset(scope const(size_t)[] seeds,Region2D window=Region2D.init) nothrow @nogc
+    Result!(void, PathSearchError) reset(scope const(size_t)[] seeds,Region2D window=Region2D.init) nothrow @nogc
     {
-        if(!width)return PathSearchError.notPrepared;
-        foreach(seed;seeds)if(seed>=owned.values.length||!isFinite(owned.values[seed]))return PathSearchError.invalidSeed;
+    alias R = Result!(void, PathSearchError);
+        if(!width)return R.failure(PathSearchError.notPrepared);
+        foreach(seed;seeds)if(seed>=owned.values.length||!isFinite(owned.values[seed]))return R.failure(PathSearchError.invalidSeed);
         return search.reset(seeds,window);
     }
 /++

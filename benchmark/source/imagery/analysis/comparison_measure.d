@@ -160,7 +160,7 @@ private class Work {
                     const start=MonoTime.currTime;
                     const status=worker.tryEvaluate(input,Region2D(x+h,y+h,w,height),result);
                     if(mode=="kernel")kernelNanoseconds+=(MonoTime.currTime-start).total!"nsecs";
-                    if(status!=FeatureWorkerError.none){ok=false;return;}
+                    if(status.hasError){ok=false;return;}
                     copy32(Region2D(x,y,w,height),result);
                 }
             })&&ok,"Comparison worker failed");

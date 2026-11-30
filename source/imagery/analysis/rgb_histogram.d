@@ -19,7 +19,7 @@ import raster : RasterView, Region2D, histogram256;
  Extrema and arithmetic means describe included byte values. When no
  pixels are included, all statistics are zero and extrema have no
  observed-sample meaning. This value's .init is empty, not proof of
- successful processing: the return status must be checked.
+ successful processing: check the returned `Result`.
 +/
 struct RgbHistogram256
 {
@@ -419,16 +419,10 @@ Result!(ubyte[256][3], RgbHistogramError) tryRgbEqualizationLut(
 }
 
 /++
- Why an RGB histogram call failed. The functions that measure a histogram return one of these values directly; only `none` means published success, `.init == notAttempted`, and no public call returns `notAttempted`. Any normally returned failure preserves the caller's previous result.
-
- The functions that derive values from a finished histogram (`tryRgbCumulativeCounts`, `tryRgbPercentile`, `tryRgbPercentileStretchLut`, `tryRgbEqualizationLut`, `tryRgbHistogramMatchingLut`) return a `Result` instead and report only `invalidHistogram` or `invalidPercentile`; `none` and `notAttempted` never occur there.
+ Why an RGB histogram call failed. The measuring functions (`tryRgbHistogram256` and `tryRgbHistogram256WithValidity`) report the first four reasons; the functions that derive values from a finished histogram (`tryRgbCumulativeCounts`, `tryRgbPercentile`, `tryRgbPercentileStretchLut`, `tryRgbEqualizationLut`, `tryRgbHistogramMatchingLut`) report `invalidHistogram` or `invalidPercentile`. Every reported failure leaves the caller's earlier results untouched, because all calls return their value.
 +/
 enum RgbHistogramError : ubyte
 {
-    /// Initial status, never an attempted operation's return.
-    notAttempted,
-    /// Complete histogram published.
-    none,
     /// Empty image or other than exactly three 8-bit channels.
     invalidSource,
     /// Empty, unrepresentable or out-of-bounds image ROI.
@@ -452,23 +446,23 @@ private bool contained(Region2D roi, size_t width, size_t height)
         roi.height <= height - roi.y;
 }
 
-private RgbHistogramError calculate(
+private Result!(RgbHistogram256, RgbHistogramError) calculate(
     scope RasterView!ubyte rgb,
     Region2D roi,
     scope RasterView!ubyte selection,
-    bool hasSelection,
-    ref RgbHistogram256 published)
+    bool hasSelection)
 @safe
 {
+    alias R = Result!(RgbHistogram256, RgbHistogramError);
     if (rgb.planeCount != 3 || rgb.width == 0 || rgb.height == 0)
-        return RgbHistogramError.invalidSource;
+        return R.failure(RgbHistogramError.invalidSource);
     if (!contained(roi, rgb.width, rgb.height) ||
         roi.width > ulong.max / roi.height)
-        return RgbHistogramError.invalidRegion;
+        return R.failure(RgbHistogramError.invalidRegion);
     if (hasSelection && (selection.planeCount != 1 ||
         selection.width != rgb.width ||
         selection.height != rgb.height))
-        return RgbHistogramError.invalidMask;
+        return R.failure(RgbHistogramError.invalidMask);
 
     RgbHistogram256 candidate;
     if (!hasSelection)
@@ -476,14 +470,14 @@ private RgbHistogramError calculate(
         bool valid;
         scope auto region = rgb.tryRoi(roi, valid);
         if (!valid)
-            return RgbHistogramError.invalidRegion;
+            return R.failure(RgbHistogramError.invalidRegion);
         foreach (channel; 0 .. 3)
         {
             const counts = histogram256(region, channel);
             // Plane count and ROI cardinality were checked above. Keep
             // publication transactional if the generic reduction fails.
             if (!counts.ok)
-                return RgbHistogramError.sampleFailure;
+                return R.failure(RgbHistogramError.sampleFailure);
             candidate.bins[channel] = counts.bins;
         }
         candidate.includedPixels = cast(ulong)roi.width * roi.height;
@@ -498,7 +492,7 @@ private RgbHistogramError calculate(
         {
             ubyte active;
             if (!selection.trySample(0, x, y, active))
-                return RgbHistogramError.sampleFailure;
+                return R.failure(RgbHistogramError.sampleFailure);
             if (active == 0)
             {
                 ++candidate.excludedPixels;
@@ -509,7 +503,7 @@ private RgbHistogramError calculate(
             {
                 ubyte value;
                 if (!rgb.trySample(channel, x, y, value))
-                    return RgbHistogramError.sampleFailure;
+                    return R.failure(RgbHistogramError.sampleFailure);
                 ++candidate.bins[channel][value];
             }
             ++candidate.includedPixels;
@@ -539,8 +533,7 @@ private RgbHistogramError calculate(
                 sum / cast(double)candidate.includedPixels;
         }
 
-    published = candidate;
-    return RgbHistogramError.none;
+    return R.success(candidate);
 }
 
 /++
@@ -549,23 +542,22 @@ private RgbHistogramError calculate(
 
  Unmasked channel counts use raster-d v0.3 histogram256 on a zero-copy ROI. The masked overload uses checked sample access because raster-d has no masked histogram. Both paths derive statistics from the exact bins.
 
- The output is a fixed-size stack-compatible value; no pixel backing, cache, metadata graph or sample buffer is allocated. On every normally returned error, `published` retains its prior full value. Source storage must not be concurrently modified. No nothrow or OOM-Error promise.
+ The output is a fixed-size stack-compatible value; no pixel backing, cache, metadata graph or sample buffer is allocated. A failed call returns an error and no histogram. Source storage must not be concurrently modified. No nothrow or OOM-Error promise.
 
  Params:
   rgb = Borrowed byte raster with exactly three planes, in the order red, green, blue.
   roi = Nonempty rectangle in source coordinates; it must lie inside the input.
-  published = Output: the histogram, replaced only on success.
 
  Returns:
- RgbHistogramError.none on success, otherwise a precise error.
+ The histogram, or the `RgbHistogramError` that names the failure.
 +/
-RgbHistogramError tryRgbHistogram256(
+Result!(RgbHistogram256, RgbHistogramError) tryRgbHistogram256(
     scope RasterView!ubyte rgb,
-    Region2D roi,
-    ref RgbHistogram256 published)
+    Region2D roi)
 @safe
 {
-    return calculate(rgb, roi, RasterView!ubyte.init, false, published);
+    alias R = Result!(RgbHistogram256, RgbHistogramError);
+    return calculate(rgb, roi, RasterView!ubyte.init, false);
 }
 
 /++
@@ -576,19 +568,18 @@ RgbHistogramError tryRgbHistogram256(
   rgb = Borrowed byte raster with exactly three planes of encoded sRGB8 data, in the order red, green, blue.
   roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
   validity = One-plane byte raster: zero marks an invalid pixel (NoData), nonzero a valid one. Independent of alpha.
-  published = Output: the histogram, replaced only on success.
 
  Returns:
- `RgbHistogramError.none` on success; any other value names the failure.
+ The histogram, or the `RgbHistogramError` that names the failure.
 +/
-RgbHistogramError tryRgbHistogram256WithValidity(
+Result!(RgbHistogram256, RgbHistogramError) tryRgbHistogram256WithValidity(
     scope RasterView!ubyte rgb,
     Region2D roi,
-    scope RasterView!ubyte validity,
-    ref RgbHistogram256 published)
+    scope RasterView!ubyte validity)
 @safe
 {
-    return calculate(rgb, roi, validity, true, published);
+    alias R = Result!(RgbHistogram256, RgbHistogramError);
+    return calculate(rgb, roi, validity, true);
 }
 
 unittest
@@ -596,9 +587,8 @@ unittest
     // The validity entry point intentionally has the same counting mechanics
     // as a selection mask, but its public name makes the semantic distinction
     // explicit to Dunia and other consumers.
-    RgbHistogram256 value;
     auto empty = RasterView!ubyte.init;
-    assert(tryRgbHistogram256WithValidity(empty, Region2D.init, empty, value) ==
+    assert(tryRgbHistogram256WithValidity(empty, Region2D.init, empty).error() ==
         RgbHistogramError.invalidSource);
 }
 
@@ -624,10 +614,10 @@ unittest
     assert(tryImportOwnedRaster!ubyte(owned, channels[],
         Region2D(0, 0, 2, 1), image).ok);
 
-    RgbHistogram256 result;
     const roi = Region2D(0, 0, 2, 1);
-    assert(tryRgbHistogram256(image.view(), roi, result) ==
-        RgbHistogramError.none);
+    const counted = tryRgbHistogram256(image.view(), roi);
+    assert(counted.hasValue);
+    RgbHistogram256 result = counted.value();
     assert(result.includedPixels == 2 && result.excludedPixels == 0);
     assert(result.bins[0][0] == 1 && result.bins[0][128] == 1);
     assert(result.minimum == [0, 64, 17]);
@@ -642,38 +632,36 @@ unittest
     const PlaneByteLayout[1] maskPlane = [PlaneByteLayout(0, 2, 1)];
     RasterLease!ubyte mask;
     assert(tryImportOwnedRaster!ubyte(maskOwned, maskPlane[], roi, mask).ok);
-    assert(tryRgbHistogram256(image.view(), roi, mask.view(), result) ==
-        RgbHistogramError.none);
+    const masked = tryRgbHistogram256(image.view(), roi, mask.view());
+    assert(masked.hasValue);
+    result = masked.value();
     assert(result.includedPixels == 1 && result.excludedPixels == 1);
     assert(result.mean == [0.0, 64.0, 255.0]); // mask byte 1 includes once
 
-    const previous = result;
-    assert(tryRgbHistogram256(image.view(), Region2D(2, 0, 1, 1), result)
+    assert(tryRgbHistogram256(image.view(), Region2D(2, 0, 1, 1)).error()
         == RgbHistogramError.invalidRegion);
-    assert(result == previous); // returned failure preserves publication
 }
 
 /++
  Build the red, green and blue histograms for the selected pixels only.
  `selection` is a borrowed one-channel byte raster on the FULL source grid. A zero byte omits a pixel entirely; ANY nonzero byte (including 1, 128 or 255) includes each of its three channels exactly ONCE. This is NOT the fractional editing-strength behavior of the Levels mask. The mask is not inferred from alpha or NoData and is not retained after return.
 
- If every pixel of the ROI is excluded, the call succeeds with zero bins and statistics. An invalid mask or a failed sample read preserves `published`. See the unmasked overload's compiled example for both forms and failure handling.
+ If every pixel of the ROI is excluded, the call succeeds with zero bins and statistics. An invalid mask or a failed sample read is reported as an error. See the unmasked overload's compiled example for both forms and failure handling.
 
  Params:
   rgb = Borrowed three-plane stored-u8 RGB input.
   roi = Nonempty rectangle in source coordinates.
   selection = Full-source-size one-plane inclusion mask.
-  published = Output: the histogram, replaced only on success.
 
  Returns:
- RgbHistogramError.none or an error preserving the previous record.
+ The histogram, or the `RgbHistogramError` that names the failure.
 +/
-RgbHistogramError tryRgbHistogram256(
+Result!(RgbHistogram256, RgbHistogramError) tryRgbHistogram256(
     scope RasterView!ubyte rgb,
     Region2D roi,
-    scope RasterView!ubyte selection,
-    ref RgbHistogram256 published)
+    scope RasterView!ubyte selection)
 @safe
 {
-    return calculate(rgb, roi, selection, true, published);
+    alias R = Result!(RgbHistogram256, RgbHistogramError);
+    return calculate(rgb, roi, selection, true);
 }

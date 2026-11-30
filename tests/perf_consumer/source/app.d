@@ -1630,11 +1630,10 @@ private ulong rgbChecksum(scope RasterView!ubyte image)
 private ubyte[256][3] preparedRgbLut(scope RasterView!ubyte source)
 {
     auto maskOwner = allocateMaskFixture(source.width, source.height);
-    RgbHistogram256 histogram;
-    need(tryRgbHistogram256(source,
-        Region2D(0, 0, source.width, source.height), maskOwner.view(),
-        histogram) == RgbHistogramError.none,
-        "masked RGB histogram for prepared LUT");
+    const counted = tryRgbHistogram256(source,
+        Region2D(0, 0, source.width, source.height), maskOwner.view());
+    need(counted.hasValue, "masked RGB histogram for prepared LUT");
+    const RgbHistogram256 histogram = counted.value();
     const lut = tryRgbPercentileStretchLut(histogram, 1, 99);
     need(lut.hasValue, "prepared RGB percentile LUT");
     return lut.value();

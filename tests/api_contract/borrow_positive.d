@@ -71,18 +71,18 @@ void ordinaryPublicCalls()
 import imagery : RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbCumulativeCounts, tryRgbPercentile, tryRgbPercentileStretchLut,
     tryRgbEqualizationLut, Result;
-static assert(RgbHistogramError.init == RgbHistogramError.notAttempted);
-@safe RgbHistogramError safelyHistogram(
+static assert(Result!(RgbHistogram256, RgbHistogramError).init.isEmpty);
+@safe Result!(RgbHistogram256, RgbHistogramError) safelyHistogram(
     scope RasterView!ubyte rgb, scope RasterView!ubyte selection)
 {
     RgbHistogram256 published;
     auto withoutMask = tryRgbHistogram256(
-        rgb: rgb, roi: Region2D(0, 0, 1, 1),
-        published: published);
+        rgb: rgb, roi: Region2D(0, 0, 1, 1));
     auto withMask = tryRgbHistogram256(
         rgb: rgb, roi: Region2D(0, 0, 1, 1),
-        selection: selection, published: published);
-    assert(withoutMask == RgbHistogramError.invalidSource);
+        selection: selection);
+    assert(withoutMask.hasError &&
+        withoutMask.error() == RgbHistogramError.invalidSource);
     assert(tryRgbCumulativeCounts(published).hasValue);
     assert(tryRgbPercentile(published, 50).hasError);
     assert(tryRgbPercentileStretchLut(published, 1, 99).hasError);

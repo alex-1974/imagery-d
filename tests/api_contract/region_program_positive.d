@@ -2,23 +2,24 @@ module region_program_positive;
 import imagery.analysis.color_slic;
 import imagery.analysis.region_graph;
 import imagery.analysis.feature_components;
+import imagery.result : Result;
 
-@safe RegionGraphError build(RegionGraphRequest request,LabelReader labels,
-    ComponentReader input,ref RegionGraph published)
+@safe Result!(RegionGraph,RegionGraphError) build(RegionGraphRequest request,LabelReader labels,
+    ComponentReader input)
 {
-    return tryBuildRegionGraph(request:request,labels:labels,input:input,published:published);
+    return tryBuildRegionGraph(request:request,labels:labels,input:input);
 }
-@safe RegionGraphError merge(ref const RegionGraph source,scope const RegionMerge[] merges,
-    RegionGraphRequest request,ref RegionGraph published)
+@safe Result!(RegionGraph,RegionGraphError) merge(ref const RegionGraph source,scope const RegionMerge[] merges,
+    RegionGraphRequest request)
 {
-    return tryMergeRegionGraph(source:source,merges:merges,request:request,published:published);
+    return tryMergeRegionGraph(source:source,merges:merges,request:request);
 }
-@safe ColorSlicError segment(ColorSlicRequest request,ComponentReader input,
+@safe Result!(ColorSlicSegmentation,ColorSlicError) segment(ColorSlicRequest request,ComponentReader input,
     ComponentStore assignmentStore,ComponentTransaction transaction,
-    ref ColorSlicSegmentation published,out ColorSlicMetrics metrics)
+    out ColorSlicMetrics metrics)
 {
     return tryColorSlic(request:request,input:input,assignmentStore:assignmentStore,
-        transaction:transaction,published:published,metrics:metrics);
+        transaction:transaction,metrics:metrics);
 }
 @safe nothrow @nogc bool query(ref const RegionGraph graph,uint id)
 {

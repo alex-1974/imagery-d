@@ -14,6 +14,7 @@ remain with the caller; all callbacks are synchronous.
 +/
 module imagery.analysis.region_graph;
 
+import imagery.result : Result;
 import imagery.analysis.feature_components : ComponentSample, ComponentReader,
     LabelReader, ComponentStatistics, ComponentProvenance;
 import raster.region : Region2D;
@@ -22,13 +23,11 @@ import std.math : abs, atan2, isFinite, sqrt, PI;
 
 @safe:
 
-/// Explicit result classification; .init is not success.
+/++
+ Why building or merging a region graph failed.
++/
 enum RegionGraphError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
     invalidRequest,
     /++ Required working storage exceeds the caller’s budget. +/
@@ -315,17 +314,20 @@ struct RegionGraph
     q.maxRegions=4;q.maxEdges=4;q.maxWorkBytes=1_000_000;q.maxResultBytes=1_000_000;
     q.provenance=RegionGraphProvenance(ComponentProvenance("mask","1","grid"),"mask-v1","declared-color","constant-two","constant-one");
     RegionGraph graph;assert(!graph.valid);
-    assert(tryBuildRegionGraph(q,labels,input,graph)==RegionGraphError.none);
+    const built=tryBuildRegionGraph(q,labels,input);assert(built.hasValue);
+    graph=built.value();
     auto retained=graph;
     assert(graph.regions.length==3&&graph.edges.length==3&&graph.neighbors(1).length==2);
-    assert(tryMergeRegionGraph(graph,[RegionMerge(1,4)],q,graph)==RegionGraphError.none);
+    const merged1=tryMergeRegionGraph(graph,[RegionMerge(1,4)],q);assert(merged1.hasValue);
+    graph=merged1.value();
     RegionDescriptor region;assert(graph.tryRegion(1,region));
     assert(region.statistics.pixels==4&&region.statistics.perimeter==8);
     assert(region.statistics.meanColor[0]==.5&&region.statistics.colorVariance[0]==.25);
     assert(!region.statistics.orientationValid&&region.edgeCoverage==1&&region.textureCoverage==1);
     uint id;assert(graph.tryResolveLabel(4,id)&&id==1);
     assert(retained.regions.length==3&&graph.regions.length==2&&graph.mergeHistory.length==1);
-    assert(tryMergeRegionGraph(graph,[RegionMerge(1,9)],q,graph)==RegionGraphError.none);
+    const merged2=tryMergeRegionGraph(graph,[RegionMerge(1,9)],q);assert(merged2.hasValue);
+    graph=merged2.value();
     assert(graph.tryRegion(1,region)&&region.statistics.pixels==6&&region.statistics.perimeter==10);
     assert(graph.tryResolveLabel(4,id)&&id==1&&graph.provenance.generation==2);
     assert(graph.edges.length==0&&retained.edges.length==3);
@@ -347,17 +349,16 @@ struct RegionGraph
         if(mode==4)request.maxEdges=0;
         if(mode==8)request.cancelled=(){return true;};
         if(mode==9)request.provenance.source.identity=null;
-        const before=graph.regions;
-        const error=tryBuildRegionGraph(request,labels,provider,graph);
-        assert(error!=RegionGraphError.none&&graph.regions is before);
+        const failed=tryBuildRegionGraph(request,labels,provider);
+        assert(failed.hasError);
     }
     auto before=graph.regions;
-    assert(tryMergeRegionGraph(graph,[RegionMerge(1,1)],q,graph)==RegionGraphError.invalidMerge);
-    assert(tryMergeRegionGraph(graph,[RegionMerge(1,99)],q,graph)==RegionGraphError.invalidMerge);
+    assert(tryMergeRegionGraph(graph,[RegionMerge(1,1)],q).error()==RegionGraphError.invalidMerge);
+    assert(tryMergeRegionGraph(graph,[RegionMerge(1,99)],q).error()==RegionGraphError.invalidMerge);
     auto changed=q;changed.provenance.source.unit="other";
-    assert(tryMergeRegionGraph(graph,null,changed,graph)==RegionGraphError.invalidMerge);
+    assert(tryMergeRegionGraph(graph,null,changed).error()==RegionGraphError.invalidMerge);
     changed=q;changed.maxResultBytes=1;
-    assert(tryMergeRegionGraph(graph,null,changed,graph)==RegionGraphError.resultExceedsBudget);
+    assert(tryMergeRegionGraph(graph,null,changed).error()==RegionGraphError.resultExceedsBudget);
     assert(graph.regions is before);
 }
 
@@ -533,20 +534,20 @@ private RegionGraph assemble(ref Work work,scope RegionLabel[] map,
  Measure the labeled regions of an image and build a graph that records which regions touch.
  For each region (every nonzero label) the graph stores area, bounds, color statistics, centroid, shape and evidence about edges and texture. For each pair of touching regions it stores the length of their shared border. The labels must already be finished and each label must be one connected piece: this function does not relabel. Every labeled pixel needs a finite color observation. The readers must return the same data every time they are asked.
 
- The graph owns its data and keeps no pixels or label buffers. Only two rows are held at a time. If anything fails, `published` and all earlier results stay unchanged. An `Exception` thrown in a callback is reported as `callbackFailure`; a D `Error` propagates.
+ The graph owns its data and keeps no pixels or label buffers. Only two rows are held at a time. If anything fails, all earlier results stay unchanged. An `Exception` thrown in a callback is reported as `callbackFailure`; a D `Error` propagates.
 
  Params:
   request = Image extent, limits for regions, edges and memory, and a description of where the data comes from.
   labels = Reader of the label image: 0 marks pixels that are left out, positive values identify connected regions.
   input = Reader of color, texture and edge observations for each pixel.
-  published = Output: the new graph; changed only on success.
 
  Returns:
- `RegionGraphError.none` on success; any other value names the failure.
+ The new graph, or the `RegionGraphError` that names the failure; nothing is published on failure.
 +/
-RegionGraphError tryBuildRegionGraph(RegionGraphRequest request,LabelReader labels,
-    ComponentReader input,ref RegionGraph published)
+Result!(RegionGraph, RegionGraphError) tryBuildRegionGraph(RegionGraphRequest request,LabelReader labels,
+    ComponentReader input)
 {
+    alias R = Result!(RegionGraph, RegionGraphError);
     try
     {
         checkRequest(request);if(labels is null||input is null)fail(RegionGraphError.invalidRequest);
@@ -598,10 +599,10 @@ RegionGraphError tryBuildRegionGraph(RegionGraphRequest request,LabelReader labe
         sort!"a.statistics.id < b.statistics.id"(work.nodes[0..work.n]);
         auto map=new RegionLabel[work.n];foreach(i,node;work.nodes[0..work.n])map[i]=RegionLabel(node.statistics.id,node.statistics.id);
         auto candidate=assemble(work,map,null,origin,request.maxResultBytes);poll(request);
-        published=candidate;return RegionGraphError.none;
+        return R.success(candidate);
     }
-    catch(Failure failure){return failure.reason;}
-    catch(Exception failure){return RegionGraphError.callbackFailure;}
+    catch(Failure failure){return R.failure(failure.reason);}
+    catch(Exception failure){return R.failure(RegionGraphError.callbackFailure);}
 }
 
 private uint root(scope uint[] parents,uint index) nothrow @nogc
@@ -639,14 +640,14 @@ private void combine(ref RegionDescriptor a,const RegionDescriptor b)
   source = Graph to merge from; only read.
   merges = Pairs of region labels to join, in order. Borrowed during the call.
   request = Image extent, limits and description of the data; must match the source graph.
-  published = Output: the merged graph; changed only on success.
 
  Returns:
- `RegionGraphError.none` on success; any other value names the failure.
+ The new graph, or the `RegionGraphError` that names the failure; nothing is published on failure.
 +/
-RegionGraphError tryMergeRegionGraph(scope ref const RegionGraph source,
-    scope const RegionMerge[] merges,RegionGraphRequest request,ref RegionGraph published)
+Result!(RegionGraph, RegionGraphError) tryMergeRegionGraph(scope ref const RegionGraph source,
+    scope const RegionMerge[] merges,RegionGraphRequest request)
 {
+    alias R = Result!(RegionGraph, RegionGraphError);
     try
     {
         checkRequest(request);
@@ -701,8 +702,8 @@ RegionGraphError tryMergeRegionGraph(scope ref const RegionGraph source,
         history[0..source.history.length]=source.history[];
         foreach(i,pair;merges)history[source.history.length+i]=RegionMergeRecord(pair,origin.generation);
         auto candidate=assemble(work,map,history,origin,request.maxResultBytes);poll(request);
-        published=candidate;return RegionGraphError.none;
+        return R.success(candidate);
     }
-    catch(Failure failure){return failure.reason;}
-    catch(Exception failure){return RegionGraphError.callbackFailure;}
+    catch(Failure failure){return R.failure(failure.reason);}
+    catch(Exception failure){return R.failure(RegionGraphError.callbackFailure);}
 }

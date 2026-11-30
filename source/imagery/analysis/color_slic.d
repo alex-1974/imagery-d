@@ -14,6 +14,7 @@ processing blocks share one analysis domain and yield the same final IDs.
 +/
 module imagery.analysis.color_slic;
 
+import imagery.result : Result;
 import color : SRgb8, toLinear, toXyzD65, toCieLabD50;
 import imagery.analysis.feature_components;
 import imagery.analysis.feature_regions : Source, Sample;
@@ -74,13 +75,11 @@ struct ColorSlicRequest
     bool delegate() @safe cancelled;
 }
 
-/// Operational failures; .init is not success. D Errors propagate after abort.
+/++
+ Why a color SLIC run failed. D Errors propagate after abort.
++/
 enum ColorSlicError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
     invalidRequest,
     /++ An input observation violates the required numeric/sample domain. +/
@@ -93,9 +92,9 @@ enum ColorSlicError : ubyte
     centerLimit,
     /++ Connected cleanup did not finish within its configured round limit. +/
     cleanupLimit,
-    /++ Component labeling reported a failure; inspect the accompanying component error. +/
+    /++ Component labeling reported a failure; inspect `ColorSlicMetrics.componentStatus`. +/
     componentFailure,
-    /++ Region-graph construction reported a failure; inspect graphError. +/
+    /++ Region-graph construction reported a failure; inspect `ColorSlicMetrics.graphStatus`. +/
     graphFailure,
     /++ A caller callback failed or rejected the operation. +/
     callbackFailure,
@@ -118,12 +117,12 @@ struct ColorSlicMetrics
     ulong fallbackPixels;
     /// Conservative live phase payload, excluding caller providers/stores/GC overhead.
     size_t workBytes;
-    /// More specific phase errors when the top-level classification names one.
-    ComponentError componentError;
+    /// Labeling phase: empty before it ran, success when it finished, otherwise the `ComponentError` that stopped the run.
+    Result!(void, ComponentError) componentStatus;
     /++
-     Detailed graph-construction status when the SLIC result reports graphFailure.
+     Graph phase: empty before it ran, success when it finished, otherwise the `RegionGraphError` behind `graphFailure`.
     +/
-    RegionGraphError graphError;
+    Result!(void, RegionGraphError) graphStatus;
 }
 
 /// Completed segmentation metadata and immutable region graph. Labels remain
@@ -167,9 +166,10 @@ struct ColorSlicSegmentation
     q.parameters.minimumSizeFactor=0;q.parameters.perturbSeeds=false;
     q.maxCenters=16;q.maxLabels=32;q.maxEdges=64;q.maxWorkBytes=1_000_000;q.maxResultBytes=1_000_000;
     q.maxDistanceEvaluations=10000;q.provenance=ComponentProvenance("rgb","1","grid");
-    ColorSlicSegmentation published;ColorSlicMetrics metrics;
-    assert(!published.valid);
-    assert(tryColorSlic(q,input,store(assignment),transaction,published,metrics)==ColorSlicError.none);
+    ColorSlicMetrics metrics;
+    const segmented=tryColorSlic(q,input,store(assignment),transaction,metrics);
+    assert(segmented.hasValue);
+    const published=segmented.value();
     assert(published.valid&&commits==1&&aborts==0&&retained==[99]&&publishedLabels.length==12);
     assert(metrics.centers==4&&metrics.iterations==2&&metrics.cleanupRounds==0);
     foreach(id;publishedLabels)assert(id!=0);
@@ -283,17 +283,17 @@ private double gradient(Region2D extent,ComponentReader input,size_t x,size_t y)
   input = Reader that delivers Lab D50 colors row by row, for example from `colorSlicRgb`.
   assignmentStore = Scratch store that you own; it holds the seed assignment of each pixel during the run.
   transaction = Staging store plus `commit` and `abort` callbacks, which publish the final labels all at once or discard them.
-  published = Output: the finished segmentation and its region graph; changed only on success.
   metrics = Output: counters of work and storage used; set even when the call fails.
 
  Returns:
- `ColorSlicError.none` on success; any other value names the failure.
+ The finished segmentation and its region graph, or the `ColorSlicError` that names the failure.
 +/
-ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
+Result!(ColorSlicSegmentation, ColorSlicError) tryColorSlic(ColorSlicRequest request,ComponentReader input,
     ComponentStore assignmentStore,ComponentTransaction transaction,
-    ref ColorSlicSegmentation published,out ColorSlicMetrics metrics)
+    out ColorSlicMetrics metrics)
 {
-    if(transaction.commit is null || transaction.abort is null)return ColorSlicError.invalidRequest;
+    alias R=Result!(ColorSlicSegmentation, ColorSlicError);
+    if(transaction.commit is null || transaction.abort is null)return R.failure(ColorSlicError.invalidRequest);
     bool committed;scope(exit)if(!committed)transaction.abort();
     try
     {
@@ -403,16 +403,18 @@ ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
         try labelComponents(r,categories,transaction.store,policy,request.maxLabels,request.blockEdge,
             null,null,transaction.validity,provenance,componentScratchBytes(request.maxLabels),request.cancelled);
         catch(ComponentFailure failure)
-        {metrics.componentError=failure.reason;fail(failure.reason==ComponentError.cancelled?ColorSlicError.cancelled:ColorSlicError.componentFailure);}
-        metrics.componentError=ComponentError.none;
+        {metrics.componentStatus=Result!(void,ComponentError).failure(failure.reason);fail(failure.reason==ComponentError.cancelled?ColorSlicError.cancelled:ColorSlicError.componentFailure);}
+        metrics.componentStatus=Result!(void,ComponentError).success();
         RegionGraphRequest gr;gr.extent=r;gr.blockEdge=request.blockEdge;gr.maxRegions=request.maxLabels;gr.maxEdges=request.maxEdges;
         gr.maxWorkBytes=request.maxWorkBytes;gr.maxResultBytes=request.maxResultBytes;gr.cancelled=request.cancelled;
         const recipe=format!"color-slic-lab-d50-local-v1;spacing=%s;compactness=%.17g;iterations=%s;perturb=%s;minimum-size=%.17g;cleanup-rounds=%s"(
             s,p.compactness,p.iterations,p.perturbSeeds,p.minimumSizeFactor,p.maxCleanupRounds);
         gr.provenance=RegionGraphProvenance(provenance,recipe,"CIE-Lab-D50",request.textureRecipe,request.edgeRecipe);
         RegionGraph graph;
-        metrics.graphError=tryBuildRegionGraph(gr,transaction.store.read,input,graph);
-        if(metrics.graphError!=RegionGraphError.none)fail(metrics.graphError==RegionGraphError.cancelled?ColorSlicError.cancelled:ColorSlicError.graphFailure);
+        const built=tryBuildRegionGraph(gr,transaction.store.read,input);
+        metrics.graphStatus=built.hasValue?Result!(void,RegionGraphError).success():Result!(void,RegionGraphError).failure(built.error());
+        if(built.hasError)fail(built.error()==RegionGraphError.cancelled?ColorSlicError.cancelled:ColorSlicError.graphFailure);
+        graph=built.value();
         const minimum=p.minimumSizeFactor*s*s;
         while(minimum>0)
         {
@@ -429,9 +431,10 @@ ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
             }
             if(!merges.length)break;
             if(metrics.cleanupRounds==p.maxCleanupRounds)fail(ColorSlicError.cleanupLimit);
-            RegionGraph merged;metrics.graphError=tryMergeRegionGraph(graph,merges,gr,merged);
-            if(metrics.graphError!=RegionGraphError.none)fail(metrics.graphError==RegionGraphError.cancelled?ColorSlicError.cancelled:ColorSlicError.graphFailure);
-            graph=merged;++metrics.cleanupRounds;
+            const merged=tryMergeRegionGraph(graph,merges,gr);
+            metrics.graphStatus=merged.hasValue?Result!(void,RegionGraphError).success():Result!(void,RegionGraphError).failure(merged.error());
+            if(merged.hasError)fail(merged.error()==RegionGraphError.cancelled?ColorSlicError.cancelled:ColorSlicError.graphFailure);
+            graph=merged.value();++metrics.cleanupRounds;
         }
         // Materialize current canonical IDs; original-to-current lineage remains
         // in the graph, so old snapshots can still be interpreted explicitly.
@@ -448,10 +451,10 @@ ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
         {poll(request);foreach(i;0..edge.sharedSides)transaction.contacts(edge.first,edge.second);}
         poll(request);ColorSlicSegmentation candidate;
         candidate.graph=graph;candidate.parameters=p;candidate.provenance=provenance;candidate.recipe=recipe;
-        transaction.commit();published=candidate;committed=true;return ColorSlicError.none;
+        transaction.commit();committed=true;return R.success(candidate);
     }
-    catch(Failure failure){return failure.reason;}
-    catch(Exception failure){return ColorSlicError.callbackFailure;}
+    catch(Failure failure){return R.failure(failure.reason);}
+    catch(Exception failure){return R.failure(ColorSlicError.callbackFailure);}
 }
 
 
@@ -488,15 +491,16 @@ ColorSlicError tryColorSlic(ColorSlicRequest request,ComponentReader input,
         q.cancelled=(){return stop;};
         if(mode==0)q.parameters.spacing=0;if(mode==1)q.maxWorkBytes=0;
         if(mode==2)q.maxDistanceEvaluations=1;if(mode==3)q.maxCenters=1;if(mode==4)q.maxLabels=1;
-        ColorSlicSegmentation published;ColorSlicMetrics metrics;ColorSlicError error;
+        ColorSlicMetrics metrics;Result!(ColorSlicSegmentation,ColorSlicError) outcome;
         bool threw;
-        try error=tryColorSlic(q,input,store(assignment,true),tx,published,metrics);
+        try outcome=tryColorSlic(q,input,store(assignment,true),tx,metrics);
         catch(Error failure){assert(mode==11);threw=true;}
-        assert((error!=ColorSlicError.none||threw)&&!published.valid&&commits==0&&aborts==1);
+        assert((outcome.hasError||threw)&&commits==0&&aborts==1);
+        const error=outcome.hasError?outcome.error():ColorSlicError.invalidRequest;
         assert(old is aliasOld&&old==[99]);
         if(mode==1)assert(error==ColorSlicError.workExceedsBudget);
         if(mode==2)assert(error==ColorSlicError.distanceBudgetExceeded);
-        if(mode==4)assert(error==ColorSlicError.componentFailure&&metrics.componentError==ComponentError.labelLimitExceeded);
+        if(mode==4)assert(error==ColorSlicError.componentFailure&&metrics.componentStatus.hasError&&metrics.componentStatus.error()==ComponentError.labelLimitExceeded);
         if(mode==9)assert(error==ColorSlicError.cancelled);
         if(mode==12)assert(error==ColorSlicError.invalidSample);
     }

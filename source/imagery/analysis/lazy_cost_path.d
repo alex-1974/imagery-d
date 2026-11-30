@@ -13,6 +13,7 @@ silently preserved across a changed graph. Coordinates and steps are in pixels.
 +/
 module imagery.analysis.lazy_cost_path;
 
+import imagery.result : Result;
 import imagery.analysis.cost_path : PathConnectivity, OwnedCostPlane;
 import raster.region : Region2D;
 import std.math : isFinite, sqrt;
@@ -20,15 +21,13 @@ import std.algorithm.mutation : move;
 
 @safe:
 
-/// .init is not success. Invalid reset coordinates preserve the prior search;
-/// an invalid/blocked seed or a negative lazy observation invalidates the new
-/// epoch, so distance/predecessor/path queries cannot publish partial answers.
+/++
+ Why a cost search could not start or stopped. Invalid reset coordinates preserve the prior search; an invalid or blocked seed or a negative lazy observation invalidates the new epoch, so distance, predecessor and path queries cannot publish partial answers.
++/
 enum PathSearchError : ubyte
 {
     /++ Required preparation has not completed. +/
     notPrepared,
-    /++ The operation completed successfully. +/
-    none,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
     invalidRequest,
     /++ A seed is blocked, outside the window or otherwise invalid. +/
@@ -64,7 +63,7 @@ struct LazyCostPath(CostFn)
     private ushort[] stamps;
     private ubyte[] parents;
     private ushort epoch;
-    private PathSearchError failure=PathSearchError.notPrepared;
+    private Result!(void,PathSearchError) state=Result!(void,PathSearchError).failure(PathSearchError.notPrepared);
     private bool prepared;
     private size_t touched,processed;
     private ulong evaluations;
@@ -103,7 +102,7 @@ struct LazyCostPath(CostFn)
         static if(cachedCosts) candidate.costs=new double[maxWindowPixels];
         candidate.heap=new uint[maxWindowPixels];candidate.positions=new uint[maxWindowPixels];
         candidate.stamps=new ushort[maxWindowPixels];candidate.parents=new ubyte[maxWindowPixels];
-        candidate.prepared=true;candidate.failure=PathSearchError.none;
+        candidate.prepared=true;candidate.state=Result!(void,PathSearchError).success();
         move(candidate,this);
     }
 
@@ -116,36 +115,37 @@ struct LazyCostPath(CostFn)
       window = New search rectangle in image pixels. An empty value keeps the previous rectangle.
 
      Returns:
- `PathSearchError.none` when the new search has started; otherwise the reason it could not.
+ Success when the new search has started; otherwise the `PathSearchError` that says why it could not.
 +/
-    PathSearchError reset(scope const(size_t)[] seeds,Region2D window=Region2D.init) nothrow @nogc
+    Result!(void, PathSearchError) reset(scope const(size_t)[] seeds,Region2D window=Region2D.init) nothrow @nogc
     {
-        if(!prepared)return PathSearchError.notPrepared;
+    alias R = Result!(void, PathSearchError);
+        if(!prepared)return R.failure(PathSearchError.notPrepared);
         if(window.empty)window=domain.empty?Region2D(0,0,imageWidth,imageHeight):domain;
         if(!seeds.length||window.empty||window.x>imageWidth||window.y>imageHeight||
             window.width>imageWidth-window.x||window.height>imageHeight-window.y||
             window.width>distances.length/window.height)
-            return PathSearchError.invalidRequest;
+            return R.failure(PathSearchError.invalidRequest);
         foreach(seed;seeds) {
-            if(seed>=imageWidth*imageHeight)return PathSearchError.invalidRequest;
+            if(seed>=imageWidth*imageHeight)return R.failure(PathSearchError.invalidRequest);
             const x=seed%imageWidth,y=seed/imageWidth;
             if(x<window.x||y<window.y||x-window.x>=window.width||y-window.y>=window.height)
-                return PathSearchError.invalidRequest;
+                return R.failure(PathSearchError.invalidRequest);
         }
         cleared=epoch==ushort.max;
         if(cleared){stamps[]=0;epoch=1;}else ++epoch;
-        domain=window;heapLength=touched=processed=0;evaluations=0;failure=PathSearchError.none;
+        domain=window;heapLength=touched=processed=0;evaluations=0;state=R.success();
         foreach(seed;seeds) {
             const local=cast(uint)((seed/imageWidth-window.y)*window.width+seed%imageWidth-window.x);
             double cost;
             if(!touch(local,cost)) {
-                if(failure==PathSearchError.none)failure=PathSearchError.invalidSeed;
-                heapLength=0;return failure;
+                if(state.hasValue)state=R.failure(PathSearchError.invalidSeed);
+                heapLength=0;return state;
             }
             if(distances[local]==0)continue;
             distances[local]=0;parents[local]=4;insert(local);
         }
-        return PathSearchError.none;
+        return R.success();
     }
 
     pragma(inline,true)
@@ -155,7 +155,7 @@ struct LazyCostPath(CostFn)
     pragma(inline,true)
     private size_t localIndex(size_t global) const nothrow @nogc
     {
-        if(!epoch||failure!=PathSearchError.none||global>=imageWidth*imageHeight)return size_t.max;
+        if(!epoch||state.hasError||global>=imageWidth*imageHeight)return size_t.max;
         if(domain.width==imageWidth) {
             const begin=domain.y*imageWidth;
             return global>=begin&&global-begin<domain.width*domain.height?global-begin:size_t.max;
@@ -181,7 +181,7 @@ struct LazyCostPath(CostFn)
             }
         }
         cost=costAt(local);
-        static if(cachedCosts)if(cost<0){failure=PathSearchError.invalidCost;heapLength=0;return false;}
+        static if(cachedCosts)if(cost<0){state=Result!(void,PathSearchError).failure(PathSearchError.invalidCost);heapLength=0;return false;}
         return isFinite(cost);
     }
     private bool less(uint a,uint b) const nothrow @nogc
@@ -235,7 +235,7 @@ struct LazyCostPath(CostFn)
                 const other=cast(uint)(ny*domain.width+nx);
                 if(stamps[other]==epoch&&positions[other]==settled)continue;
                 double otherCost;
-                if(!touch(other,otherCost)){if(failure!=PathSearchError.none)return false;continue;}
+                if(!touch(other,otherCost)){if(state.hasError)return false;continue;}
                 const step=dx&&dy?diagonal:dx?stepX:stepY;
                 const distance=distances[node]+(cost*.5+otherCost*.5)*step;
                 if(distance<distances[other]) {
@@ -249,19 +249,19 @@ struct LazyCostPath(CostFn)
     }
 
 /++
- Return the problem that stopped the current search, if any.
+ Report whether the current search is usable, and why not if it is not.
 
      Returns:
- `PathSearchError.none` when there is no problem, `notPrepared` before the first successful `prepare`.
+ Success when there is no problem. A `PathSearchError` that names the problem that stopped the search, or `notPrepared` before the first successful `prepare`.
 +/
-    PathSearchError error() const nothrow @nogc {return failure;}
+    Result!(void,PathSearchError) status() const nothrow @nogc {return state;}
 /++
  Tell whether the search has nothing left to explore, so that further calls to `advance` cannot settle new cells.
 
      Returns:
  `true` before the first `reset`, after an error, or when no reachable, unsettled cell remains.
 +/
-    bool exhausted() const nothrow @nogc {return !epoch||failure!=PathSearchError.none||heapLength==0;}
+    bool exhausted() const nothrow @nogc {return !epoch||state.hasError||heapLength==0;}
 /++
  Return the rectangle to which the current search is limited.
 
@@ -376,31 +376,31 @@ unittest
     static struct Costs {double opCall(size_t x,size_t y) @safe nothrow @nogc {return x==5&&y<3?double.infinity:1;}}
     LazyCostPath!Costs search;search.prepare(Costs.init,10000,10000,64);
     size_t[1] seed=[10001];
-    assert(search.reset(seed[],Region2D(1,1,8,8))==PathSearchError.none);
+    assert(search.reset(seed[],Region2D(1,1,8,8)).hasValue);
     assert(search.advance(20002)&&search.distanceTo(20002)==sqrt(2.0));
     const first=search.costEvaluations;
     assert(search.advance(20002)&&search.costEvaluations==first);
     size_t[8] path;
     assert(search.pathTo(20002,path[])==2&&path[0]==seed[0]&&path[1]==20002);
     assert(search.storageBytes==27*64&&search.costEvaluations==search.touchedCells);
-    assert(search.reset(seed[])==PathSearchError.none&&!search.epochCleared);
+    assert(search.reset(seed[]).hasValue&&!search.epochCleared);
     assert(search.touchedCells==1&&!isFinite(search.distanceTo(20002)));
 }
 
 @safe unittest
 {
     static struct Costs {double opCall(size_t x,size_t y) @safe nothrow @nogc {return x==2&&y==2?-1:1;}}
-    LazyCostPath!Costs search;assert(search.exhausted&&search.error==PathSearchError.notPrepared);
+    LazyCostPath!Costs search;assert(search.exhausted&&search.status().hasError&&search.status().error()==PathSearchError.notPrepared);
     search.prepare(Costs.init,8,8,64);size_t[1] seeds=[0];
-    assert(search.reset(seeds[])==PathSearchError.none);
-    assert(!search.advance(63)&&search.error==PathSearchError.invalidCost);
+    assert(search.reset(seeds[]).hasValue);
+    assert(!search.advance(63)&&search.status().hasError&&search.status().error()==PathSearchError.invalidCost);
     assert(!isFinite(search.distanceTo(0))&&search.predecessorOf(0)==size_t.max);
-    assert(search.reset(seeds[],Region2D(0,0,2,2))==PathSearchError.none);
+    assert(search.reset(seeds[],Region2D(0,0,2,2)).hasValue);
     assert(search.advance(9));const old=search.distanceTo(9);
-    assert(search.reset(seeds[],Region2D(1,1,2,2))==PathSearchError.invalidRequest);
+    assert(search.reset(seeds[],Region2D(1,1,2,2)).error() == PathSearchError.invalidRequest);
     assert(search.distanceTo(9)==old);
     search.epoch=ushort.max;
-    assert(search.reset(seeds[])==PathSearchError.none&&search.epochCleared);
+    assert(search.reset(seeds[]).hasValue&&search.epochCleared);
     assert(!isFinite(search.distanceTo(9))&&search.advance(9));
 }
 
@@ -413,9 +413,9 @@ unittest
     }
     LazyCostPath!Costs search;search.prepare(Costs.init,5,3,10,PathConnectivity.four);
     size_t[1] seeds=[5];
-    assert(search.reset(seeds[],Region2D(0,1,5,1))==PathSearchError.none);
+    assert(search.reset(seeds[],Region2D(0,1,5,1)).hasValue);
     assert(search.advance(9)&&search.distanceTo(9)==4);
-    assert(search.reset(seeds[],Region2D(0,0,5,2))==PathSearchError.none);
+    assert(search.reset(seeds[],Region2D(0,0,5,2)).hasValue);
     assert(!isFinite(search.distanceTo(9))&&search.advance(9));
     import std.math : abs;
     assert(abs(search.distanceTo(9)-1.5)<3e-15);

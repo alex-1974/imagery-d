@@ -15,6 +15,7 @@ and must not retain scratch slices. No threads are created.
 +/
 module imagery.analysis.feature_components;
 
+import imagery.result : Result;
 import raster.region : Region2D;
 import std.algorithm : min, max;
 import std.math : isFinite, abs, atan2, PI;
@@ -289,13 +290,11 @@ private void accumulate(ref Node node, size_t x, size_t y, Region2D extent,
     }
 }
 
-/// Structured operational failures; notAttempted is the default sentinel.
+/++
+ Why component labeling failed.
++/
 enum ComponentError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
     invalidRequest,
     /++ Required working storage exceeds the allowed scratch budget. +/
@@ -329,19 +328,10 @@ class ComponentFailure : Exception
     this(ComponentError reason, string message) { super(message); this.reason = reason; }
 }
 
-/// Transactional result; .init.ok is false. Errors never authorize publication.
-struct ComponentResult
-{
-    /// Explicit success/error channel.
-    ComponentError error;
 /++
- Tell whether the labeling finished and its result was published (committed) successfully.
-
-     Returns:
- `true` only if the caller's commit step completed.
+ Outcome of a transactional labeling call. A default-constructed value is empty and never authorizes publication. Success means the caller's commit step completed; otherwise it holds the `ComponentError`.
 +/
-    bool ok() const { return error == ComponentError.none; }
-}
+alias ComponentResult = Result!(void, ComponentError);
 
 /// Staging sinks plus atomic publication. All writes/records/contacts/validity
 /// must remain private until commit. abort discards staging and preserves the
@@ -612,7 +602,7 @@ void labelComponents(Region2D extent, ComponentReader input, ComponentStore stor
    cancelled = Optional function that returns true to stop the call.
 
  Returns:
- A result that names success or the failure; check `ok` before using the measurements.
+ Success once the commit step has completed, or the `ComponentError` that names the failure.
 +/
 ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader input,
     ComponentTransaction transaction, ComponentPolicy policy, uint labelLimit,
@@ -621,7 +611,7 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     scope bool delegate() @safe cancelled = null)
 {
     if (transaction.commit is null || transaction.abort is null)
-        return ComponentResult(ComponentError.invalidRequest);
+        return ComponentResult.failure(ComponentError.invalidRequest);
     bool committed;
     scope(exit) if (!committed) transaction.abort();
     try
@@ -631,14 +621,12 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
             maxScratchBytes, cancelled);
     }
     catch (ComponentFailure failure)
-        return ComponentResult(failure.reason == ComponentError.none ||
-            failure.reason == ComponentError.notAttempted ?
-            ComponentError.callbackFailure : failure.reason);
+        return ComponentResult.failure(failure.reason);
     catch (Exception failure)
-        return ComponentResult(ComponentError.callbackFailure);
+        return ComponentResult.failure(ComponentError.callbackFailure);
     transaction.commit();
     committed = true;
-    return ComponentResult(ComponentError.none);
+    return ComponentResult.success();
 }
 
 /// Private staging publishes only a complete seeded region.
@@ -669,15 +657,15 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     transaction.abort = () nothrow { ++aborts; };
     const result = tryLabelComponentsTransactional(Region2D(0, 0, 3, 2), reader,
         transaction, ComponentPolicy(true), 4, 2, componentScratchBytes(4));
-    assert(result.ok && commits == 1 && aborts == 0);
+    assert(result.hasValue && commits == 1 && aborts == 0);
     assert(published == [1, 1, 1, 1, 1, 1] && retained == [99]);
 }
 
 @system unittest
 {
-    assert(!ComponentResult.init.ok);
+    assert(!ComponentResult.init.hasValue);
     enum width = 3, height = 2;
-    foreach (mode; 0 .. 13)
+    foreach (mode; 0 .. 12)
     {
         auto staging = new uint[width * height];
         uint[] published = [99u];
@@ -687,7 +675,6 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
             ++reads;
             if (mode == 0 && reads == 3) throw new Exception("reader failed");
             if (mode == 9 && reads == 3) throw new Error("provider Error");
-            if (mode == 12) throw new ComponentFailure(ComponentError.none, "not a success");
             foreach (i, ref sample; samples)
             {
                 sample = ComponentSample.init;
@@ -727,14 +714,14 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
                     mode == 7 || mode == 11 ? 1 : 0), mode == 7 ? 1 : 8, 2,
                 mode == 8 ? 0 : componentScratchBytes(8));
         catch (Error failure) { assert(mode == 9); errored = true; }
-        assert((!result.ok || errored) && commits == 0 && aborts == 1);
+        assert((!result.hasValue || errored) && commits == 0 && aborts == 1);
         assert(published is retained && published == [99]);
-        if (mode == 4) assert(result.error == ComponentError.invalidStoreLabel);
-        if (mode == 5) assert(result.error == ComponentError.invalidSample);
-        if (mode == 6) assert(result.error == ComponentError.numericalOverflow);
-        if (mode == 7) assert(result.error == ComponentError.labelLimitExceeded);
-        if (mode == 8) assert(result.error == ComponentError.scratchBudgetExceeded && reads == 0);
-        if (mode != 9 && (mode < 4 || mode > 9)) assert(result.error == ComponentError.callbackFailure);
+        if (mode == 4) assert(result.error() == ComponentError.invalidStoreLabel);
+        if (mode == 5) assert(result.error() == ComponentError.invalidSample);
+        if (mode == 6) assert(result.error() == ComponentError.numericalOverflow);
+        if (mode == 7) assert(result.error() == ComponentError.labelLimitExceeded);
+        if (mode == 8) assert(result.error() == ComponentError.scratchBudgetExceeded && reads == 0);
+        if (mode != 9 && (mode < 4 || mode > 9)) assert(result.error() == ComponentError.callbackFailure);
 
         // Poll after both passes and all sinks: publication must still roll back.
         if (mode == 8)
@@ -744,7 +731,7 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
             const cancelled = tryLabelComponentsTransactional(Region2D(0, 0, width, height), input,
                 transaction, ComponentPolicy.init, 8, 2, componentScratchBytes(8),
                 ComponentProvenance.init, () { return ++polls == 10; });
-            assert(cancelled.error == ComponentError.cancelled && commits == 0 && aborts == 2);
+            assert(cancelled.error() == ComponentError.cancelled && commits == 0 && aborts == 2);
             assert(published is retained);
         }
     }
@@ -760,10 +747,10 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     transaction.abort = () nothrow { ++aborts; };
     auto result = tryLabelComponentsTransactional(Region2D.init, null, transaction,
         ComponentPolicy.init, 1, 1, 1024);
-    assert(result.error == ComponentError.invalidRequest && commits == 0 && aborts == 1);
+    assert(result.error() == ComponentError.invalidRequest && commits == 0 && aborts == 1);
     result = tryLabelComponentsTransactional(Region2D.init, null, ComponentTransaction.init,
         ComponentPolicy.init, 1, 1, 1024);
-    assert(result.error == ComponentError.invalidRequest && commits == 0 && aborts == 1);
+    assert(result.error() == ComponentError.invalidRequest && commits == 0 && aborts == 1);
 
     enum width = 7;
     uint[width*width] labels;
