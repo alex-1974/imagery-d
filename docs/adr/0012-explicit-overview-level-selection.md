@@ -21,15 +21,19 @@ sample density over a common logical image extent.
 struct OverviewLevel { size_t width, height; }
 struct OverviewSelection { size_t index; bool avoidsUndersampling; }
 enum OverviewSelectionError : ubyte {
-    notAttempted, none, invalidTarget, emptyLevels, invalidLevels
+    invalidTarget, emptyLevels, invalidLevels
 }
-OverviewSelectionError trySelectOverviewLevel(
+Result!(OverviewSelection, OverviewSelectionError) trySelectOverviewLevel(
     scope const OverviewLevel[] levels,
     size_t targetWidth,
-    size_t targetHeight,
-    ref OverviewSelection published)
+    size_t targetHeight)
 @safe pure nothrow @nogc;
 ```
+
+Superseded signature (ADR 0028): the first release returned the enum
+`OverviewSelectionError`, with `notAttempted` and `none` members and a
+`ref OverviewSelection published` output. 0.5.0 returns the selection or the
+reason directly.
 
 The candidate list is ordered finest to coarsest. Both dimensions must be
 non-increasing and at least one must strictly decrease at every step. This

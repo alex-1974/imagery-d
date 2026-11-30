@@ -31,7 +31,7 @@ enum MosaicFilter : ubyte {
     area }
 /// `ready` requires exactly one successful callback; `missing` requires none.
 enum MosaicTileStatus : ubyte {
-    /++ No operation has completed; this is the default sentinel. +/
+    /++ Default value; a reader that returns it is treated as failed, never as ready. +/
     notAttempted,
     /++ The source tile is available. +/
     ready,

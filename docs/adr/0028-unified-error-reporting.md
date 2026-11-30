@@ -83,8 +83,12 @@ not the module: a module boundary alone does not justify a new enum.
 `Result` has three states: empty, success, failure. Empty is "nothing was
 attempted". Success is "no error". So `notAttempted` and `none` are no longer
 members of `E`; `E` lists only the reasons for failure. The three numbering
-schemes disappear with the sentinels. Until then, existing enums keep their
-members, and no new enum may start with `none = 0`.
+schemes disappear with the sentinels. In 0.5.0 every imagery-d status enum lost
+`notAttempted`, `none` and the `notPrepared = 0` start, so the first member of
+each enum is now a real failure reason. `MosaicTileStatus.notAttempted` stays:
+it is the value a user-supplied tile reader returns, not an error enum, and its
+default must never read as `ready`. `ImageOpenResult` keeps imageio-d's
+`TiffDecodeError`, which this library does not own.
 
 ### 3. Which functions change
 
@@ -177,8 +181,19 @@ share its enum). `tryRegionQuality` returns
 `Result!(RegionQuality, RegionQualityError)`; `noUsableSamples` is a reason a caller
 acts on, so it gets its own enum. `tryExposure` stays `bool`: the exposure
 functions call it once per sample.
-Still to do: the status enums (including `RgbHistogramError.notAttempted` and
-`none`) and the `…Result` structs in the other modules.
+The status enums are converted. Every function that returned a status or filled a
+`ref` output now returns `Result`: the pyramid, adapter, presentation (Levels,
+exposure curves, brightness/contrast, luminance stretch), compositing,
+analysis (paths, regions, components, SLIC, float32 worker, Canny worker, RGB
+histogram), materialization, mosaic and overlap-blend modules. The `…Result`
+structs became aliases of `Result!(T, E)`; `RgbMaterializationResult!T` now wraps
+the payload `RgbMaterialization!T`.
+
+These functions keep `bool` or a plain value because they run once per pixel or
+sample: `tryResolveValidity`, `trySourceOver`, `tryBlendSourceOver`,
+`tryValidityAwareSourceOver`, `tryCurve`, `tryMapNormalized`, `tryExposure`. The
+mosaic sampler (`tap`, `resample`) returns `bool` and writes the reason into a
+`ref MosaicError`, so the cached-tap path does not build a `Result`.
 
 ## Migration
 

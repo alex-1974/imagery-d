@@ -39,6 +39,39 @@
   `Result!(RegionQuality, RegionQualityError)` and no longer takes the output as
   an argument. The reasons are `invalidSize`, `scratchTooShort` and
   `noUsableSamples`.
+- **Migration:** every remaining status enum lost its `notAttempted` and `none`
+  members, and every function that returned one now returns `Result`. Where a
+  function filled a `ref` or `out` output, the output is now the value:
+
+  | Before | After |
+  | --- | --- |
+  | `tryLevelsOwned(…, budget, ref published)` | `Result!(RasterLease!float, LevelsError)`, no `published` |
+  | `tryRgbLuminanceStretchOwned(…, ref published, workers)` | `Result!(RasterLease!float, LuminanceStretchError)` |
+  | `tryBrightnessContrastOwned`, `tryExposureOwned`, `tryCurvesOwned`, `tryRgbaSourceOverOwned…` | `Result!(RasterLease!T, …Error)` |
+  | `tryRgbHistogram256`, `…WithValidity` | `Result!(RgbHistogram256, RgbHistogramError)` |
+  | `trySelectOverviewLevel`, `trySelectSourceQuality` | `Result!(OverviewSelection, OverviewSelectionError)`, `Result!(size_t, SourceQualityError)` |
+  | `tryReadPlane`, `tryReadValidity` | `Result!(…, RasterAdapterError)` |
+  | `tryBuildRegionGraph`, `tryMergeRegionGraph` | `Result!(RegionGraph, RegionGraphError)` |
+  | `tryColorSlic(…, ref published)` | `Result!(ColorSlicSegmentation, ColorSlicError)`; the metrics stay an `out` argument |
+  | `Float32FeatureWorker.tryEvaluate`, `CannyWorker.tryRun`, `LazyCostPath.reset` | `Result!(void, …Error)` |
+  | `tryAssembleMosaicOwned(…, ref published, out metrics)` | `Result!(MosaicFrame, MosaicError)`; `tryVisit` returns `Result!(void, MosaicError)` |
+  | `tryMapNearestRgbaTilesOwned`, `tryBlendLinearSrgbOverlapOwned` | `Result!(RasterLease!ubyte, …Error)` |
+  | `tryMaterializeRgbOwned!Spec(image, budget, ref published)` | `Result!(OwnedRgbMaterialization!T, ImageMaterializationError)` |
+  | `visitNativePlanes` | `Result!(void, ImageMaterializationError)` |
+  | `materialize`, `materializeRgb`, `materializeUbyte`, `materializeUshort`, `materializeRgbFloatRaster` | `Result!(…, …Error)`; the `…Result` names are aliases |
+  | `materializeRgbUbyteRaster` | `Result!(RasterLease!ubyte, ImageMaterializationError)`; the `sourceError` field is gone, the failure carries the detailed reason |
+
+  A failed call no longer touches a previously published result, because there
+  is nothing to publish into: keep your old value until the new call succeeds.
+  Replace `status == X.none` by `result.hasValue`, read the reason with
+  `result.error()`, and the value with `result.value()`. `LazyCostPath.error()`
+  is now `status()`, and the metrics fields of `tryColorSlic` are called
+  `componentStatus` and `graphStatus`.
+- The per-pixel and per-sample helpers `tryResolveValidity`, `trySourceOver`,
+  `tryBlendSourceOver`, `tryValidityAwareSourceOver`, `tryCurve` and
+  `tryMapNormalized` return `bool`, like `tryExposure`. Invalid alpha and invalid
+  colour components in the compositing helpers now give one `false`, without a
+  reason.
 - `tryExposure` keeps returning `bool`. It runs once per sample inside the exposure
   functions, so it follows the hot-path rule of ADR 0028.
 - `gradientMagnitude` now rejects a size that does not match `src`; before, it

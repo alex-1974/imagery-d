@@ -68,8 +68,8 @@ After valid commit/abort callbacks are supplied, exactly one is called. Invalid
 requests, budget/label exhaustion, malformed store labels, invalid states,
 statistics overflow, cancellation and callback exceptions all abort. D Errors
 also run abort and are rethrown. An absent commit/abort returns invalidRequest
-without invoking either. `ComponentResult.init.ok` is false. A callback throwing
-`ComponentFailure(none, ...)` cannot authorize publication.
+without invoking either. `ComponentResult.init.isEmpty` is true: a default result is not success. A callback
+throwing `ComponentFailure` with any reason cannot authorize publication.
 
 Cancellation is polled initially, before every processing block in both passes,
 and after final statistics callbacks. Cancelled jobs never commit. The documented

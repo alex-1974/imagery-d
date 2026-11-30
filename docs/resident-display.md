@@ -22,7 +22,8 @@ for them, decoding, arbitrary warps or an entire GUI/GPU upload pipeline.
 ## Owned output and borrowed display
 
 `tryAssembleMosaicOwned` continues to allocate an independent owned frame and
-preserves previously published owners/aliases on every failure. Writable
+returns it as a `Result`; a failure returns no frame and leaves every previously
+returned owner and alias untouched. Writable
 capability in raster-d explicitly does **not** imply uniqueness; existing owned
 frames are never silently recycled.
 

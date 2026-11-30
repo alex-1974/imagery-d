@@ -11,7 +11,7 @@
 | Halo | The neighboring input pixels needed around an output region. A one-pixel derivative stencil has a one-pixel halo. |
 | Level / overview | A caller-described resolution of an image. A level identifier does not by itself specify a scale factor. |
 | NoData | A sample declared unavailable or unusable by the source. Numeric zero is not automatically NoData. |
-| Output parameter | An argument in which a call writes its result. Failure/reset behavior is stated per operation; API parameters named `published` still refer to this role. |
+| Output parameter | An argument in which a call writes its result. Failure/reset behavior is stated per operation. Most owned-result functions now return `Result!(T, E)` instead of filling one. |
 | Owned result | A result with storage ownership sufficient for its documented independent lifetime. Raster ownership belongs to [raster-d](https://github.com/alex-1974/raster-d/tree/v0.5.5). |
 | Payload budget | A limit on the bytes or counts named by an operation, not automatically a limit on total process memory. |
 | Planar output | Separate arrays for feature channels and validity. Array entries use the documented row-major pixel indexing. |
