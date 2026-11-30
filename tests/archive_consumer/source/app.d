@@ -88,12 +88,11 @@ private RasterLease!ubyte makeMask()
         chosen[], Levels(0, 1, 2, 0, 1), budget);
 }
 
-@safe private LuminanceStretchError applyLuminance(
-    scope RasterView!ubyte image, size_t budget,
-    ref RasterLease!float published)
+@safe private Result!(RasterLease!float, LuminanceStretchError)
+applyLuminance(scope RasterView!ubyte image, size_t budget)
 {
     return tryRgbLuminanceStretchOwned!true(image,
-        Region2D(0, 0, 2, 1), 0, 100, budget, published);
+        Region2D(0, 0, 2, 1), 0, 100, budget);
 }
 
 private bool close(float observed, float expected)
@@ -188,10 +187,10 @@ void main()
             close(second, cast(float)sqrt(128.0 / 255.0)),
             "nonmasked gamma2 on second pixel");
     }
-    RasterLease!float luminanceOutput;
-    verify(applyLuminance(input.view(), exact, luminanceOutput) ==
-        LuminanceStretchError.none,
+    auto luminanceStatus = applyLuminance(input.view(), exact);
+    verify(luminanceStatus.hasValue,
         "externally importable color-d luminance stretch");
+    RasterLease!float luminanceOutput = luminanceStatus.value();
     {
         scope auto view = luminanceOutput.view();
         verify(view.width == 2 && view.height == 1 && view.planeCount == 3,

@@ -273,8 +273,7 @@ private void luminanceStretchMain(string[] args)
     const upper = to!uint(args[5]);
     const budget = image.width * image.height * 3 * float.sizeof;
 
-    RasterLease!float output;
-    LuminanceStretchError status;
+    Result!(RasterLease!float, LuminanceStretchError) status;
     if (args.length == 7)
     {
         require(getSize(args[6]) == image.width * image.height,
@@ -292,13 +291,13 @@ private void luminanceStretchMain(string[] args)
                     bytes[y * image.width + x]), "luminance mask sample write");
         }
         status = tryRgbLuminanceStretchOwned!true(source.view(), roi,
-            lower, upper, selection.view(), budget, output, workerLimit);
+            lower, upper, selection.view(), budget, workerLimit);
     }
     else
         status = tryRgbLuminanceStretchOwned!true(source.view(), roi,
-            lower, upper, budget, output, workerLimit);
-    require(status == LuminanceStretchError.none,
-        "invalid luminance stretch request");
+            lower, upper, budget, workerLimit);
+    require(status.hasValue, "invalid luminance stretch request");
+    RasterLease!float output = status.value();
 
     scope auto stretched = output.view();
     const header = format("P6\n%s %s\n255\n", image.width, image.height);

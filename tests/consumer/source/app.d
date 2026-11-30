@@ -915,12 +915,11 @@ private void runLuminanceStretchConsumer()
                 levels[x]),
                 "initialize neutral luminance fixture");
     }
-    RasterLease!float output;
-    const status = tryRgbLuminanceStretchOwned!true(
+    auto status = tryRgbLuminanceStretchOwned!true(
         input.view(), Region2D(0, 0, 4, 1), 0, 100,
-        4 * 3 * float.sizeof, output);
-    need(status == LuminanceStretchError.none,
-        "compiled color-d XYZ-Y consumer call");
+        4 * 3 * float.sizeof);
+    need(status.hasValue, "compiled color-d XYZ-Y consumer call");
+    RasterLease!float output = status.value();
     scope auto view = output.view();
     float r, g, b;
     need(view.trySample(0, 0, 0, r) &&
@@ -940,11 +939,11 @@ private void runLuminanceStretchConsumer()
             need(writer.trySetSample(0, x, 0, mask[x]),
                 "initialize luminance selection mask");
     }
-    need(tryRgbLuminanceStretchOwned!true(
-            input.view(), Region2D(0, 0, 4, 1), 0, 100,
-            selection.view(), 4 * 3 * float.sizeof, output) ==
-        LuminanceStretchError.none,
-        "masked luminance thresholds");
+    status = tryRgbLuminanceStretchOwned!true(
+        input.view(), Region2D(0, 0, 4, 1), 0, 100,
+        selection.view(), 4 * 3 * float.sizeof);
+    need(status.hasValue, "masked luminance thresholds");
+    output = status.value();
     {
         scope auto masked = output.view();
         need(masked.width == 4 && masked.height == 1,
@@ -955,10 +954,11 @@ private void runLuminanceStretchConsumer()
             "unselected high source pixel is still transformed");
     }
 
-    need(tryRgbLuminanceStretchOwned!true(
-            input.view(), Region2D(1, 0, 2, 1), 0, 100,
-            2 * 3 * float.sizeof, output) == LuminanceStretchError.none,
-        "ROI-local luminance result");
+    status = tryRgbLuminanceStretchOwned!true(
+        input.view(), Region2D(1, 0, 2, 1), 0, 100,
+        2 * 3 * float.sizeof);
+    need(status.hasValue, "ROI-local luminance result");
+    output = status.value();
     {
         scope auto cropped = output.view();
         need(cropped.width == 2 && cropped.height == 1,
@@ -973,10 +973,11 @@ private void runLuminanceStretchConsumer()
             need(writer.trySetSample(0, x, 0, 0),
                 "initialize empty selection mask");
     }
-    need(tryRgbLuminanceStretchOwned!true(
-            input.view(), Region2D(0, 0, 4, 1), 0, 100,
-            emptySelection.view(), 4 * 3 * float.sizeof, output) ==
-        LuminanceStretchError.invalidMask,
+    status = tryRgbLuminanceStretchOwned!true(
+        input.view(), Region2D(0, 0, 4, 1), 0, 100,
+        emptySelection.view(), 4 * 3 * float.sizeof);
+    need(status.hasError &&
+        status.error() == LuminanceStretchError.invalidMask,
         "empty mask rejected");
     {
         scope auto retained = output.view();
@@ -997,10 +998,11 @@ private void runLuminanceStretchConsumer()
             need(writer.trySetSample(channel, x, y, colors[x][channel]),
                 "initialize gamut fixture");
     }
-    need(tryRgbLuminanceStretchOwned!false(
-            colored.view(), Region2D(0, 0, 3, 4), 0, 100,
-            3 * 4 * 3 * float.sizeof, output, 4, 1) ==
-        LuminanceStretchError.outOfGamut,
+    status = tryRgbLuminanceStretchOwned!false(
+        colored.view(), Region2D(0, 0, 3, 4), 0, 100,
+        3 * 4 * 3 * float.sizeof, 4, 1);
+    need(status.hasError &&
+        status.error() == LuminanceStretchError.outOfGamut,
         "parallel non-clipping template joins workers and rolls back");
     {
         scope auto retained = output.view();
