@@ -12,57 +12,51 @@ import raster : RasterLease;
 // Invalid views are deliberately used: executing them is unnecessary.
 import imagery : Levels, LevelsError, tryLevelsOwned;
 
-// The draft public enum's .init must not silently claim successful work.
-static assert(LevelsError.init == LevelsError.notAttempted);
-static assert(LevelsError.init != LevelsError.none);
-static assert(LevelsError.notAttempted != LevelsError.none);
+// A default-initialized result must not silently claim successful work.
+static assert(Result!(RasterLease!float, LevelsError).init.isEmpty);
 import raster : RasterView, Region2D;
 
 void ordinaryPublicCalls()
 {
     bool[1] selected = [true];
-    RasterLease!float published;
     auto source = RasterView!ubyte.init;
     auto mask = RasterView!ubyte.init;
     auto unmasked = tryLevelsOwned!ubyte(
         pixels: source, roi: Region2D(0, 0, 1, 1),
         affected: selected[], settings: Levels(0, 1, 1, 0, 1),
-        maxResultBytes: float.sizeof, published: published);
+        maxResultBytes: float.sizeof);
     auto masked = tryLevelsOwned!ubyte(
         pixels: source, roi: Region2D(0, 0, 1, 1),
         affected: selected[], settings: Levels(0, 1, 1, 0, 1),
-        selection: mask, maxResultBytes: float.sizeof,
-        published: published);
+        selection: mask, maxResultBytes: float.sizeof);
     auto ufcs = source.tryLevelsOwned!ubyte(
         Region2D(0, 0, 1, 1), selected[],
-        Levels(0, 1, 1, 0, 1), float.sizeof, published);
-    assert(unmasked == LevelsError.invalidSource &&
-        masked == LevelsError.invalidSource &&
-        ufcs == LevelsError.invalidSource);
+        Levels(0, 1, 1, 0, 1), float.sizeof);
+    assert(unmasked.error() == LevelsError.invalidSource &&
+        masked.error() == LevelsError.invalidSource &&
+        ufcs.error() == LevelsError.invalidSource);
 }
 
 
 // The public candidate must remain invocable directly from @safe code.
 // No caller-owned raw pointer, fabricated safety wrapper or @trusted
 // bridge is involved in these positive source-compilation checks.
-@safe LevelsError safelyCallUnmasked(
-    scope RasterView!ubyte pixels,
-    ref RasterLease!float published)
+@safe Result!(RasterLease!float, LevelsError) safelyCallUnmasked(
+    scope RasterView!ubyte pixels)
 {
     bool[1] affected = [true];
     return tryLevelsOwned!ubyte(
         pixels, Region2D(0, 0, 1, 1), affected[],
-        Levels(0, 1, 1, 0, 1), float.sizeof, published);
+        Levels(0, 1, 1, 0, 1), float.sizeof);
 }
-@safe LevelsError safelyCallMasked(
+@safe Result!(RasterLease!float, LevelsError) safelyCallMasked(
     scope RasterView!float pixels,
-    scope RasterView!ubyte mask,
-    ref RasterLease!float published)
+    scope RasterView!ubyte mask)
 {
     bool[1] affected = [true];
     return tryLevelsOwned!float(
         pixels, Region2D(0, 0, 1, 1), affected[],
-        Levels(0, 1, 1, 0, 1), mask, float.sizeof, published);
+        Levels(0, 1, 1, 0, 1), mask, float.sizeof);
 }
 
 

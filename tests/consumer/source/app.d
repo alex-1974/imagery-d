@@ -9,15 +9,14 @@ import raster :
     OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 import imagery :
-    Levels, LevelsError, tryLevelsOwned, RgbHistogram256,
+    Result, Levels, LevelsError, tryLevelsOwned, RgbHistogram256,
     RgbHistogramError, tryRgbHistogram256, tryRgbCumulativeCounts,
     tryRgbPercentile, tryRgbPercentileStretchLut,
     tryRgbEqualizationLut, LuminanceStretchError,
     tryRgbLuminanceStretchOwned, OverviewLevel, OverviewSelection,
     OverviewSelectionError, trySelectOverviewLevel;
 
-static assert(LevelsError.init == LevelsError.notAttempted);
-static assert(LevelsError.init != LevelsError.none);
+static assert(Result!(RasterLease!float, LevelsError).init.isEmpty);
 static assert(LevelsError.invalidSource != LevelsError.invalidRegion);
 static assert(LevelsError.resultExceedsBudget != LevelsError.allocationFailure);
 
@@ -174,21 +173,33 @@ private bool sameFloat(float observed,float want)
 }
 
 
-private LevelsError ownedCall(T)(
+private Result!(RasterLease!float, LevelsError) ownedCall(T)(
     scope RasterView!T source,
     Region2D roi,
     scope const(bool)[] selection,
     Levels settings,
     RasterView!ubyte mask,
     bool withMask,
-    size_t budget,
-    ref RasterLease!float result)
+    size_t budget)
 {
     if (withMask)
         return tryLevelsOwned!T(
-            source, roi, selection, settings, mask, budget, result);
+            source, roi, selection, settings, mask, budget);
     return tryLevelsOwned!T(
-        source, roi, selection, settings, budget, result);
+        source, roi, selection, settings, budget);
+}
+
+private RasterLease!float takeLease(
+    Result!(RasterLease!float, LevelsError) status, string message)
+{
+    need(status.hasValue, message);
+    return status.value();
+}
+
+private bool failsWith(
+    Result!(RasterLease!float, LevelsError) status, LevelsError expected)
+{
+    return status.hasError && status.error() == expected;
 }
 
 // Full-image and four ROI partitions must be bit-identical at every pixel.
@@ -214,9 +225,9 @@ private void runCase(T)(
     {
         RasterLease!float output;
         const budget = roi.width * roi.height * bands * float.sizeof;
-        need(ownedCall!T(
+        output = takeLease(ownedCall!T(
             input.view(), roi, selected, settings, mask, masked,
-            budget, output) == LevelsError.none, "owned levels");
+            budget), "owned levels");
         scope auto view = output.view();
         need(view.planeCount == bands &&
             view.width == roi.width && view.height == roi.height,
@@ -261,30 +272,23 @@ private void runFailures(T)(bool masked)
     }
     auto invalid = settings;
     invalid.gamma = 0;
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], invalid, mask, masked, exactBytes, prior)
-        == LevelsError.invalidParameters, "gamma zero reject");
-    need(ownedCall!T(input.view(), Region2D(W-1,H-1,size_t.max,H),
-        selected[], settings, mask, masked, exactBytes, prior)
-        == LevelsError.invalidRegion, "out of bounds ROI reject");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], invalid, mask, masked, exactBytes), LevelsError.invalidParameters), "gamma zero reject");
+    need(failsWith(ownedCall!T(input.view(), Region2D(W-1,H-1,size_t.max,H),
+        selected[], settings, mask, masked, exactBytes), LevelsError.invalidRegion), "out of bounds ROI reject");
     bool[1] shortSelection = [true];
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        shortSelection[], settings, mask, masked, exactBytes, prior)
-        == LevelsError.invalidChannelSelection, "channel count reject");
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], Levels.init, mask, masked, exactBytes, prior)
-        == LevelsError.invalidParameters, "invalid .init settings");
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], settings, mask, masked, exactBytes-1, prior)
-        == LevelsError.resultExceedsBudget, "one byte short budget");
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], settings, mask, masked, 0, prior)
-        == LevelsError.resultExceedsBudget, "zero budget");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        shortSelection[], settings, mask, masked, exactBytes), LevelsError.invalidChannelSelection), "channel count reject");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], Levels.init, mask, masked, exactBytes), LevelsError.invalidParameters), "invalid .init settings");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], settings, mask, masked, exactBytes-1), LevelsError.resultExceedsBudget), "one byte short budget");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], settings, mask, masked, 0), LevelsError.resultExceedsBudget), "zero budget");
     if (masked)
-        need(tryLevelsOwned!T(input.view(), Region2D(0,0,W,H),
+        need(failsWith(tryLevelsOwned!T(input.view(), Region2D(0,0,W,H),
             selected[], settings, RasterView!ubyte.init,
-            exactBytes, prior) == LevelsError.invalidMask,
-            "explicit .init mask reject");
+            exactBytes), LevelsError.invalidMask), "explicit .init mask reject");
 
     {
         scope auto oldView = prior.view();
@@ -295,9 +299,8 @@ private void runFailures(T)(bool masked)
             "returned errors preserve live owner");
     }
 
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], settings, mask, masked, exactBytes, prior)
-        == LevelsError.none, "exact byte budget accepted");
+    prior = takeLease(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], settings, mask, masked, exactBytes), "exact byte budget accepted");
     scope auto output = prior.view();
     need(output.planeCount == 4 &&
         output.width == W && output.height == H,
@@ -337,9 +340,8 @@ private void runNumericAudit()
     // A mathematically symmetric valid threshold interval spans ~2*DBL_MAX:
     // subtraction overflows but the exact normalized input 0 is 1/2.
     const hugeSpan = Levels(-double.max, double.max, 1, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], hugeSpan, float.sizeof, previous)
-        == LevelsError.none, "finite huge threshold interval accepted");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], hugeSpan, float.sizeof), "finite huge threshold interval accepted");
     {
         scope auto view = previous.view();
         float actual;
@@ -350,9 +352,8 @@ private void runNumericAudit()
 
     // Gamma=2 has an independent sqrt reference even for overflowing span.
     const hugeGamma = Levels(-double.max, double.max, 2, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], hugeGamma, float.sizeof, previous)
-        == LevelsError.none, "huge span + gamma succeeds");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], hugeGamma, float.sizeof), "huge span + gamma succeeds");
     {
         scope auto view = previous.view();
         float actual;
@@ -370,9 +371,8 @@ private void runNumericAudit()
     }
     const tinyGamma = Levels(0, 1, 1.0e-300 / 1.0e20, 0, 1);
     const hugeGammaParam = Levels(0, 1, double.max, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], tinyGamma, float.sizeof, previous)
-        == LevelsError.none, "subnormal positive gamma accepted");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], tinyGamma, float.sizeof), "subnormal positive gamma accepted");
     {
         scope auto view = previous.view();
         float actual;
@@ -380,9 +380,8 @@ private void runNumericAudit()
             actual >= 0.0f && actual < 0.001f,
             "extremely small gamma maps half-channel near zero");
     }
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], hugeGammaParam, float.sizeof, previous)
-        == LevelsError.none, "very large positive gamma accepted");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], hugeGammaParam, float.sizeof), "very large positive gamma accepted");
     {
         scope auto view = previous.view();
         float actual;
@@ -395,9 +394,8 @@ private void runNumericAudit()
     // general pow semantics. Gamma=4 exercises the fallback, compared
     // independently with nested square roots rather than pow().
     const quarterPower = Levels(0, 1, 4, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], quarterPower, float.sizeof, previous)
-        == LevelsError.none, "gamma4 fallback remains supported");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], quarterPower, float.sizeof), "gamma4 fallback remains supported");
     {
         scope auto view = previous.view();
         float actual;
@@ -417,9 +415,8 @@ private void runNumericAudit()
             "high-dynamic-range cancellation source");
     }
     const cancellation = Levels(-2, 2, 4, 0.05, 0.95);
-    need(tryLevelsOwned!float(source.view(), roi, chosen[],
-        cancellation, float.sizeof, previous) == LevelsError.none,
-        "full-strength HDR no-mask mapping");
+    previous = takeLease(tryLevelsOwned!float(source.view(), roi, chosen[],
+        cancellation, float.sizeof), "full-strength HDR no-mask mapping");
     {
         scope auto view = previous.view();
         float actual;
@@ -433,9 +430,8 @@ private void runNumericAudit()
         need(changed && writer.trySetSample(0, 0, 0, 255),
             "full edit-mask coverage");
     }
-    need(tryLevelsOwned!float(source.view(), roi, chosen[],
-        cancellation, editMask.view(), float.sizeof, previous)
-        == LevelsError.none, "full-strength HDR masked mapping");
+    previous = takeLease(tryLevelsOwned!float(source.view(), roi, chosen[],
+        cancellation, editMask.view(), float.sizeof), "full-strength HDR masked mapping");
     {
         scope auto view = previous.view();
         float actual;
@@ -448,9 +444,8 @@ private void runNumericAudit()
         need(changed && writer.trySetSample(0, 0, 0, 0),
             "zero edit-mask coverage");
     }
-    need(tryLevelsOwned!float(source.view(), roi, chosen[],
-        cancellation, editMask.view(), float.sizeof, previous)
-        == LevelsError.none, "zero mask pass-through");
+    previous = takeLease(tryLevelsOwned!float(source.view(), roi, chosen[],
+        cancellation, editMask.view(), float.sizeof), "zero mask pass-through");
     {
         scope auto view = previous.view();
         float actual;
@@ -466,10 +461,9 @@ private void runNumericAudit()
 
     // No edit channel means *numeric* passthrough, not implicit alpha.
     bool[1] noneSelected = [false];
-    need(tryLevelsOwned!float(
+    previous = takeLease(tryLevelsOwned!float(
         source.view(), roi, noneSelected[], hugeSpan,
-        float.sizeof, previous) == LevelsError.none,
-        "all channels unselected is a defined passthrough");
+        float.sizeof), "all channels unselected is a defined passthrough");
     {
         scope auto view = previous.view();
         float actual;
@@ -485,10 +479,9 @@ private void runNumericAudit()
             need(writable && write.trySetSample(0, 0, 0, special),
                 "nonfinite input initialization");
         }
-        need(tryLevelsOwned!float(
+        previous = takeLease(tryLevelsOwned!float(
             source.view(), roi, chosen[], Levels(0, 1, 2, 0, 1),
-            float.sizeof, previous) == LevelsError.none,
-            "nonfinite float copied, not edited");
+            float.sizeof), "nonfinite float copied, not edited");
         scope auto view = previous.view();
         float actual;
         need(view.trySample(0, 0, 0, actual) &&
@@ -497,16 +490,13 @@ private void runNumericAudit()
     }
 
     // Invalid settings and budget must preserve the last result lease.
-    need(tryLevelsOwned!float(
+    need(failsWith(tryLevelsOwned!float(
         source.view(), roi, chosen[],
         Levels(-double.infinity, 1, 1, 0, 1),
-        float.sizeof, previous) == LevelsError.invalidParameters,
-        "nonfinite input threshold rejected before allocation");
-    need(tryLevelsOwned!float(
+        float.sizeof), LevelsError.invalidParameters), "nonfinite input threshold rejected before allocation");
+    need(failsWith(tryLevelsOwned!float(
         source.view(), roi, chosen[],
-        Levels(0, 1, 1, 0, 1), 0, previous)
-        == LevelsError.resultExceedsBudget,
-        "zero payload budget rejected after numeric setup");
+        Levels(0, 1, 1, 0, 1), 0), LevelsError.resultExceedsBudget), "zero payload budget rejected after numeric setup");
     {
         scope auto view = previous.view();
         float actual;
@@ -538,9 +528,8 @@ private void runOwnershipAudit()
     const roi = Region2D(0, 0, 1, 1);
     const levels = Levels(0, 1, 2, 0, 1);
 
-    need(tryLevelsOwned!float(
-        image.view(), roi, chosen[], levels, float.sizeof, image)
-        == LevelsError.none, "aliasing owner replacement succeeds");
+    image = takeLease(tryLevelsOwned!float(
+        image.view(), roi, chosen[], levels, float.sizeof), "aliasing owner replacement succeeds");
     {
         scope auto oldView = priorOwner.view();
         scope auto newView = image.view();
@@ -565,10 +554,8 @@ private void runOwnershipAudit()
              "new result physically independent of old backing");
     }
 
-    need(tryLevelsOwned!float(
-        image.view(), roi, chosen[], levels, 0, image)
-        == LevelsError.resultExceedsBudget,
-        "self-owner request with rejected budget");
+    need(failsWith(tryLevelsOwned!float(
+        image.view(), roi, chosen[], levels, 0), LevelsError.resultExceedsBudget), "self-owner request with rejected budget");
     {
         scope auto newView = image.view();
         float after;
@@ -1056,9 +1043,9 @@ private void runOverviewSelectionConsumer()
 
 void main()
 {
-    LevelsError neverCalled;
-    need(neverCalled == LevelsError.notAttempted &&
-         neverCalled != LevelsError.none,
+    Result!(RasterLease!float, LevelsError) neverCalled;
+    need(neverCalled.isEmpty && !neverCalled.hasValue &&
+         !neverCalled.hasError,
          "default status must not represent an attempted success");
     foreach (bands; [cast(size_t)1, cast(size_t)4])
     foreach (layout; [Layout.planar, Layout.interleaved])

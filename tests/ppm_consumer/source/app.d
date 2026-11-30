@@ -366,10 +366,11 @@ void main(string[] args)
     // required normalized-float output payload budget, not an unbounded cap.
     const size_t resultPayloadBytes =
         image.width * image.height * 3 * float.sizeof;
-    const status = tryLevelsOwned!ubyte(
+    auto status = tryLevelsOwned!ubyte(
         source.view(), Region2D(0, 0, image.width, image.height),
-        selected[], settings, resultPayloadBytes, destination);
-    require(status == LevelsError.none, "invalid Levels request");
+        selected[], settings, resultPayloadBytes);
+    require(status.hasValue, "invalid Levels request");
+    destination = status.value();
 
     // Complete the entire output in memory before opening NEW_OUTPUT.
     const header = format("P6\n%s %s\n255\n", image.width, image.height);

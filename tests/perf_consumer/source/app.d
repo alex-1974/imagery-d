@@ -460,9 +460,10 @@ private long oneTimed(
     RasterLease!float owned;
     if (candidate)
     {
-        need(tryLevelsOwned!ubyte(source, roi, selected, settings,
-            mask, budget, owned) == LevelsError.none,
-            "candidate Levels failed");
+        auto candidateStatus = tryLevelsOwned!ubyte(source, roi, selected,
+            settings, mask, budget);
+        need(candidateStatus.hasValue, "candidate Levels failed");
+        owned = candidateStatus.value();
     }
     else if (genericPow)
         owned = referenceLevels!true(source, mask, selected, roi, settings);
@@ -514,10 +515,10 @@ private void runShape(size_t width, size_t height)
     const roi = Region2D(0, 0, width, height);
     const size_t budget = width * height * 4 * float.sizeof;
 
-    RasterLease!float candidateOwned;
-    need(tryLevelsOwned!ubyte(sourceView,roi,affected[],
-        settings,maskView,budget,candidateOwned) == LevelsError.none,
-        "initial candidate oracle");
+    auto candidateStatus = tryLevelsOwned!ubyte(sourceView,roi,affected[],
+        settings,maskView,budget);
+    need(candidateStatus.hasValue, "initial candidate oracle");
+    RasterLease!float candidateOwned = candidateStatus.value();
     auto referenceOwned = referenceLevels!false(
         sourceView, maskView, affected[], roi, settings);
     auto oldPowOwned = referenceLevels!true(

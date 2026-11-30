@@ -4,7 +4,7 @@ module app;
 import core.stdc.stdlib : malloc;
 import std.math : sqrt;
 import std.stdio : writeln;
-import imagery : Levels, LevelsError, tryLevelsOwned,
+import imagery : Result, Levels, LevelsError, tryLevelsOwned,
     RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbCumulativeCounts, tryRgbPercentile, tryRgbPercentileStretchLut,
     tryRgbEqualizationLut, LuminanceStretchError,
@@ -71,22 +71,21 @@ private RasterLease!ubyte makeMask()
 
 // Compile the actual advertised API under @safe and DIP1000, using only
 // the archived DUB dependency and separately installed raster-d package.
-@safe private LevelsError apply(
+@safe private Result!(RasterLease!float, LevelsError) apply(
     scope RasterView!ubyte image, scope RasterView!ubyte mask,
-    size_t budget, ref RasterLease!float published)
+    size_t budget)
 {
     bool[3] chosen = [true, true, false];
     return tryLevelsOwned!ubyte(image, Region2D(0, 0, 2, 1),
-        chosen[], Levels(0, 1, 2, 0, 1), mask, budget, published);
+        chosen[], Levels(0, 1, 2, 0, 1), mask, budget);
 }
 
-@safe private LevelsError applyWithoutMask(
-    scope RasterView!ubyte image,
-    size_t budget, ref RasterLease!float published)
+@safe private Result!(RasterLease!float, LevelsError) applyWithoutMask(
+    scope RasterView!ubyte image, size_t budget)
 {
     bool[3] chosen = [true, true, false];
     return tryLevelsOwned!ubyte(image, Region2D(0, 0, 2, 1),
-        chosen[], Levels(0, 1, 2, 0, 1), budget, published);
+        chosen[], Levels(0, 1, 2, 0, 1), budget);
 }
 
 @safe private LuminanceStretchError applyLuminance(
@@ -105,7 +104,7 @@ private bool close(float observed, float expected)
 
 void main()
 {
-    static assert(LevelsError.init == LevelsError.notAttempted);
+    static assert(Result!(RasterLease!float, LevelsError).init.isEmpty);
     auto input = makeInput();
     auto selection = makeMask();
     const histogramStatus = tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1));
@@ -146,10 +145,10 @@ void main()
     verify(selected.includedPixels == 1 && selected.excludedPixels == 1 &&
         selected.mean == [0.0, 64.0, 255.0],
         "archived binary selection histogram");
-    RasterLease!float output;
     enum size_t exact = 2 * 1 * 3 * float.sizeof;
-    verify(apply(input.view(), selection.view(), exact, output)
-        == LevelsError.none, "external full-budget masked call");
+    auto firstCall = apply(input.view(), selection.view(), exact);
+    verify(firstCall.hasValue, "external full-budget masked call");
+    RasterLease!float output = firstCall.value();
     {
         scope auto view = output.view();
         verify(view.width == 2 && view.height == 1 &&
@@ -167,9 +166,11 @@ void main()
             close(secondBlue, cast(float)(17.0 / 255.0)),
             "zero-weight second pixel passthrough");
     }
-    // Failed publication must not modify the previously owned result.
-    verify(apply(input.view(), selection.view(), exact - 1, output)
-        == LevelsError.resultExceedsBudget, "budget failure");
+    // A failed call must not disturb a result the caller already owns.
+    const overBudget = apply(input.view(), selection.view(), exact - 1);
+    verify(overBudget.hasError &&
+        overBudget.error() == LevelsError.resultExceedsBudget,
+        "budget failure");
     {
         scope auto view = output.view();
         float remain;
@@ -177,8 +178,9 @@ void main()
             close(remain, cast(float)sqrt(64.0/255.0)),
             "prior owner preserved");
     }
-    verify(applyWithoutMask(input.view(), exact, output) ==
-        LevelsError.none, "externally importable unmasked overload");
+    auto unmaskedCall = applyWithoutMask(input.view(), exact);
+    verify(unmaskedCall.hasValue, "externally importable unmasked overload");
+    output = unmaskedCall.value();
     {
         scope auto view = output.view();
         float second;
