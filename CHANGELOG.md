@@ -20,6 +20,9 @@
 
 ### Changed
 
+- Group the generated API homepage by module namespace, with jump links to
+  each group and the original module descriptions and function links retained.
+
 - **Migration:** the image operations in `imagery.analysis.primitives`
   (filters, gradients, Canny steps, morphology, flood fill, watershed, SLIC,
   normalized difference and their `*Parallel` forms) now return
