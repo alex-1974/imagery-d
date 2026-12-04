@@ -262,7 +262,14 @@ void main(string[] args)
             auto known=declaredFixture(raw);
             // Restoring only geometry cannot authorize missing color facts.
             auto geometryOnly=known;geometryOnly.info=raw.info;
-            enforce(tryMaterializeRgbOwned!Spec(geometryOnly,size_t.max).hasError);
+            {
+                // Keep the owning Result's lifetime explicit. DMD 2.111's
+                // optimized cleanup of the chained temporary crashes after
+                // the unrolled policy calls below; see
+                // docs/qualification/result-temporary-cleanup-2026-12-04.md.
+                auto missingColor=tryMaterializeRgbOwned!Spec(geometryOnly,size_t.max);
+                enforce(missingColor.hasError);
+            }
             foreach(Policy;AliasSeq!(Bt601Full,Bt601Video,Bt709Full,Bt709Video))
             foreach(Geometry;AliasSeq!(NearestUpsampling,BilinearUpsampling))
             foreach(T;AliasSeq!(float,double,ubyte))cases~=run!(Policy,Geometry,T)(known);

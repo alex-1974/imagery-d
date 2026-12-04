@@ -60,6 +60,14 @@ Obtain a retained owner through `value()` when a second owner is needed;
 the positive probe checks that operation in `@safe` code. Requalify general
 carrier copying/composition in error-d rather than expanding these packers.
 
+Keep owning Results in named local variables before inspecting them. The
+DMD 2.111 Release materialization consumer needs an explicit scope around
+one failure result: chaining its predicate directly into `enforce` triggers
+an observed optimized temporary-cleanup crash after subsequent unrolled calls.
+The retained [integration reproducer and workaround](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/result-temporary-cleanup-2026-12-04.md)
+describe the exact boundary; a small standalone probe did not reproduce it.
+This is not a blanket qualification of arbitrary temporary expressions.
+
 ## Regression and removal checks
 
 `tools/verify-api-probes.sh` compiles the existing public positive controls and
