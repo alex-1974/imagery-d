@@ -13,6 +13,14 @@ import std.exception : enforce;
 import std.json : JSONValue;
 import std.stdio : writeln;
 
+// Match the complete-payload boundary required by older DMD when this
+// consumer projects Result data into its smaller JSON return value.
+pragma(inline, false)
+private auto completeValue(R)(ref R result) @safe
+{
+    return result.value();
+}
+
 private ImageRegion fixture() @safe
 {
     auto info=ImageRegionInfo(9,7,3,SampleFormat.u8,PixelLayout.planar,0,0,0,SourceModel.yCbCr);
@@ -86,7 +94,7 @@ private JSONValue run(Policy,Geometry,T,size_t Y=0,size_t Cb=1,size_t Cr=2)(Imag
     const budget=image.info.width*image.info.height*3*T.sizeof;
     auto firstStatus=tryMaterializeRgbOwned!Spec(image,budget);
     enforce(firstStatus.hasValue);
-    OwnedRgbMaterialization!T result=firstStatus.value();
+    OwnedRgbMaterialization!T result=completeValue(firstStatus);
     enforce(result.recipe=="imageio-sampleCenter-plus-geometry-v1" && result.components[1].index==Cb);
     auto retained=result;
     const tooSmall=tryMaterializeRgbOwned!Spec(image,budget-1);
@@ -94,12 +102,13 @@ private JSONValue run(Policy,Geometry,T,size_t Y=0,size_t Cb=1,size_t Cr=2)(Imag
     compare(retained,result,0,0);
     auto values=materializeRgb!Spec(image,budget);
     enforce(values.hasValue);
+    auto rgbValues=completeValue(values);
     scope auto view=result.raster.view();
     double[] output;
     foreach(y;0..image.info.height)foreach(x;0..image.info.width)foreach(c;0..3)
     {
         T value; enforce(view.trySample(c,x,y,value)); output~=cast(double)value;
-        const pixel=values.value().pixels[y*image.info.width+x];
+        const pixel=rgbValues.pixels[y*image.info.width+x];
         const expected=c==0?pixel.r:c==1?pixel.g:pixel.b;
         enforce(value==expected,"array and direct owned results differ");
     }
@@ -108,7 +117,7 @@ private JSONValue run(Policy,Geometry,T,size_t Y=0,size_t Cb=1,size_t Cr=2)(Imag
         auto roi=image;roi.originX+=3;roi.originY+=1;roi.info.width=4;roi.info.height=3;
         auto partialStatus=tryMaterializeRgbOwned!Spec(roi,4*3*3*T.sizeof);
         enforce(partialStatus.hasValue);
-        OwnedRgbMaterialization!T partial=partialStatus.value();
+        OwnedRgbMaterialization!T partial=completeValue(partialStatus);
         compare(result,partial,3,1);
     }
     JSONValue record=sourceDescription(image);
@@ -125,7 +134,7 @@ private size_t errors() @safe
     auto image=fixture();
     auto firstStatus=tryMaterializeRgbOwned!Spec(image,9*7*24);
     enforce(firstStatus.hasValue);
-    OwnedRgbMaterialization!double published=firstStatus.value();
+    OwnedRgbMaterialization!double published=completeValue(firstStatus);
     auto retained=published;
     size_t checks;
     void check(ImageMaterializationError expected) @safe
@@ -247,11 +256,12 @@ void main(string[] args)
         {
             enforce(raw.info.width && raw.info.height && raw.planes.length==3);
             auto copied=materialize(raw);enforce(copied.hasValue);
+            auto native=completeValue(copied);
             foreach(i,p;raw.planes)
             {
-                enforce(copied.value().planes[i].referenceOffsetX==p.referenceOffsetX &&
-                    copied.value().planes[i].referenceOffsetY==p.referenceOffsetY &&
-                    copied.value().planes[i].info==p.info,"native metadata must survive");
+                enforce(native.planes[i].referenceOffsetX==p.referenceOffsetX &&
+                    native.planes[i].referenceOffsetY==p.referenceOffsetY &&
+                    native.planes[i].info==p.info,"native metadata must survive");
             }
             enforce(visitNativePlanes(raw,(scope const ImageRegion source) @safe {
                 return source.planes[1].data is raw.planes[1].data;
@@ -313,7 +323,7 @@ private void benchmark()
         const budget=3*size*size*T.sizeof;
         auto frameStatus=tryMaterializeRgbOwned!Spec(image,budget);
         enforce(frameStatus.hasValue);
-        OwnedRgbMaterialization!T frame=frameStatus.value();
+        OwnedRgbMaterialization!T frame=completeValue(frameStatus);
         double[] ownedTimes,arrayTimes;size_t ownedGc,arrayGc;double checksum=0;
         foreach(repeat;0..5)
         {
@@ -321,7 +331,7 @@ private void benchmark()
             const start=MonoTime.currTime;
             auto repeatStatus=tryMaterializeRgbOwned!Spec(image,budget);
             enforce(repeatStatus.hasValue);
-            frame=repeatStatus.value();
+            frame=completeValue(repeatStatus);
             const elapsed=(MonoTime.currTime-start).total!"nsecs"/cast(double)(size*size);
             const gcDelta=GC.stats().allocatedInCurrentThread-before;
             ownedTimes~=elapsed;ownedGc=max(ownedGc,gcDelta);
