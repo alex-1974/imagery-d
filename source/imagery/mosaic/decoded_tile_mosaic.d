@@ -1,7 +1,13 @@
-/++ Public regular decoded RGBA8 tile-grid mosaic operation. +/
+/++
+Assemble already-decoded RGBA8 tiles into an owned image region. Call
+`tryMapNearestRgbaTilesOwned` with the regular grid and alpha association
+declared explicitly. The operation uses nearest-neighbor mapping and a
+caller-provided output budget.
++/
 module imagery.mosaic.decoded_tile_mosaic;
 
 import core.stdc.stdlib : free, malloc;
+import imagery.result : Result, rasterSuccess;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 
@@ -40,9 +46,10 @@ struct DecodedRgbaTile
     RasterLease!ubyte input;
     assert(tryImportOwnedRaster!ubyte(owner,layouts[],Region2D(0,0,1,1),input).ok);
     DecodedRgbaTile[1] tiles=[DecodedRgbaTile(input.view,0,0)];
-    RasterLease!ubyte result;
-    assert(tryMapNearestRgbaTilesOwned(tiles[],1,1,RgbaAlphaAssociation.straight,
-        Region2D(0,0,1,1),2,1,16,result)==TileMosaicError.none);
+    auto status=tryMapNearestRgbaTilesOwned(tiles[],1,1,RgbaAlphaAssociation.straight,
+        Region2D(0,0,1,1),2,1,16);
+    assert(status.hasValue);
+    RasterLease!ubyte result=status.value();
     ubyte red;
     assert(result.view.width==2 && result.view.height==2 && result.view.trySample(0,1,1,red) && red==64);
 }
@@ -61,14 +68,10 @@ enum RgbaAlphaAssociation : ubyte {
     /++ Association is explicitly unknown; preserve bytes without converting association. +/
     unknown }
 /++
- Report regular-grid RGBA mapping status. `.init` is notAttempted and never denotes success.
+ Reason a regular-grid RGBA mapping produced no raster.
 +/
 enum TileMosaicError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Tile origins or dimensions do not form the required regular grid. +/
     invalidGrid,
     /++ The alpha-association declaration is unsupported. +/
@@ -97,44 +100,41 @@ private bool allocate(size_t bytes, out OwnedByteResource owner) @trusted
 }
 
 /++
- Map a regular decoded RGBA8 tile grid into an owned nearest-neighbour view.
-
-    The tile origins must form a complete row-major regular grid. The alpha
-    association is validated and preserved byte-for-byte; it is not converted.
+ Join a regular grid of decoded RGBA8 tiles into one image, cut out a region, and optionally enlarge or shrink it by picking the nearest source pixel.
+ The tiles must fill a complete grid, row by row, with equal sizes and origins that match their grid position. Colors and alpha are copied byte for byte; the alpha association is checked but never converted. The scale is the fraction `scaleNumerator / scaleDenominator`, and the scaled region size must be a whole number of pixels. The result is a new raster that owns its pixels.
 
  Params:
-  tiles = Borrowed row-major regular tile descriptors with equal nonzero dimensions.
+  tiles = Decoded tiles in row-major order, all with the same nonzero size. Borrowed during the call.
   columns = Number of tile columns in the complete row-major grid.
   rows = Number of tile rows in the complete row-major grid.
   association = Explicit straight or premultiplied alpha association; no automatic conversion.
   sourceRoi = Nonempty contained rectangle in the regular tile canvas.
   scaleNumerator = Positive numerator of the output/source dimension ratio.
   scaleDenominator = Positive denominator; scaled dimensions must divide exactly.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ The new raster on success, otherwise a `TileMosaicError` naming the failure.
 +/
-TileMosaicError tryMapNearestRgbaTilesOwned(
+Result!(RasterLease!ubyte, TileMosaicError) tryMapNearestRgbaTilesOwned(
     scope const DecodedRgbaTile[] tiles, size_t columns, size_t rows,
     RgbaAlphaAssociation association, Region2D sourceRoi,
-    size_t scaleNumerator, size_t scaleDenominator, size_t maxResultBytes,
-    ref RasterLease!ubyte published)
+    size_t scaleNumerator, size_t scaleDenominator, size_t maxResultBytes)
 @safe
 {
+    alias R = Result!(RasterLease!ubyte, TileMosaicError);
     if (columns == 0 || rows == 0 || columns > size_t.max / rows ||
         tiles.length != columns * rows)
-        return TileMosaicError.invalidGrid;
+        return R.failure(TileMosaicError.invalidGrid);
     if (association < RgbaAlphaAssociation.straight ||
         association > RgbaAlphaAssociation.unknown)
-        return TileMosaicError.invalidAssociation;
+        return R.failure(TileMosaicError.invalidAssociation);
 
     const tileWidth = tiles[0].pixels.width;
     const tileHeight = tiles[0].pixels.height;
     if (tileWidth == 0 || tileHeight == 0 ||
         columns > size_t.max / tileWidth || rows > size_t.max / tileHeight)
-        return TileMosaicError.invalidGrid;
+        return R.failure(TileMosaicError.invalidGrid);
     foreach (index, tile; tiles)
     {
         const column = index % columns;
@@ -143,7 +143,7 @@ TileMosaicError tryMapNearestRgbaTilesOwned(
             tile.pixels.height != tileHeight ||
             tile.originX != column * tileWidth ||
             tile.originY != row * tileHeight)
-            return TileMosaicError.invalidGrid;
+            return R.failure(TileMosaicError.invalidGrid);
     }
 
     const canvasWidth = columns * tileWidth;
@@ -152,31 +152,31 @@ TileMosaicError tryMapNearestRgbaTilesOwned(
         sourceRoi.x > canvasWidth || sourceRoi.y > canvasHeight ||
         sourceRoi.width > canvasWidth - sourceRoi.x ||
         sourceRoi.height > canvasHeight - sourceRoi.y)
-        return TileMosaicError.invalidRegion;
+        return R.failure(TileMosaicError.invalidRegion);
     if (scaleNumerator == 0 || scaleDenominator == 0 ||
         sourceRoi.width > size_t.max / scaleNumerator ||
         sourceRoi.height > size_t.max / scaleNumerator)
-        return TileMosaicError.invalidScale;
+        return R.failure(TileMosaicError.invalidScale);
     const scaledWidth = sourceRoi.width * scaleNumerator;
     const scaledHeight = sourceRoi.height * scaleNumerator;
     if (scaledWidth % scaleDenominator || scaledHeight % scaleDenominator)
-        return TileMosaicError.invalidScale;
+        return R.failure(TileMosaicError.invalidScale);
     const outputWidth = scaledWidth / scaleDenominator;
     const outputHeight = scaledHeight / scaleDenominator;
     if (outputWidth == 0 || outputHeight == 0 ||
         outputWidth > size_t.max / outputHeight)
-        return TileMosaicError.invalidScale;
+        return R.failure(TileMosaicError.invalidScale);
     const pixels = outputWidth * outputHeight;
     if (pixels > size_t.max / 4)
-        return TileMosaicError.allocationFailure;
+        return R.failure(TileMosaicError.allocationFailure);
     const bytes = pixels * 4;
     if (bytes > maxResultBytes || bytes > cast(size_t)ptrdiff_t.max)
-        return TileMosaicError.resultExceedsBudget;
+        return R.failure(TileMosaicError.resultExceedsBudget);
     if (outputWidth > cast(size_t)ptrdiff_t.max / 4)
-        return TileMosaicError.allocationFailure;
+        return R.failure(TileMosaicError.allocationFailure);
 
     OwnedByteResource resource;
-    if (!allocate(bytes, resource)) return TileMosaicError.allocationFailure;
+    if (!allocate(bytes, resource)) return R.failure(TileMosaicError.allocationFailure);
     PlaneByteLayout[4] layouts;
     foreach (component; 0 .. 4)
         layouts[component] = PlaneByteLayout(component,
@@ -184,10 +184,10 @@ TileMosaicError tryMapNearestRgbaTilesOwned(
     RasterLease!ubyte temporary;
     if (!tryImportOwnedRaster!ubyte(resource, layouts[],
         Region2D(0, 0, outputWidth, outputHeight), temporary).ok)
-        return TileMosaicError.allocationFailure;
+        return R.failure(TileMosaicError.allocationFailure);
     bool writable;
     scope auto output = temporary.tryWritableView(writable);
-    if (!writable) return TileMosaicError.allocationFailure;
+    if (!writable) return R.failure(TileMosaicError.allocationFailure);
     foreach (y; 0 .. outputHeight)
     foreach (x; 0 .. outputWidth)
     {
@@ -201,9 +201,8 @@ TileMosaicError tryMapNearestRgbaTilesOwned(
             if (!tile.pixels.trySample(component, sourceX % tileWidth,
                     sourceY % tileHeight, sample) ||
                 !output.trySetSample(component, x, y, sample))
-                return TileMosaicError.sampleFailure;
+                return R.failure(TileMosaicError.sampleFailure);
         }
     }
-    published = temporary;
-    return TileMosaicError.none;
+    return rasterSuccess!TileMosaicError(temporary);
 }

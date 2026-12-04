@@ -69,8 +69,8 @@ the nonthrowing caller commit publish the label backing. The function then
 publishes `ColorSlicSegmentation`, containing the immutable graph, exact settings,
 source facts and complete versioned parameter recipe. Every other exit after
 valid commit/abort callbacks invokes abort; D Errors propagate after abort.
-The old segmentation and published label aliases remain intact when the caller
-honors its staging contract. `.init.valid` is false; an all-masked domain can be
+A failed call returns no segmentation, and the published label aliases remain
+intact when the caller honors its staging contract. `.init.valid` is false; an all-masked domain can be
 a successfully completed segmentation with no regions.
 
 `maxCenters` limits grid slots, `maxLabels` provisional component labels and
@@ -136,7 +136,7 @@ reproduce the original IDs or connections outside that domain.
 
 Executable usage examples are the documented unittests on `tryColorSlic` and
 `tryMergeRegionGraph`; the external consumer is `tests/component_regions`.
-The [qualification receipt](benchmarks/slic-graph-display-2026-11-22.md) retains
+The [qualification receipt](https://github.com/alex-1974/imagery-d/blob/v0.4.0/docs/benchmarks/slic-graph-display-2026-11-22.md) retains
 independent bulk NumPy clustering, SciPy connectivity, pixel-derived graph and
 merge references, six-compiler/API gates and real-scene evidence. Dunia's
 manually reviewed interpretation and UI acceptance remain separate under #187.

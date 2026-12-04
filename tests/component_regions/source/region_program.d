@@ -121,9 +121,10 @@ JSONValue runProgram(JSONValue request,
         q.parameters.perturbSeeds=request["perturb"].boolean;
         q.maxCenters=1024;q.maxLabels=1024;q.maxEdges=4096;
         q.maxWorkBytes=8*1024*1024;q.maxResultBytes=8*1024*1024;q.maxDistanceEvaluations=1_000_000_000;
-        ColorSlicSegmentation published;ColorSlicMetrics metrics;
-        const error=tryColorSlic(q,input,assignments,transaction,published,metrics);
-        enforce(error==ColorSlicError.none,error.to!string~" / "~metrics.graphError.to!string~" / "~metrics.componentError.to!string);
+        ColorSlicMetrics metrics;
+        const segmented=tryColorSlic(q,input,assignments,transaction,metrics);
+        enforce(segmented.hasValue,segmented.hasError?segmented.error().to!string:"empty result");
+        const published=segmented.value();
         enforce(published.valid&&commits==1&&!aborts);graph=published.graph;
         result["centers"]=JSONValue(metrics.centers);result["comparisons"]=JSONValue(metrics.distanceEvaluations);
         result["fallbacks"]=JSONValue(metrics.fallbackPixels);result["cleanup_rounds"]=JSONValue(metrics.cleanupRounds);
@@ -140,7 +141,8 @@ JSONValue runProgram(JSONValue request,
         q.maxWorkBytes=8*1024*1024;q.maxResultBytes=8*1024*1024;
         q.provenance=RegionGraphProvenance(source,"fixed-label-reference","CIE-Lab-D50","caller-texture","caller-edge");
         const buildStart=MonoTime.currTime;
-        enforce(tryBuildRegionGraph(q,labels.read,input,graph)==RegionGraphError.none);
+        const built=tryBuildRegionGraph(q,labels.read,input);
+        enforce(built.hasValue);graph=built.value();
         result["build_ns"]=JSONValue((MonoTime.currTime-buildStart).total!"nsecs");
         long[] mergeTimes;
         snapshots~=graphJson(graph);
@@ -150,7 +152,8 @@ JSONValue runProgram(JSONValue request,
                 merges~=RegionMerge(pair[0].integer.to!uint,pair[1].integer.to!uint);
             auto retained=graph;const oldRegions=retained.regions.length;
             const mergeStart=MonoTime.currTime;
-            enforce(tryMergeRegionGraph(graph,merges,q,graph)==RegionGraphError.none);
+            const merged=tryMergeRegionGraph(graph,merges,q);
+            enforce(merged.hasValue);graph=merged.value();
             mergeTimes~=(MonoTime.currTime-mergeStart).total!"nsecs";
             enforce(retained.regions.length==oldRegions);
             snapshots~=graphJson(graph);

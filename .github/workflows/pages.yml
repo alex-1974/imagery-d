@@ -1,14 +1,14 @@
 name: Publish versioned API documentation to GitHub Pages
 on:
   workflow_run:
-    workflows: ['Publish imagery-d v0.4.0 from annotated tag']
+    workflows: ['Publish imagery-d v0.4.0 from annotated tag', 'Publish imagery-d v0.5.0 from annotated tag']
     types: [completed]
   workflow_dispatch:
     inputs:
       version:
         description: Exact published latest version tag
         required: true
-        default: v0.4.0
+        default: v0.5.0
 permissions:
   contents: read
   pages: write
@@ -23,12 +23,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
+        # Use the workflow ref for deployment fixes. Reference content still
+        # comes exclusively from checksummed, published release archives.
+      - name: Check publication and static-resource contracts
+        run: python3 tools/test-release-docs-site.py
       - name: Build stable and versioned docs from published checksummed assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version || 'v0.4.0' }}
+          RELEASE_VERSION: ${{ inputs.version || (github.event.workflow_run.name == 'Publish imagery-d v0.5.0 from annotated tag' && 'v0.5.0' || 'v0.4.0') }}
         run: |
           python3 tools/build-release-docs-site.py --repository "$GITHUB_REPOSITORY" \
             --version "$RELEASE_VERSION" --output build/published-docs

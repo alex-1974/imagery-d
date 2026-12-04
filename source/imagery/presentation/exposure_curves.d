@@ -1,6 +1,12 @@
-/++ Map normalized scalar and raster samples with explicit exposure and piecewise-linear curves. No color transfer is inferred. +/
+/++
+Adjust exposure or map samples through a piecewise-linear tone curve. Start
+with `exposure` or `curves` for scalar values and the corresponding
+owned-raster operations for image regions. Supply samples in the intended
+numeric domain; no color transfer is inferred.
++/
 module imagery.presentation.exposure_curves;
 
+import imagery.result : Result;
 import std.math : isFinite, pow;
 import core.stdc.stdlib : malloc, free;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
@@ -23,7 +29,7 @@ struct Exposure
     double value;
     assert(tryExposure(0.25,Exposure(1),value) && value==0.5);
     CurvePoint[2] identity=[CurvePoint(0,0),CurvePoint(1,1)];
-    assert(tryCurve(value,identity[],value)==ExposureCurvesError.none && value==0.5);
+    assert(tryCurve(value,identity[],value) && value==0.5);
     assert(!tryExposure(0.25,Exposure.init,value));
 }
 
@@ -44,11 +50,9 @@ struct CurvePoint
 }
 
 /++
- Report curve or owned-image mapping status. `.init` is none; use the returned status to determine success.
+ Why an exposure or curve mapping failed.
 +/
 enum ExposureCurvesError : ubyte {
-    /++ The operation completed successfully. +/
-    none,
     /++ Parameters or materialization prerequisites are invalid. +/
     invalidParameters,
     /++ A numeric sample is nonfinite or outside the required domain. +/
@@ -64,256 +68,244 @@ private bool exposureOwnedBytes(size_t bytes, ref OwnedByteResource owner)
 }
 
 /++
- Create an owned float32 raster with an exposure adjustment.
-
-   Unsigned inputs are normalized by their type maximum. Float samples retain
-   their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
+ Brighten or darken an image the way a camera exposure setting does, and return the result as a new float raster.
+ Each stop doubles the brightness (positive stops) or halves it (negative stops): every affected sample is multiplied by 2^stops and clipped to [0, 1]. Unsigned inputs are normalized by their type maximum. Float samples retain their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
 
  Params:
   source = Borrowed raster, read only during the call.
   roi = Nonempty source-pixel rectangle fully inside src.
   affected = One flag per plane; false keeps that plane unchanged.
-  settings = Finite exposure stops in [-32,32].
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
-  published = Receives the independent raster on success and is unchanged on reported failure.
+  settings = Exposure change in stops, finite and in [-32, 32]; each stop doubles the brightness.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
 
  Returns:
- none on success, invalidParameters for invalid requests/materialization failures, or nonFiniteSample for nonfinite samples.
+ The independent float raster, or `ExposureCurvesError.invalidParameters` for an invalid request or a failed allocation, or `nonFiniteSample` for a nonfinite sample.
 
  Throws:
  Allocation exceptions from metadata arrays may propagate.
 +/
-ExposureCurvesError tryExposureOwned(T)(scope RasterView!T source, Region2D roi,
-    scope const(bool)[] affected, Exposure settings, size_t maxResultBytes,
-    ref RasterLease!float published)
+Result!(RasterLease!float, ExposureCurvesError) tryExposureOwned(T)(scope RasterView!T source, Region2D roi,
+    scope const(bool)[] affected, Exposure settings, size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, ExposureCurvesError);
     if (source.planeCount == 0 || source.width == 0 || source.height == 0)
-        return ExposureCurvesError.invalidParameters;
+        return R.failure(ExposureCurvesError.invalidParameters);
     if (roi.width == 0 || roi.height == 0 || roi.x > source.width || roi.y > source.height ||
         roi.width > source.width - roi.x || roi.height > source.height - roi.y ||
         affected.length != source.planeCount || !isFinite(settings.stops) || settings.stops < -32 || settings.stops > 32)
-        return ExposureCurvesError.invalidParameters;
+        return R.failure(ExposureCurvesError.invalidParameters);
     const bytes = roi.width * roi.height * source.planeCount * float.sizeof;
-    if (bytes > maxResultBytes) return ExposureCurvesError.invalidParameters;
+    if (bytes > maxResultBytes) return R.failure(ExposureCurvesError.invalidParameters);
     OwnedByteResource owner;
-    if (!exposureOwnedBytes(bytes, owner)) return ExposureCurvesError.invalidParameters;
+    if (!exposureOwnedBytes(bytes, owner)) return R.failure(ExposureCurvesError.invalidParameters);
     auto layouts = new PlaneByteLayout[](source.planeCount);
     foreach (c; 0 .. source.planeCount) layouts[c] = PlaneByteLayout(c * float.sizeof,
         cast(ptrdiff_t)(roi.width * source.planeCount * float.sizeof), cast(ptrdiff_t)(source.planeCount * float.sizeof));
     RasterLease!float result;
     if (!tryImportOwnedRaster!float(owner, layouts[], Region2D(0, 0, roi.width, roi.height), result).ok)
-        return ExposureCurvesError.invalidParameters;
+        return R.failure(ExposureCurvesError.invalidParameters);
     bool writable;
     scope auto output = result.tryWritableView(writable);
-    if (!writable) return ExposureCurvesError.invalidParameters;
+    if (!writable) return R.failure(ExposureCurvesError.invalidParameters);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     foreach (c; 0 .. source.planeCount)
     {
         T raw;
-        if (!source.trySample(c, x, y, raw)) return ExposureCurvesError.nonFiniteSample;
+        if (!source.trySample(c, x, y, raw)) return R.failure(ExposureCurvesError.nonFiniteSample);
         double value;
         static if (is(T == ubyte)) value = cast(double)raw / 255.0;
         else static if (is(T == ushort)) value = cast(double)raw / 65535.0;
         else value = raw;
-        if (affected[c] && !tryExposure(value, settings, value)) return ExposureCurvesError.nonFiniteSample;
-        if (!output.trySetSample(c, x - roi.x, y - roi.y, cast(float)value)) return ExposureCurvesError.nonFiniteSample;
+        if (affected[c] && !tryExposure(value, settings, value)) return R.failure(ExposureCurvesError.nonFiniteSample);
+        if (!output.trySetSample(c, x - roi.x, y - roi.y, cast(float)value)) return R.failure(ExposureCurvesError.nonFiniteSample);
     }
-    published = result;
-    return ExposureCurvesError.none;
+    return R.success(result);
 }
 
 /++
- Create an owned float32 raster with an exposure adjustment.
-
-   Unsigned inputs are normalized by their type maximum. Float samples retain
-   their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
+ Change the exposure like the unmasked overload, but only as far as a byte mask allows.
+ Where the mask is 255 the exposure change applies fully, where it is 0 the sample stays as it was, and values in between blend the two. Unsigned inputs are normalized by their type maximum. Float samples retain their numeric domain. Only affected planes are mapped; other planes retain normalized samples. No color transfer is inferred.
 
  Params:
   source = Borrowed raster, read only during the call.
   roi = Nonempty source-pixel rectangle fully inside src.
   affected = One flag per plane; false keeps that plane unchanged.
-  settings = Finite exposure stops in [-32,32].
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
-  published = Receives the independent raster on success and is unchanged on reported failure.
+  settings = Exposure change in stops, finite and in [-32, 32]; each stop doubles the brightness.
+  mask = Byte mask in the source grid: 0 keeps the original sample, 255 applies the change fully, values between blend.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
 
  Returns:
- none on success, invalidParameters for invalid requests/materialization failures, or nonFiniteSample for nonfinite samples.
+ The independent float raster, or `ExposureCurvesError.invalidParameters` for an invalid request or a failed allocation, or `nonFiniteSample` for a nonfinite sample.
 
  Throws:
  Allocation exceptions from metadata arrays may propagate.
 +/
-ExposureCurvesError tryExposureOwned(T)(scope RasterView!T source, Region2D roi,
+Result!(RasterLease!float, ExposureCurvesError) tryExposureOwned(T)(scope RasterView!T source, Region2D roi,
     scope const(bool)[] affected, Exposure settings, scope RasterView!ubyte mask,
-    size_t maxResultBytes, ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, ExposureCurvesError);
     if (mask.planeCount != 1 || mask.width != source.width || mask.height != source.height)
-        return ExposureCurvesError.invalidParameters;
-    RasterLease!float adjusted;
-    auto status = tryExposureOwned!T(source, roi, affected, settings, maxResultBytes, adjusted);
-    if (status != ExposureCurvesError.none) return status;
+        return R.failure(ExposureCurvesError.invalidParameters);
+    auto status = tryExposureOwned!T(source, roi, affected, settings, maxResultBytes);
+    if (status.hasError) return R.failure(status.error());
+    RasterLease!float adjusted = status.value();
     bool writable;
     scope auto output = adjusted.tryWritableView(writable);
-    if (!writable) return ExposureCurvesError.invalidParameters;
+    if (!writable) return R.failure(ExposureCurvesError.invalidParameters);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     {
         ubyte weight;
-        if (!mask.trySample(0, x, y, weight)) return ExposureCurvesError.nonFiniteSample;
+        if (!mask.trySample(0, x, y, weight)) return R.failure(ExposureCurvesError.nonFiniteSample);
         const strength = cast(double)weight / 255.0;
         foreach (c; 0 .. source.planeCount)
         {
             T raw; float mapped;
             if (!source.trySample(c, x, y, raw) || !output.trySample(c, x - roi.x, y - roi.y, mapped))
-                return ExposureCurvesError.nonFiniteSample;
+                return R.failure(ExposureCurvesError.nonFiniteSample);
             double original;
             static if (is(T == ubyte)) original = cast(double)raw / 255.0;
             else static if (is(T == ushort)) original = cast(double)raw / 65535.0;
             else original = raw;
             if (affected[c]) mapped = cast(float)(original + strength * (mapped - original));
-            if (!output.trySetSample(c, x - roi.x, y - roi.y, mapped)) return ExposureCurvesError.nonFiniteSample;
+            if (!output.trySetSample(c, x - roi.x, y - roi.y, mapped)) return R.failure(ExposureCurvesError.nonFiniteSample);
         }
     }
-    published = adjusted;
-    return ExposureCurvesError.none;
+    return R.success(adjusted);
 }
 
 /++
- Create an owned float32 raster using one piecewise-linear curve on selected planes.
-
-   Unsigned input is normalized by its type maximum. No color transfer or
-   alpha handling is inferred. Output coordinates begin at (0,0).
+ Remap the brightness values of an image along a curve that you define with control points, and return the result as a new float raster.
+ The curve is a polyline through the points; each point pairs an input value with the output value it should become, both in [0, 1]. Values between two points are interpolated on the straight line between them. Unsigned input is normalized by its type maximum. No color transfer or alpha handling is inferred. Output coordinates begin at (0,0).
 
  Params:
   source = Borrowed source raster.
   roi = Nonempty contained source-pixel rectangle.
   affected = One flag per plane; false keeps that plane unchanged.
-  points = At least two normalized control points with strictly increasing x, borrowed during this call.
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
-  published = Replaced on success; unchanged on reported failure.
+  points = At least two control points, each pairing an input value (x) with an output value (y), with strictly increasing x. Borrowed during this call.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
 
  Returns:
- none on success or a named input/mapping failure.
+ The independent float raster, or an `ExposureCurvesError` that names the input or mapping failure.
 
  Throws:
  Allocation exceptions from metadata arrays may propagate.
 +/
-ExposureCurvesError tryCurvesOwned(T)(scope RasterView!T source, Region2D roi,
+Result!(RasterLease!float, ExposureCurvesError) tryCurvesOwned(T)(scope RasterView!T source, Region2D roi,
     scope const(bool)[] affected, scope const(CurvePoint)[] points,
-    size_t maxResultBytes, ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, ExposureCurvesError);
     if (source.planeCount == 0 || source.width == 0 || source.height == 0 || points.length < 2)
-        return ExposureCurvesError.invalidParameters;
+        return R.failure(ExposureCurvesError.invalidParameters);
     if (roi.width == 0 || roi.height == 0 || roi.x > source.width || roi.y > source.height ||
         roi.width > source.width - roi.x || roi.height > source.height - roi.y || affected.length != source.planeCount)
-        return ExposureCurvesError.invalidParameters;
+        return R.failure(ExposureCurvesError.invalidParameters);
     const bytes = roi.width * roi.height * source.planeCount * float.sizeof;
-    if (bytes > maxResultBytes) return ExposureCurvesError.invalidParameters;
+    if (bytes > maxResultBytes) return R.failure(ExposureCurvesError.invalidParameters);
     OwnedByteResource owner;
-    if (!exposureOwnedBytes(bytes, owner)) return ExposureCurvesError.invalidParameters;
+    if (!exposureOwnedBytes(bytes, owner)) return R.failure(ExposureCurvesError.invalidParameters);
     auto layouts = new PlaneByteLayout[](source.planeCount);
     foreach (c; 0 .. source.planeCount) layouts[c] = PlaneByteLayout(c * float.sizeof,
         cast(ptrdiff_t)(roi.width * source.planeCount * float.sizeof), cast(ptrdiff_t)(source.planeCount * float.sizeof));
     RasterLease!float result;
     if (!tryImportOwnedRaster!float(owner, layouts[], Region2D(0, 0, roi.width, roi.height), result).ok)
-        return ExposureCurvesError.invalidParameters;
+        return R.failure(ExposureCurvesError.invalidParameters);
     bool writable;
     scope auto output = result.tryWritableView(writable);
-    if (!writable) return ExposureCurvesError.invalidParameters;
+    if (!writable) return R.failure(ExposureCurvesError.invalidParameters);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     foreach (c; 0 .. source.planeCount)
     {
         T raw;
-        if (!source.trySample(c, x, y, raw)) return ExposureCurvesError.nonFiniteSample;
+        if (!source.trySample(c, x, y, raw)) return R.failure(ExposureCurvesError.nonFiniteSample);
         double value;
         static if (is(T == ubyte)) value = cast(double)raw / 255.0;
         else static if (is(T == ushort)) value = cast(double)raw / 65535.0;
         else value = raw;
-        if (affected[c] && tryCurve(value, points, value) != ExposureCurvesError.none)
-            return ExposureCurvesError.invalidParameters;
-        if (!output.trySetSample(c, x - roi.x, y - roi.y, cast(float)value)) return ExposureCurvesError.nonFiniteSample;
+        if (affected[c] && !tryCurve(value, points, value))
+            return R.failure(ExposureCurvesError.invalidParameters);
+        if (!output.trySetSample(c, x - roi.x, y - roi.y, cast(float)value)) return R.failure(ExposureCurvesError.nonFiniteSample);
     }
-    published = result;
-    return ExposureCurvesError.none;
+    return R.success(result);
 }
 
 /++
- Create an owned float32 raster using one piecewise-linear curve on selected planes.
-
-   Unsigned input is normalized by its type maximum. No color transfer or
-   alpha handling is inferred. Output coordinates begin at (0,0).
+ Remap brightness along a curve like the unmasked overload, but only as far as a byte mask allows.
+ Where the mask is 255 the curve applies fully, where it is 0 the sample stays as it was, and values in between blend the two. Unsigned input is normalized by its type maximum. No color transfer or alpha handling is inferred. Output coordinates begin at (0,0).
 
  Params:
   source = Borrowed source raster.
   roi = Nonempty contained source-pixel rectangle.
   affected = One flag per plane; false keeps that plane unchanged.
-  points = At least two normalized control points with strictly increasing x, borrowed during this call.
-  mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
-  maxResultBytes = Maximum requested output pixel bytes, excluding metadata.
-  published = Replaced on success; unchanged on reported failure.
+  points = At least two control points, each pairing an input value (x) with an output value (y), with strictly increasing x. Borrowed during this call.
+  mask = Byte mask in the source grid: 0 keeps the original sample, 255 applies the change fully, values between blend.
+  maxResultBytes = Limit for the new pixel data in bytes, not counting metadata.
 
  Returns:
- none on success or a named input/mapping failure.
+ The independent float raster, or an `ExposureCurvesError` that names the input or mapping failure.
 
  Throws:
  Allocation exceptions from metadata arrays may propagate.
 +/
-ExposureCurvesError tryCurvesOwned(T)(scope RasterView!T source, Region2D roi,
+Result!(RasterLease!float, ExposureCurvesError) tryCurvesOwned(T)(scope RasterView!T source, Region2D roi,
     scope const(bool)[] affected, scope const(CurvePoint)[] points,
-    scope RasterView!ubyte mask, size_t maxResultBytes,
-    ref RasterLease!float published)
+    scope RasterView!ubyte mask, size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, ExposureCurvesError);
     if (mask.planeCount != 1 || mask.width != source.width || mask.height != source.height)
-        return ExposureCurvesError.invalidParameters;
-    RasterLease!float adjusted;
-    auto status = tryCurvesOwned!T(source, roi, affected, points, maxResultBytes, adjusted);
-    if (status != ExposureCurvesError.none) return status;
+        return R.failure(ExposureCurvesError.invalidParameters);
+    auto status = tryCurvesOwned!T(source, roi, affected, points, maxResultBytes);
+    if (status.hasError) return R.failure(status.error());
+    RasterLease!float adjusted = status.value();
     bool writable;
     scope auto output = adjusted.tryWritableView(writable);
-    if (!writable) return ExposureCurvesError.invalidParameters;
+    if (!writable) return R.failure(ExposureCurvesError.invalidParameters);
     foreach (y; roi.y .. roi.y + roi.height)
     foreach (x; roi.x .. roi.x + roi.width)
     {
         ubyte weight;
-        if (!mask.trySample(0, x, y, weight)) return ExposureCurvesError.nonFiniteSample;
+        if (!mask.trySample(0, x, y, weight)) return R.failure(ExposureCurvesError.nonFiniteSample);
         const strength = cast(double)weight / 255.0;
         foreach (c; 0 .. source.planeCount)
         {
             T raw; float mapped;
             if (!source.trySample(c, x, y, raw) || !output.trySample(c, x - roi.x, y - roi.y, mapped))
-                return ExposureCurvesError.nonFiniteSample;
+                return R.failure(ExposureCurvesError.nonFiniteSample);
             double original;
             static if (is(T == ubyte)) original = cast(double)raw / 255.0;
             else static if (is(T == ushort)) original = cast(double)raw / 65535.0;
             else original = raw;
             if (affected[c]) mapped = cast(float)(original + strength * (mapped - original));
-            if (!output.trySetSample(c, x - roi.x, y - roi.y, mapped)) return ExposureCurvesError.nonFiniteSample;
+            if (!output.trySetSample(c, x - roi.x, y - roi.y, mapped)) return R.failure(ExposureCurvesError.nonFiniteSample);
         }
     }
-    published = adjusted;
-    return ExposureCurvesError.none;
+    return R.success(adjusted);
 }
 
 /++
- Scale one finite sample by an exposure adjustment and clip to [0,1].
+ Make one value brighter or darker by a number of stops: multiply it by 2^stops and clip the result to [0, 1].
 
  Params:
   input = Finite scalar input.
   settings = Finite stop adjustment in [-32,32].
   output = Receives the clipped sample; reset to NaN on entry and on early failure.
 
+ The exposure functions call this once per sample, so it reports failure as a plain `bool`, without a reason, instead of a `Result`.
+
  Returns:
- True on success, false for invalid stops or nonfinite input.
+ `true` on success; `false` for invalid stops or a nonfinite input.
 +/
 bool tryExposure(double input, Exposure settings, out double output)
 @safe pure nothrow @nogc
@@ -328,39 +320,40 @@ bool tryExposure(double input, Exposure settings, out double output)
 }
 
 /++
- Map one sample through a piecewise-linear normalized curve.
-
-   Inputs beyond the first/last x use the respective endpoint y value.
+ Map one value through a curve that is defined by control points joined by straight lines.
+ Inputs before the first point or after the last point take the output value of that end point.
 
  Params:
   input = Finite scalar to map.
-  points = At least two finite points in [0,1] squared with strictly increasing x; borrowed only during the call.
+  points = At least two finite control points in [0, 1] squared, with strictly increasing x. Borrowed only during the call.
   output = Receives the mapped sample; reset to NaN on entry and on early failure.
 
+ The exposure functions call this once per sample, so it reports failure as a plain `bool` instead of a `Result`.
+
  Returns:
- none on success or invalidParameters for invalid input/control points.
+ `true` on success; `false` for an invalid input or invalid control points.
 +/
-ExposureCurvesError tryCurve(double input, scope const(CurvePoint)[] points,
+bool tryCurve(double input, scope const(CurvePoint)[] points,
     out double output)
 @safe pure nothrow @nogc
 {
-    if (!isFinite(input) || points.length < 2) return ExposureCurvesError.invalidParameters;
+    if (!isFinite(input) || points.length < 2) return false;
     foreach (i, point; points)
     {
         if (!isFinite(point.x) || !isFinite(point.y) || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1 ||
-            (i != 0 && point.x <= points[i - 1].x)) return ExposureCurvesError.invalidParameters;
+            (i != 0 && point.x <= points[i - 1].x)) return false;
     }
-    if (input <= points[0].x) { output = points[0].y; return ExposureCurvesError.none; }
+    if (input <= points[0].x) { output = points[0].y; return true; }
     foreach (i; 1 .. points.length)
         if (input <= points[i].x)
         {
             const span = points[i].x - points[i - 1].x;
             const t = (input - points[i - 1].x) / span;
             output = points[i - 1].y + t * (points[i].y - points[i - 1].y);
-            return ExposureCurvesError.none;
+            return true;
         }
     output = points[$ - 1].y;
-    return ExposureCurvesError.none;
+    return true;
 }
 
 unittest
@@ -368,9 +361,9 @@ unittest
     double value;
     assert(tryExposure(0.25, Exposure(1), value) && value == 0.5);
     auto identity = [CurvePoint(0, 0), CurvePoint(1, 1)];
-    assert(tryCurve(0.25, identity, value) == ExposureCurvesError.none && value == 0.25);
+    assert(tryCurve(0.25, identity, value) && value == 0.25);
     auto lift = [CurvePoint(0, 0.1), CurvePoint(1, 1)];
-    assert(tryCurve(0, lift, value) == ExposureCurvesError.none && value == 0.1);
+    assert(tryCurve(0, lift, value) && value == 0.1);
 }
 
 /++

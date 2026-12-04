@@ -1,4 +1,10 @@
 /++
+Label connected regions consistently across processing blocks. Start with
+`labelComponents`, or use `tryLabelComponentsTransactional` when labels and
+measurements must become visible together. Supply the label storage and keep
+the analysis extent fixed when labels must remain comparable.
+
+Notes:
 Cross-block connectivity with caller-backed provisional label storage.
 
 Labels are canonical scan-order representatives for one fixed analysis extent,
@@ -9,6 +15,7 @@ and must not retain scratch slices. No threads are created.
 +/
 module imagery.analysis.feature_components;
 
+import imagery.result : Result;
 import raster.region : Region2D;
 import std.algorithm : min, max;
 import std.math : isFinite, abs, atan2, PI;
@@ -86,10 +93,16 @@ struct ComponentPolicy
 /// Caller source identity plus the exact analysis domain and algorithm policy.
 struct ComponentProvenance
 {
-    /++
-     Source identity, revision, alignment grid, band and scalar unit.
-    +/
-    string identity, revision, grid, band, unit;
+    /// Stable identifier of the source.
+    string identity;
+    /// Revision that changes when source samples or validity change.
+    string revision;
+    /// Identifier of the sample-alignment grid.
+    string grid;
+    /// Identifier of the measured band or channel.
+    string band;
+    /// Unit of the scalar samples.
+    string unit;
     /++
      Source level identifier.
     +/
@@ -129,17 +142,14 @@ struct ComponentStatistics
      Per-coordinate mean in the supplied color/measurement space.
     +/
     double[3] meanColor = [0, 0, 0];
-    /++
-     Independent counts of finite texture and edge observations.
-    +/
-    ulong textureSamples, edgeSamples;
-    /++
-     Mean texture over finite texture observations.
-    +/
-    /++
-     Finite-observation means: meanTexture uses textureSamples; meanEdge uses edgeSamples.
-    +/
-    double meanTexture, meanEdge;
+    /// Number of finite texture observations.
+    ulong textureSamples;
+    /// Number of finite edge observations.
+    ulong edgeSamples;
+    /// Mean of the finite texture observations counted by textureSamples.
+    double meanTexture;
+    /// Mean of the finite edge observations counted by edgeSamples.
+    double meanEdge;
     /// Four-neighbor perimeter, including the analysis boundary.
     ulong perimeter;
     /++
@@ -280,13 +290,11 @@ private void accumulate(ref Node node, size_t x, size_t y, Region2D extent,
     }
 }
 
-/// Structured operational failures; notAttempted is the default sentinel.
+/++
+ Why component labeling failed.
++/
 enum ComponentError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Request dimensions, parameters or callbacks violate the operation contract. +/
     invalidRequest,
     /++ Required working storage exceeds the allowed scratch budget. +/
@@ -320,19 +328,10 @@ class ComponentFailure : Exception
     this(ComponentError reason, string message) { super(message); this.reason = reason; }
 }
 
-/// Transactional result; .init.ok is false. Errors never authorize publication.
-struct ComponentResult
-{
-    /// Explicit success/error channel.
-    ComponentError error;
 /++
-     True only after the caller's commit completed.
-
-     Returns:
-     True when the recorded status and required data indicate success.
-    +/
-    bool ok() const { return error == ComponentError.none; }
-}
+ Outcome of a transactional labeling call. A default-constructed value is empty and never authorizes publication. Success means the caller's commit step completed; otherwise it holds the `ComponentError`.
++/
+alias ComponentResult = Result!(void, ComponentError);
 
 /// Staging sinks plus atomic publication. All writes/records/contacts/validity
 /// must remain private until commit. abort discards staging and preserves the
@@ -356,15 +355,15 @@ struct ComponentTransaction
 }
 
 /++
- Conservative live engine payload: one provisional-node allocation plus fixed
-   row scratch. Excludes GC headers, runtime stack, providers and caller storage.
-   labelLimit limits provisional labels, not the final merged region count.
+ Estimate the working memory that component labeling needs, in bytes, for a given label limit. Use it to choose `maxScratchBytes`. The estimate covers one allocation for provisional labels plus fixed row buffers; memory of your readers and stores is not included.
+ Throws an `Exception` if an argument is rejected or a callback throws.
 
  Params:
-  labelLimit = Maximum number of provisional labels; also bounds working storage.
+  labelLimit = Largest number of provisional labels. This bounds the working memory; it is not the limit for the number of final regions.
 
  Returns:
- Required logical labeling working bytes, or size_t.max if the calculation cannot be represented.
+ Working memory in bytes, or `size_t.max` if the amount does not fit into `size_t`.
+
 
  Throws:
  Exception for validation rejects an argument or a caller callback throws.
@@ -380,36 +379,25 @@ size_t componentScratchBytes(uint labelLimit)
 }
 
 /++
- Read and label an analysis extent in scan order. Label zero is excluded.
-   The store must support reading exactly what was written. Its contents
-   and every optional sink become consumable only on successful return. On
-   failure they may contain partial writes; use tryLabelComponentsTransactional
-   to enforce a staging/commit boundary. The source must be stable across reads.
+ Find the connected regions in an image, give each one a number (label), and measure it.
+ Pixels are read in scan order, row by row. Two neighboring pixels belong to the same region if both are candidates and, when you set a color limit, their colors differ by no more than that limit. Neighbors are the four adjacent pixels, or eight with `diagonal`. With `requireSeed`, a region is kept only if at least one pixel in it is a seed, as in Canny's hysteresis. Label 0 means no region. Each region gets the smallest scan-order label among its parts, so the labels do not depend on `blockEdge`. The color test compares neighboring pixels one by one; it is not a distance to the growing mean color. `cellEdge` limits regions to cells of a grid that starts at pixel (0, 0); this is not SLIC.
 
-   Complexity is O(pixels * union-find traversal + labelLimit), with two raster
-   passes and optional rereads of the preceding row for a finite color policy.
-   IDs are the smallest provisional scan-order label in each merged component,
-   including gaps, independent of blockEdge. Seed filtering is component-wide.
-   Color distance is Euclidean single-link, not distance to a growing mean.
-   cellEdge anchors cells at source (0,0); it does not implement SLIC.
-
-   maxScratchBytes bounds the payload reported by componentScratchBytes before
-   allocation. Cancellation is polled before work, each block and final return.
-   Numerical overflow of requested statistics fails rather than publishing NaNs.
+ The store must give back what was written to it, and the source must not change during the call. The labels in the store and the output of every sink are valid only after the call returns normally. If it fails they can be partly written; use `tryLabelComponentsTransactional` if you need an all-or-nothing result. The work grows with the number of pixels (times a short union-find walk) plus `labelLimit`. Cancellation is checked before the work, before every block and before returning. If a requested statistic overflows, the call fails instead of publishing NaN.
+ Throws an `Exception` if an argument is rejected or a callback throws.
 
  Params:
-  extent = Fixed global pixel domain of the operation.
-  input = Input values or callback; the operation reads it as described above.
-  store = Caller-owned provisional/final label store; reads must reproduce writes.
-  policy = Explicit operation policy; see its type for supported choices.
-  labelLimit = Maximum number of provisional labels; also bounds working storage.
-  blockEdge = Positive staging-block edge in pixels.
-  components = Synchronous consumer of finalized component statistics.
-  contacts = Synchronous consumer of shared four-neighbor label contacts.
-  validity = Explicit validity data/callback; nonzero is valid and is independent of alpha.
-  provenance = Input identities and fixed analysis domain to attach to the result.
-  maxScratchBytes = Maximum logical working-storage bytes, excluding allocator overhead.
-  cancelled = Optional synchronous cancellation predicate; true requests cancellation.
+  extent = Rectangle to label, in global pixels.
+  input = Reader that delivers the pixels, one row at a time, with their state (excluded, candidate or seed), color and other measurements.
+  store = Your label store. It must return exactly what was written to it.
+  policy = Neighborhood (`diagonal`), `requireSeed`, color limit, grid cell size and category matching.
+  labelLimit = Largest number of provisional labels; this also bounds the working memory.
+  blockEdge = Edge length of the blocks in which the image is processed, in pixels; at least 1. It does not change the result.
+  components = Optional callback that receives the measurements of every finished region.
+  contacts = Optional callback that receives how long the borders between touching labels are.
+  validity = Optional destination for the validity data; nonzero means valid, independent of alpha.
+  provenance = Description of the input and the fixed analysis area, attached to the result.
+  maxScratchBytes = Limit for the working memory in bytes; allocator overhead is not counted.
+  cancelled = Optional function that returns true to stop the call.
 
  Throws:
  Exception for validation rejects an argument or a caller callback throws.
@@ -599,26 +587,22 @@ void labelComponents(Region2D extent, ComponentReader input, ComponentStore stor
 }
 
 /++
- Label through private caller/disk staging. Commit runs exactly once on
-   success; abort runs exactly once on every other exit after valid transaction
-   callbacks have been supplied, including D Errors (which are rethrown).
-   Exceptions from readers/writers/sinks become callbackFailure; operational
-   ComponentFailure retains its reason. Invalid commit/abort returns invalidRequest
-   without calling either callback. No additional pixel storage is allocated here.
-   No @nogc or nothrow promise: allocation Errors still propagate.
+ Label the connected regions of an image like `labelComponents`, but publish the labels only if everything succeeded.
+ The work goes into a private staging area. On success the `commit` callback runs exactly once. On every other exit (after valid callbacks were supplied) the `abort` callback runs exactly once, also for D `Error`s, which are then thrown again. An `Exception` thrown by a reader, writer or sink is reported as `callbackFailure`; other failures keep their reason. If `commit` or `abort` is missing, the result is `invalidRequest` and neither callback runs. No extra pixel memory is allocated here. Allocation `Error`s can still propagate.
 
   Params:
-   extent = Fixed global pixel domain of the operation.
-   input = Input values or callback; the operation reads it as described above.
-   transaction = Private staging plus commit/abort callbacks; see the transaction type for atomic publication requirements.
-   policy = Explicit operation policy; see its type for supported choices.
-   labelLimit = Maximum number of provisional labels; also bounds working storage.
-   blockEdge = Positive staging-block edge in pixels.
-   maxScratchBytes = Maximum logical working-storage bytes, excluding allocator overhead.
-   provenance = Input identities and fixed analysis domain to attach to the result.
-   cancelled = Optional synchronous cancellation predicate; true requests cancellation.
+   extent = Rectangle to label, in global pixels.
+   input = Reader that delivers the pixels, one row at a time.
+   transaction = Private staging store plus the `commit` and `abort` callbacks.
+   policy = Neighborhood (`diagonal`), `requireSeed`, color limit, grid cell size and category matching.
+   labelLimit = Largest number of provisional labels; this also bounds the working memory.
+   blockEdge = Edge length of the blocks in which the image is processed, in pixels; at least 1.
+   maxScratchBytes = Limit for the working memory in bytes; allocator overhead is not counted.
+   provenance = Description of the input and the fixed analysis area, attached to the result.
+   cancelled = Optional function that returns true to stop the call.
 
- Returns: ComponentResult describing completion or the named failure; inspect ok before using published measurements.
+ Returns:
+ Success once the commit step has completed, or the `ComponentError` that names the failure.
 +/
 ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader input,
     ComponentTransaction transaction, ComponentPolicy policy, uint labelLimit,
@@ -627,7 +611,7 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     scope bool delegate() @safe cancelled = null)
 {
     if (transaction.commit is null || transaction.abort is null)
-        return ComponentResult(ComponentError.invalidRequest);
+        return ComponentResult.failure(ComponentError.invalidRequest);
     bool committed;
     scope(exit) if (!committed) transaction.abort();
     try
@@ -637,14 +621,12 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
             maxScratchBytes, cancelled);
     }
     catch (ComponentFailure failure)
-        return ComponentResult(failure.reason == ComponentError.none ||
-            failure.reason == ComponentError.notAttempted ?
-            ComponentError.callbackFailure : failure.reason);
+        return ComponentResult.failure(failure.reason);
     catch (Exception failure)
-        return ComponentResult(ComponentError.callbackFailure);
+        return ComponentResult.failure(ComponentError.callbackFailure);
     transaction.commit();
     committed = true;
-    return ComponentResult(ComponentError.none);
+    return ComponentResult.success();
 }
 
 /// Private staging publishes only a complete seeded region.
@@ -675,15 +657,15 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     transaction.abort = () nothrow { ++aborts; };
     const result = tryLabelComponentsTransactional(Region2D(0, 0, 3, 2), reader,
         transaction, ComponentPolicy(true), 4, 2, componentScratchBytes(4));
-    assert(result.ok && commits == 1 && aborts == 0);
+    assert(result.hasValue && commits == 1 && aborts == 0);
     assert(published == [1, 1, 1, 1, 1, 1] && retained == [99]);
 }
 
 @system unittest
 {
-    assert(!ComponentResult.init.ok);
+    assert(!ComponentResult.init.hasValue);
     enum width = 3, height = 2;
-    foreach (mode; 0 .. 13)
+    foreach (mode; 0 .. 12)
     {
         auto staging = new uint[width * height];
         uint[] published = [99u];
@@ -693,7 +675,6 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
             ++reads;
             if (mode == 0 && reads == 3) throw new Exception("reader failed");
             if (mode == 9 && reads == 3) throw new Error("provider Error");
-            if (mode == 12) throw new ComponentFailure(ComponentError.none, "not a success");
             foreach (i, ref sample; samples)
             {
                 sample = ComponentSample.init;
@@ -733,14 +714,14 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
                     mode == 7 || mode == 11 ? 1 : 0), mode == 7 ? 1 : 8, 2,
                 mode == 8 ? 0 : componentScratchBytes(8));
         catch (Error failure) { assert(mode == 9); errored = true; }
-        assert((!result.ok || errored) && commits == 0 && aborts == 1);
+        assert((!result.hasValue || errored) && commits == 0 && aborts == 1);
         assert(published is retained && published == [99]);
-        if (mode == 4) assert(result.error == ComponentError.invalidStoreLabel);
-        if (mode == 5) assert(result.error == ComponentError.invalidSample);
-        if (mode == 6) assert(result.error == ComponentError.numericalOverflow);
-        if (mode == 7) assert(result.error == ComponentError.labelLimitExceeded);
-        if (mode == 8) assert(result.error == ComponentError.scratchBudgetExceeded && reads == 0);
-        if (mode != 9 && (mode < 4 || mode > 9)) assert(result.error == ComponentError.callbackFailure);
+        if (mode == 4) assert(result.error() == ComponentError.invalidStoreLabel);
+        if (mode == 5) assert(result.error() == ComponentError.invalidSample);
+        if (mode == 6) assert(result.error() == ComponentError.numericalOverflow);
+        if (mode == 7) assert(result.error() == ComponentError.labelLimitExceeded);
+        if (mode == 8) assert(result.error() == ComponentError.scratchBudgetExceeded && reads == 0);
+        if (mode != 9 && (mode < 4 || mode > 9)) assert(result.error() == ComponentError.callbackFailure);
 
         // Poll after both passes and all sinks: publication must still roll back.
         if (mode == 8)
@@ -750,7 +731,7 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
             const cancelled = tryLabelComponentsTransactional(Region2D(0, 0, width, height), input,
                 transaction, ComponentPolicy.init, 8, 2, componentScratchBytes(8),
                 ComponentProvenance.init, () { return ++polls == 10; });
-            assert(cancelled.error == ComponentError.cancelled && commits == 0 && aborts == 2);
+            assert(cancelled.error() == ComponentError.cancelled && commits == 0 && aborts == 2);
             assert(published is retained);
         }
     }
@@ -766,10 +747,10 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     transaction.abort = () nothrow { ++aborts; };
     auto result = tryLabelComponentsTransactional(Region2D.init, null, transaction,
         ComponentPolicy.init, 1, 1, 1024);
-    assert(result.error == ComponentError.invalidRequest && commits == 0 && aborts == 1);
+    assert(result.error() == ComponentError.invalidRequest && commits == 0 && aborts == 1);
     result = tryLabelComponentsTransactional(Region2D.init, null, ComponentTransaction.init,
         ComponentPolicy.init, 1, 1, 1024);
-    assert(result.error == ComponentError.invalidRequest && commits == 0 && aborts == 1);
+    assert(result.error() == ComponentError.invalidRequest && commits == 0 && aborts == 1);
 
     enum width = 7;
     uint[width*width] labels;
@@ -802,19 +783,14 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
 /// A maximal straight grid run in one finalized component, including endpoints.
 struct LineSegment
 {
-    /++
-     First endpoint column in global pixel coordinates.
-    +/
-    /++
-     First endpoint row in global pixel coordinates.
-    +/
-    /++
-     Second endpoint column in global pixel coordinates.
-    +/
-    /++
-     Global pixel endpoints: (x0,y0) is the first endpoint and (x1,y1) is the second.
-    +/
-    size_t x0, y0, x1, y1;
+    /// Column of the first endpoint in global pixel coordinates.
+    size_t x0;
+    /// Row of the first endpoint in global pixel coordinates.
+    size_t y0;
+    /// Column of the second endpoint in global pixel coordinates.
+    size_t x1;
+    /// Row of the second endpoint in global pixel coordinates.
+    size_t y1;
     /++
      Canonical component label associated with this segment.
     +/
@@ -831,15 +807,15 @@ struct LineSegment
 alias LineSink = void delegate(LineSegment) @safe;
 
 /++
- Emit maximal straight runs within one canonical label, in four directions.
-   Use labels from Canny or another line-candidate mask. Intersections can
-   contribute to more than one segment.
+ Find straight line pieces inside labeled regions, such as the edge pixels that Canny found.
+ For every label the function reports each longest straight run of pixels in four directions (horizontal, vertical and both diagonals). Where lines cross, a pixel can belong to more than one run.
+ Throws an `Exception` for an invalid request.
 
  Params:
-  extent = Fixed global pixel domain of the operation.
-  read = Synchronous input-row reader; it must not retain the provided buffer.
-  minimum = Minimum accepted traced component length in pixels.
-  sink = Synchronous result consumer; copy borrowed value slices to retain them.
+  extent = Rectangle to scan, in global pixels.
+  read = Reader of the label image, one row at a time. It must not keep the buffer it receives.
+  minimum = Shortest run to report, in pixels.
+  sink = Callback that receives each run. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for Invalid line tracing request.

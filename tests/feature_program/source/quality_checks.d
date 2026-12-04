@@ -40,10 +40,12 @@ void checkQuality(ref JSONValue root)
         double lastEnergy=double.infinity,lastFrequency=double.infinity;
         foreach(sigma;[0.0,.75,2.0,4.0]) {
             auto input=blur(base,w,h,sigma);
-            auto scratch=new double[input.length];RegionQuality result;
+            auto scratch=new double[input.length];
             const before=GC.stats().allocatedInCurrentThread;
-            enforce(tryRegionQuality(input,w,h,scratch,result));
+            const measured=tryRegionQuality(input,w,h,scratch);
             enforce(GC.stats().allocatedInCurrentThread==before);
+            enforce(measured.hasValue);
+            const result=measured.value();
             if(kind<2)enforce(result.gradientEnergy<lastEnergy);
             if(kind==1)enforce(result.detailFrequency<lastFrequency);
             lastEnergy=result.gradientEnergy;lastFrequency=result.detailFrequency;
@@ -59,11 +61,15 @@ void checkQuality(ref JSONValue root)
     // Dyadic input keeps affine unit changes exact in float source storage.
     auto input=new float[w*h];
     foreach(i,ref value;input)value=cast(float)((i*17+i*i*31)%257)/16;
-    auto scratch=new double[input.length];RegionQuality reference,result;
-    enforce(tryRegionQuality(input,w,h,scratch,reference));
+    auto scratch=new double[input.length];
+    const measuredReference=tryRegionQuality(input,w,h,scratch);
+    enforce(measuredReference.hasValue);
+    const reference=measuredReference.value();
     foreach(factor;[1.0/1024,1024.0,-1.0]) {
         auto transformed=input.dup;foreach(ref v;transformed)v=cast(float)(factor*v+128*factor);
-        enforce(tryRegionQuality(transformed,w,h,scratch,result));
+        const measured=tryRegionQuality(transformed,w,h,scratch);
+        enforce(measured.hasValue);
+        const result=measured.value();
         enforce(abs(result.noiseSigma/abs(factor)-reference.noiseSigma)<1e-12);
         enforce(abs(result.gradientEnergy/(factor*factor)-reference.gradientEnergy)<1e-12);
         enforce(abs(result.detailFrequency-reference.detailFrequency)<1e-14);
@@ -71,11 +77,12 @@ void checkQuality(ref JSONValue root)
     }
     // A bad center removes its 3x3 neighborhood of complete stencils.
     input[(h/2)*w+w/2]=float.nan;
-    enforce(tryRegionQuality(input,w,h,scratch,result));
-    enforce(result.samples==(w-2)*(h-2)-9);
-    const previous=result;
+    const withHole=tryRegionQuality(input,w,h,scratch);
+    enforce(withHole.hasValue && withHole.value().samples==(w-2)*(h-2)-9);
     input[]=float.nan;
-    enforce(!tryRegionQuality(input,w,h,scratch,result) && result==previous);
-    enforce(!tryRegionQuality(input,w,h,scratch[0..1],result) && result==previous);
+    const noSamples=tryRegionQuality(input,w,h,scratch);
+    enforce(noSamples.hasError && noSamples.error()==RegionQualityError.noUsableSamples);
+    const shortScratch=tryRegionQuality(input,w,h,scratch[0..1]);
+    enforce(shortScratch.hasError && shortScratch.error()==RegionQualityError.scratchTooShort);
     root["quality_unit_cases"]=JSONValue(3);
 }

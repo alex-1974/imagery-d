@@ -117,7 +117,7 @@ void runWorker32Bench(size_t size,size_t repeats,string selected="")
                         FeaturePlanes32 result;
                         const start=MonoTime.currTime;
                         if(prepared)
-                            succeeded&=worker.tryEvaluate(input,core,result)==FeatureWorkerError.none;
+                            succeeded&=worker.tryEvaluate(input,core,result).hasValue;
                         else referenceTile(input,core,halo,scratch,values,feature);
                         elapsed+=(MonoTime.currTime-start).total!"nsecs";
                         // Observe every output after the kernel timer. Reference

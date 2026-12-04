@@ -31,6 +31,15 @@ private RasterLease!ubyte own(scope const(ubyte)[] data,size_t w,size_t h,size_t
     enforce(tryImportOwnedRaster!ubyte(resource,layouts[0..bands],Region2D(0,0,w,h),result).ok);
     return result;
 }
+private bool assembleInto(ref MosaicFrame target,scope const MosaicSource[] sources,
+    scope ref const MosaicRequest request,out MosaicMetrics metrics) @safe
+{
+    auto status=tryAssembleMosaicOwned(sources,request,metrics);
+    if(status.hasError)return false;
+    target=status.value();
+    return true;
+}
+
 private ubyte[] bytes(ref MosaicFrame frame) @safe
 {
     scope auto rgba=frame.rgba.view(),mask=frame.validity.view();
@@ -95,7 +104,7 @@ void runDisplay(string path)
         q.filter=filter;q.region=Region2D(7,7,512,512);q.maxResultBytes=512*512*5;
         q.maxWorkBytes=8*1024*1024;q.maxSourceSamples=100_000_000;q.maxTileReads=10000;
         MosaicFrame frame;MosaicMetrics metrics;
-        enforce(tryAssembleMosaicOwned(sources,q,frame,metrics)==MosaicError.none);
+        enforce(assembleInto(frame,sources,q,metrics));
         auto retained=frame;const beforePixels=bytes(retained);
         MosaicDisplayWorkspace workspace;
         long assemblyNs;size_t assemblyGc;MonoTime start;size_t gcBefore;
@@ -110,7 +119,7 @@ void runDisplay(string path)
         if(prepared)
         {
             capture=true;start=MonoTime.currTime;gcBefore=GC.stats.allocatedInCurrentThread;
-            enforce(workspace.tryVisit(sources,q,visitor,metrics)==MosaicError.none);
+            enforce(workspace.tryVisit(sources,q,visitor,metrics).hasValue);
             enforce(captured==beforePixels);capture=false;
         }
         long[] timings;size_t[] allocated;Region2D last;
@@ -119,8 +128,8 @@ void runDisplay(string path)
             q.region=Region2D(7+(round*11)%(q.targetWidth-512-7),7+(round*13)%(q.targetHeight-512-7),512,512);
             const gc=GC.stats.allocatedInCurrentThread;start=MonoTime.currTime;
             if(prepared)
-            {gcBefore=gc;capture=round==105;enforce(workspace.tryVisit(sources,q,visitor,metrics)==MosaicError.none);}
-            else enforce(tryAssembleMosaicOwned(sources,q,frame,metrics)==MosaicError.none);
+            {gcBefore=gc;capture=round==105;enforce(workspace.tryVisit(sources,q,visitor,metrics).hasValue);}
+            else enforce(assembleInto(frame,sources,q,metrics));
             const elapsed=(MonoTime.currTime-start).total!"nsecs";
             const allocatedBytes=GC.stats.allocatedInCurrentThread-gc;
             if(round>=5){timings~=prepared?assemblyNs:elapsed;allocated~=prepared?assemblyGc:allocatedBytes;}

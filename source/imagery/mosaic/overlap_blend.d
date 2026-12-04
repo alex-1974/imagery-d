@@ -1,21 +1,22 @@
-/++ Explicit linear-light RGB8 overlap blending. +/
+/++
+Blend two aligned RGB8 images across an overlap. Use
+`tryBlendLinearSrgbOverlapOwned` with explicit byte weights to obtain a new
+owned result. Color mixing takes place in linear-light sRGB.
++/
 module imagery.mosaic.overlap_blend;
 
 import color : LinearSRgbd, SRgb8, makeSRgb8Decoder, toSRgb,
     tryToSRgb8;
 import core.stdc.stdlib : free, malloc;
+import imagery.result : Result, rasterSuccess;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 
 /++
- Report weighted overlap-blend status. `.init` is notAttempted; none denotes a completed result.
+ Reason a weighted overlap blend produced no raster.
 +/
 enum OverlapBlendError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Source shape, identity or sample descriptor is invalid. +/
     invalidSource,
     /++ Blend weights are invalid or cannot define the requested combination. +/
@@ -42,48 +43,48 @@ private bool allocate(size_t bytes, out OwnedByteResource owner) @trusted
 }
 
 /++
- Blend two aligned encoded-sRGB RGB8 views using an explicit u8 weight map.
+ Fade smoothly from one RGB image into another where they overlap, using a weight map, and return the blend as a new raster.
+ For each pixel, the weight decides how much of each source is used: 0 takes only `sourceA`, 255 takes only `sourceB`, and values in between mix them in proportion. The mixing happens in linear light, not on the encoded sRGB bytes, because that averages brightness correctly. Both sources and the weight map must have the same size. The result covers `roi`, starts at (0,0).
 
  Params:
-  sourceA = First borrowed source raster.
-  sourceB = Second borrowed source raster with matching dimensions.
-  weights = Explicit per-source or per-sample weights as described by the blend contract.
-  roi = Nonempty half-open source-pixel rectangle, fully contained in the input.
-  maxResultBytes = Maximum requested retained output pixel/payload bytes, excluding allocator overhead unless stated above.
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  sourceA = First RGB8 source in encoded sRGB; used where the weight is 0.
+  sourceB = Second RGB8 source of the same size; used where the weight is 255.
+  weights = Single-plane byte map of the same size: 0 selects `sourceA`, 255 selects `sourceB`.
+  roi = Nonempty region, fully inside the input, to blend.
+  maxResultBytes = Maximum size of the new pixel data in bytes, not counting allocator overhead.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ The new raster on success, otherwise a `OverlapBlendError` naming the failure.
 +/
-OverlapBlendError tryBlendLinearSrgbOverlapOwned(
+Result!(RasterLease!ubyte, OverlapBlendError) tryBlendLinearSrgbOverlapOwned(
     scope RasterView!ubyte sourceA, scope RasterView!ubyte sourceB,
-    scope RasterView!ubyte weights, Region2D roi, size_t maxResultBytes,
-    ref RasterLease!ubyte published)
+    scope RasterView!ubyte weights, Region2D roi, size_t maxResultBytes)
 @safe
 {
+    alias R = Result!(RasterLease!ubyte, OverlapBlendError);
     if (sourceA.planeCount != 3 || sourceB.planeCount != 3 ||
         sourceA.width == 0 || sourceA.height == 0 ||
         sourceB.width != sourceA.width || sourceB.height != sourceA.height)
-        return OverlapBlendError.invalidSource;
+        return R.failure(OverlapBlendError.invalidSource);
     if (weights.planeCount != 1 || weights.width != sourceA.width ||
         weights.height != sourceA.height)
-        return OverlapBlendError.invalidWeights;
+        return R.failure(OverlapBlendError.invalidWeights);
     if (roi.width == 0 || roi.height == 0 || roi.x > sourceA.width ||
         roi.y > sourceA.height || roi.width > sourceA.width - roi.x ||
         roi.height > sourceA.height - roi.y)
-        return OverlapBlendError.invalidRegion;
+        return R.failure(OverlapBlendError.invalidRegion);
     if (roi.width > size_t.max / roi.height)
-        return OverlapBlendError.allocationFailure;
+        return R.failure(OverlapBlendError.allocationFailure);
     const pixels = roi.width * roi.height;
-    if (pixels > size_t.max / 3) return OverlapBlendError.allocationFailure;
+    if (pixels > size_t.max / 3) return R.failure(OverlapBlendError.allocationFailure);
     const bytes = pixels * 3;
-    if (bytes > maxResultBytes) return OverlapBlendError.resultExceedsBudget;
+    if (bytes > maxResultBytes) return R.failure(OverlapBlendError.resultExceedsBudget);
     if (bytes > cast(size_t)ptrdiff_t.max ||
         roi.width > cast(size_t)ptrdiff_t.max / 3)
-        return OverlapBlendError.allocationFailure;
+        return R.failure(OverlapBlendError.allocationFailure);
 
     OwnedByteResource resource;
-    if (!allocate(bytes, resource)) return OverlapBlendError.allocationFailure;
+    if (!allocate(bytes, resource)) return R.failure(OverlapBlendError.allocationFailure);
     PlaneByteLayout[3] layouts;
     foreach (component; 0 .. 3)
         layouts[component] = PlaneByteLayout(component,
@@ -91,10 +92,10 @@ OverlapBlendError tryBlendLinearSrgbOverlapOwned(
     RasterLease!ubyte temporary;
     if (!tryImportOwnedRaster!ubyte(resource, layouts[],
         Region2D(0, 0, roi.width, roi.height), temporary).ok)
-        return OverlapBlendError.allocationFailure;
+        return R.failure(OverlapBlendError.allocationFailure);
     bool writable;
     scope auto output = temporary.tryWritableView(writable);
-    if (!writable) return OverlapBlendError.allocationFailure;
+    if (!writable) return R.failure(OverlapBlendError.allocationFailure);
 
     const decode = makeSRgb8Decoder!double();
     foreach (dy; 0 .. roi.height)
@@ -103,13 +104,13 @@ OverlapBlendError tryBlendLinearSrgbOverlapOwned(
         ubyte weight;
         ubyte[3] a, b;
         if (!weights.trySample(0, roi.x + dx, roi.y + dy, weight))
-            return OverlapBlendError.sampleFailure;
+            return R.failure(OverlapBlendError.sampleFailure);
         foreach (component; 0 .. 3)
             if (!sourceA.trySample(component, roi.x + dx, roi.y + dy,
                     a[component]) ||
                 !sourceB.trySample(component, roi.x + dx, roi.y + dy,
                     b[component]))
-                return OverlapBlendError.sampleFailure;
+                return R.failure(OverlapBlendError.sampleFailure);
         const factor = cast(double)weight / 255.0;
         const linear = LinearSRgbd(
             decode[a[0]] * (1.0 - factor) + decode[b[0]] * factor,
@@ -120,10 +121,9 @@ OverlapBlendError tryBlendLinearSrgbOverlapOwned(
             !output.trySetSample(0, dx, dy, encoded.r) ||
             !output.trySetSample(1, dx, dy, encoded.g) ||
             !output.trySetSample(2, dx, dy, encoded.b))
-            return OverlapBlendError.sampleFailure;
+            return R.failure(OverlapBlendError.sampleFailure);
     }
-    published = temporary;
-    return OverlapBlendError.none;
+    return rasterSuccess!OverlapBlendError(temporary);
 }
 
 /// Blend two views with explicit source weights.
@@ -149,9 +149,10 @@ OverlapBlendError tryBlendLinearSrgbOverlapOwned(
     PlaneByteLayout[1] weightLayout=[PlaneByteLayout(0,1,1)];
     RasterLease!ubyte weights;
     assert(tryImportOwnedRaster!ubyte(weightOwner,weightLayout[],Region2D(0,0,1,1),weights).ok);
-    RasterLease!ubyte result;
-    assert(tryBlendLinearSrgbOverlapOwned(input.view,input.view,weights.view,
-        Region2D(0,0,1,1),3,result)==OverlapBlendError.none);
+    auto status=tryBlendLinearSrgbOverlapOwned(input.view,input.view,weights.view,
+        Region2D(0,0,1,1),3);
+    assert(status.hasValue);
+    RasterLease!ubyte result=status.value();
     ubyte blue;
     assert(result.view.trySample(2,0,0,blue) && blue==255);
 }

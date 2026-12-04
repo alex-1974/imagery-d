@@ -1,11 +1,15 @@
 name: Release qualification
 
 on:
-  push:
-    branches: ['release/**']
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
+    inputs:
+      version:
+        description: Exact candidate version and dependency snapshot
+        required: true
+        default: '0.5.0'
+        type: string
 
 permissions:
   contents: read
@@ -21,6 +25,9 @@ jobs:
   published-dependencies:
     name: Published dependencies / ${{ matrix.compiler }} / ${{ matrix.configuration }}
     runs-on: ubuntu-24.04
+    env:
+      QUALIFICATION_VERSION: ${{ inputs.version || '0.5.0' }}
+      QUALIFICATION_BASELINE: docs/release/DEPENDENCIES-${{ inputs.version || '0.5.0' }}.json
     strategy:
       fail-fast: false
       matrix:
@@ -39,6 +46,8 @@ jobs:
           "$DC" --version
           dub --version
           git rev-parse HEAD
+          [[ "$QUALIFICATION_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f "$QUALIFICATION_BASELINE"
           mkdir -p build/release-qualification
           python3 tools/check-release-package.py
       - name: Resolve and test published dependencies without overrides
@@ -53,6 +62,7 @@ jobs:
             > build/release-qualification/resolved.json
           python3 tools/verify-release-dependencies.py \
             --describe build/release-qualification/resolved.json \
+            --baseline "$QUALIFICATION_BASELINE" \
             --configuration "${{ matrix.configuration }}"
       - name: API and lifetime contracts with published dependencies
         shell: bash
@@ -68,26 +78,50 @@ jobs:
           dub run --root=tests/consumer --compiler="$DC" --build=release --force \
             2>&1 | tee build/release-qualification/consumer.log
           grep -q 'PUBLIC_API_DEFECTS=PASS' build/release-qualification/consumer.log
+      - name: Complete-payload Result projection regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          dub run --single tests/api_contract/result_projection_runtime.d \
+            --compiler="$DC" --build=release --force \
+            2>&1 | tee build/release-qualification/result-projection.log
       - name: Separate source-archive consumer
         shell: bash
         run: |
           set -euo pipefail
           if [[ '${{ matrix.configuration }}' == default && ('${{ matrix.compiler }}' == dmd-2.113.0 || '${{ matrix.compiler }}' == ldc-1.43.0) ]]; then
-            git archive --format=tar --prefix=imagery-d-v0.4.0/ HEAD |
-              gzip -n > build/release-qualification/imagery-d-v0.4.0-source.tar.gz
+            git archive --format=tar --prefix="imagery-d-v$QUALIFICATION_VERSION/" HEAD |
+              gzip -n > "build/release-qualification/imagery-d-v$QUALIFICATION_VERSION-source.tar.gz"
             (
               cd build/release-qualification
-              sha256sum imagery-d-v0.4.0-source.tar.gz > imagery-d-v0.4.0.sha256
+              sha256sum "imagery-d-v$QUALIFICATION_VERSION-source.tar.gz" > "imagery-d-v$QUALIFICATION_VERSION.sha256"
             )
             python3 tools/verify-published-consumer.py \
-              --archive build/release-qualification/imagery-d-v0.4.0-source.tar.gz \
-              --checksums build/release-qualification/imagery-d-v0.4.0.sha256 \
-              --version 0.4.0 --compiler "$DC" \
+              --archive "build/release-qualification/imagery-d-v$QUALIFICATION_VERSION-source.tar.gz" \
+              --checksums "build/release-qualification/imagery-d-v$QUALIFICATION_VERSION.sha256" \
+              --version "$QUALIFICATION_VERSION" --compiler "$DC" \
+              --baseline "$QUALIFICATION_BASELINE" \
               2>&1 | tee build/release-qualification/archive.log
           else
             bash tools/verify-archived-consumer.sh release "${{ matrix.configuration }}" \
               2>&1 | tee build/release-qualification/archive.log
           fi
+      - uses: actions/setup-python@v6
+        if: matrix.configuration == 'default'
+        with:
+          python-version: '3.14'
+      - name: Materialization and Result lifetime reference in Release
+        if: matrix.configuration == 'default'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gdal-bin
+          python -m pip install -r tests/materialization/requirements.txt
+          dub build --root=tests/materialization --compiler="$DC" --build=release --force \
+            2>&1 | tee build/release-qualification/materialization-build.log
+          python tools/verify-materialization.py tests/materialization/materialization-consumer \
+            2>&1 | tee build/release-qualification/materialization.log
       - name: Retain exact dependency and failure evidence
         if: always()
         uses: actions/upload-artifact@v4

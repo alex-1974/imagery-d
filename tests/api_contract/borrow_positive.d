@@ -12,57 +12,51 @@ import raster : RasterLease;
 // Invalid views are deliberately used: executing them is unnecessary.
 import imagery : Levels, LevelsError, tryLevelsOwned;
 
-// The draft public enum's .init must not silently claim successful work.
-static assert(LevelsError.init == LevelsError.notAttempted);
-static assert(LevelsError.init != LevelsError.none);
-static assert(LevelsError.notAttempted != LevelsError.none);
+// A default-initialized result must not silently claim successful work.
+static assert(Result!(RasterLease!float, LevelsError).init.isEmpty);
 import raster : RasterView, Region2D;
 
 void ordinaryPublicCalls()
 {
     bool[1] selected = [true];
-    RasterLease!float published;
     auto source = RasterView!ubyte.init;
     auto mask = RasterView!ubyte.init;
     auto unmasked = tryLevelsOwned!ubyte(
         pixels: source, roi: Region2D(0, 0, 1, 1),
         affected: selected[], settings: Levels(0, 1, 1, 0, 1),
-        maxResultBytes: float.sizeof, published: published);
+        maxResultBytes: float.sizeof);
     auto masked = tryLevelsOwned!ubyte(
         pixels: source, roi: Region2D(0, 0, 1, 1),
         affected: selected[], settings: Levels(0, 1, 1, 0, 1),
-        selection: mask, maxResultBytes: float.sizeof,
-        published: published);
+        selection: mask, maxResultBytes: float.sizeof);
     auto ufcs = source.tryLevelsOwned!ubyte(
         Region2D(0, 0, 1, 1), selected[],
-        Levels(0, 1, 1, 0, 1), float.sizeof, published);
-    assert(unmasked == LevelsError.invalidSource &&
-        masked == LevelsError.invalidSource &&
-        ufcs == LevelsError.invalidSource);
+        Levels(0, 1, 1, 0, 1), float.sizeof);
+    assert(unmasked.error() == LevelsError.invalidSource &&
+        masked.error() == LevelsError.invalidSource &&
+        ufcs.error() == LevelsError.invalidSource);
 }
 
 
 // The public candidate must remain invocable directly from @safe code.
 // No caller-owned raw pointer, fabricated safety wrapper or @trusted
 // bridge is involved in these positive source-compilation checks.
-@safe LevelsError safelyCallUnmasked(
-    scope RasterView!ubyte pixels,
-    ref RasterLease!float published)
+@safe Result!(RasterLease!float, LevelsError) safelyCallUnmasked(
+    scope RasterView!ubyte pixels)
 {
     bool[1] affected = [true];
     return tryLevelsOwned!ubyte(
         pixels, Region2D(0, 0, 1, 1), affected[],
-        Levels(0, 1, 1, 0, 1), float.sizeof, published);
+        Levels(0, 1, 1, 0, 1), float.sizeof);
 }
-@safe LevelsError safelyCallMasked(
+@safe Result!(RasterLease!float, LevelsError) safelyCallMasked(
     scope RasterView!float pixels,
-    scope RasterView!ubyte mask,
-    ref RasterLease!float published)
+    scope RasterView!ubyte mask)
 {
     bool[1] affected = [true];
     return tryLevelsOwned!float(
         pixels, Region2D(0, 0, 1, 1), affected[],
-        Levels(0, 1, 1, 0, 1), mask, float.sizeof, published);
+        Levels(0, 1, 1, 0, 1), mask, float.sizeof);
 }
 
 
@@ -70,40 +64,35 @@ void ordinaryPublicCalls()
 // invocation, must be compile-valid in DMD/LDC DIP1000 contexts.
 import imagery : RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbCumulativeCounts, tryRgbPercentile, tryRgbPercentileStretchLut,
-    tryRgbEqualizationLut;
-static assert(RgbHistogramError.init == RgbHistogramError.notAttempted);
-@safe RgbHistogramError safelyHistogram(
+    tryRgbEqualizationLut, Result;
+static assert(Result!(RgbHistogram256, RgbHistogramError).init.isEmpty);
+@safe Result!(RgbHistogram256, RgbHistogramError) safelyHistogram(
     scope RasterView!ubyte rgb, scope RasterView!ubyte selection)
 {
     RgbHistogram256 published;
     auto withoutMask = tryRgbHistogram256(
-        rgb: rgb, roi: Region2D(0, 0, 1, 1),
-        published: published);
+        rgb: rgb, roi: Region2D(0, 0, 1, 1));
     auto withMask = tryRgbHistogram256(
         rgb: rgb, roi: Region2D(0, 0, 1, 1),
-        selection: selection, published: published);
-    assert(withoutMask == RgbHistogramError.invalidSource);
-    ulong[256][3] cumulative;
-    ubyte[3] percentile;
-    assert(tryRgbCumulativeCounts(published, cumulative));
-    assert(!tryRgbPercentile(published, 50, percentile));
-    ubyte[256][3] lut;
-    assert(!tryRgbPercentileStretchLut(published, 1, 99, lut));
-    assert(!tryRgbEqualizationLut(published, lut));
+        selection: selection);
+    assert(withoutMask.hasError &&
+        withoutMask.error() == RgbHistogramError.invalidSource);
+    assert(tryRgbCumulativeCounts(published).hasValue);
+    assert(tryRgbPercentile(published, 50).hasError);
+    assert(tryRgbPercentileStretchLut(published, 1, 99).hasError);
+    assert(tryRgbEqualizationLut(published).hasError);
     return withMask;
 }
 
 // The derived lookup can run in a no-GC, nonthrowing pure consumer.
-@safe pure nothrow @nogc bool safelyBuildContrastLut(
-    const ref RgbHistogram256 histogram,
-    ref ubyte[256][3] published)
+@safe pure nothrow @nogc Result!(ubyte[256][3], RgbHistogramError)
+safelyBuildContrastLut(const ref RgbHistogram256 histogram)
 {
-    return tryRgbPercentileStretchLut(histogram, 1, 99, published);
+    return tryRgbPercentileStretchLut(histogram, 1, 99);
 }
 
-@safe pure nothrow @nogc bool safelyBuildEqualizationLut(
-    const ref RgbHistogram256 histogram,
-    ref ubyte[256][3] published)
+@safe pure nothrow @nogc Result!(ubyte[256][3], RgbHistogramError)
+safelyBuildEqualizationLut(const ref RgbHistogram256 histogram)
 {
-    return tryRgbEqualizationLut(histogram, published);
+    return tryRgbEqualizationLut(histogram);
 }

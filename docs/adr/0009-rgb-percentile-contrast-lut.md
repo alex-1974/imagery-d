@@ -1,5 +1,7 @@
 # ADR 0009 — RGB8 percentile contrast lookup table
 
+> **Superseded signature.** Since 0.5.0 these functions return `Result!(T, RgbHistogramError)` instead of filling a `ref` argument; see [ADR 0028](0028-unified-error-reporting.md). The behaviour described below is unchanged.
+
 **Status: ACCEPTED FOR DEVELOP SOURCE API — RELEASE DEFERRED**
 **Date:** 2026-10-22. **Base:** accepted ADRs 0007 and 0008.
 

@@ -1,4 +1,9 @@
-/++ Explicit mosaic quality weights and validity/NoData decisions. +/
+/++
+Combine source quality weights and decide which samples can contribute to a
+mosaic. Use `tryQualityWeights` for contributor weights and
+`tryResolveValidity` for explicit alpha/NoData decisions. Callers supply the
+quality facts and the meaning of each validity flag.
++/
 module imagery.mosaic.validity_policy;
 
 import std.math : isFinite, log, exp;
@@ -56,24 +61,17 @@ private double logWeight(QualityContributor c) @safe pure nothrow @nogc
 }
 
 /++
- Normalize an arbitrary contributor set. coverage/quality are in [0,1],
-   preference is finite and nonnegative. Records with valid=false get zero
-   weight; malformed factors reject the complete call, even on such records.
-   No usable positive contributor returns false and preserves destination.
-   All factors are checked before writes, including excluded contributors.
-   Destination needs at least contributors.length elements and must be
-   disjoint from the contributor records. No allocation occurs.
-   Normal products use scaled compensated normalization. Subnormal or lost
-   intermediate products use logarithmic range reduction with the same sum.
-   A normalized weight below float64 range can round to zero. Only the first
-   contributors.length destination entries are written. Factors and pixel
-   alpha/association have separate contracts; this function blends no colors.
+ Turn quality information about several overlapping sources into blend weights that add up to one.
+ Each contributor says whether its sample is valid, how much it covers, how good it is, and how much you prefer it. Its raw weight is the product of coverage, quality and preference; the weights are then scaled so that they sum to 1. Contributors marked invalid get weight 0. No color is blended here.
+
+ Coverage and quality must lie in [0, 1] and preference must be finite and nonnegative. Every contributor is checked, including invalid ones; one malformed factor rejects the whole call. If no contributor has a positive weight, the call returns `false` and writes nothing. Only the first `contributors.length` entries of `destination` are written, and it must not overlap the contributor records. Nothing is allocated. Extremely small products are handled with logarithmic range reduction, so a normalized weight can still round to zero if it is below the range of a double.
 
   Params:
-   contributors = Quality and validity records in contributor order.
-   destination = Caller-owned output storage, or the destination pixel/raster for compositing.
+   contributors = One record per source, in order.
+   destination = Output: one weight per contributor; at least as long as `contributors`.
 
- Returns: True when weights were produced, or false before writes for invalid contributors or insufficient destination capacity.
+ Returns:
+ `true` when weights were produced; `false`, with nothing written, for invalid factors, no usable contributor or too short a `destination`.
 +/
 bool tryQualityWeights(scope const(QualityContributor)[] contributors,
     scope double[] destination) @safe pure nothrow @nogc
@@ -148,18 +146,7 @@ unittest
     assert(weights[0]==1.0/3 && weights[1]==1.0/3 && weights[2]==1.0/3);
 }
 
-/// `.init` means notAttempted, never success. bothInvalid publishes no decision.
-enum ValidityPolicyError : ubyte
-{
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
-    /++ Neither contributor is valid. +/
-    bothInvalid
-}
-
-/// `.init` has outputValid=false; use the returned status before consuming it.
+/// `.init` has outputValid=false; check the return value of `tryResolveValidity` before consuming it.
 struct ValidityDecision
 {
     /// True when at least one source can provide the output sample.
@@ -169,52 +156,50 @@ struct ValidityDecision
 }
 
 /++
- Resolve two source-validity states without inferring NoData from pixel bytes.
-
-    If both sources are valid, the caller's blend weight is preserved. If only
-    one is valid, that source wins. If neither is valid, bothInvalid is returned
-    without replacing published, which may still contain a previous valid decision.
+ Decide how to combine two sources when either of them may have no data at a pixel.
+ If both are valid, your requested weight is kept. If only one is valid, that source takes over completely (weight 0 selects A, weight 255 selects B). If neither is valid, the function returns `false`. Validity is never guessed from pixel values or alpha; you supply it.
 
  Params:
-  validA = Validity of the first contributor, independently of alpha.
-  validB = Validity of the second contributor, independently of alpha.
-  requestedWeight = Requested weight of the first contributor in [0,1].
-  published = Output parameter; the operation-specific success and failure-state rules above apply.
+  validA = Whether the first source has data at this pixel.
+  validB = Whether the second source has data at this pixel.
+  requestedWeight = Weight used when both sources are valid: 0 selects A, 255 selects B, values between mix them.
+  published = Output: whether the pixel has data and the weight to use; left unchanged when both sources are invalid.
+
+ This runs once per pixel, so it reports failure as a plain `bool` rather than a `Result` (see ADR 0028, hot paths). The only failure is that neither source has data.
 
  Returns:
- The named operation status; none denotes success. Inspect the error before using outputs.
+ `true` on success; `false` when neither source has data.
 +/
-ValidityPolicyError tryResolveValidity(
+bool tryResolveValidity(
     bool validA, bool validB, ubyte requestedWeight,
     ref ValidityDecision published)
 @safe pure nothrow @nogc
 {
     if (!validA && !validB)
-        return ValidityPolicyError.bothInvalid;
+        return false;
     if (!validA)
     {
         published = ValidityDecision(true, 255);
-        return ValidityPolicyError.none;
+        return true;
     }
     if (!validB)
     {
         published = ValidityDecision(true, 0);
-        return ValidityPolicyError.none;
+        return true;
     }
     published = ValidityDecision(true, requestedWeight);
-    return ValidityPolicyError.none;
+    return true;
 }
 
 @safe pure nothrow @nogc unittest
 {
     ValidityDecision d = ValidityDecision(false, 17);
-    assert(tryResolveValidity(true, true, 91, d) ==
-        ValidityPolicyError.none && d == ValidityDecision(true, 91));
-    assert(tryResolveValidity(false, true, 91, d) ==
-        ValidityPolicyError.none && d == ValidityDecision(true, 255));
-    assert(tryResolveValidity(true, false, 91, d) ==
-        ValidityPolicyError.none && d == ValidityDecision(true, 0));
+    assert(tryResolveValidity(true, true, 91, d) &&
+        d == ValidityDecision(true, 91));
+    assert(tryResolveValidity(false, true, 91, d) &&
+        d == ValidityDecision(true, 255));
+    assert(tryResolveValidity(true, false, 91, d) &&
+        d == ValidityDecision(true, 0));
     const sentinel = d;
-    assert(tryResolveValidity(false, false, 91, d) ==
-        ValidityPolicyError.bothInvalid && d == sentinel);
+    assert(!tryResolveValidity(false, false, 91, d) && d == sentinel);
 }

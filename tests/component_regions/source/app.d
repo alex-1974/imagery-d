@@ -154,7 +154,7 @@ JSONValue run(JSONValue request)
         limit, block, scratch, ComponentProvenance("oracle-scene", "1", "pixel-grid", "RGB", "1"));
     const nanos = (MonoTime.currTime-start).total!"nsecs";
     const allocated = GC.stats.allocatedInCurrentThread-before;
-    enforce(result.ok && commits == 1 && aborts == 0, result.error.to!string);
+    enforce(result.hasValue && commits == 1 && aborts == 0, result.hasError ? result.error().to!string : "empty result");
     if (request["disk"].boolean)
         foreach (y; 0 .. h)
             transaction.store.read(Region2D(ox,oy+y,w,1),labels[y*w .. (y+1)*w]);

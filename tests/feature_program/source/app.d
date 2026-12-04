@@ -164,8 +164,9 @@ void main(string[] args)
         v=cast(float)((sample-6)*0.03+0.5);
     }
     auto scratch=new double[noise.length];
-    RegionQuality quality;
-    enforce(tryRegionQuality(noise,256,256,scratch,quality));
+    const qualityResult=tryRegionQuality(noise,256,256,scratch);
+    enforce(qualityResult.hasValue);
+    const quality=qualityResult.value();
     enforce(quality.noiseSigma>0.027 && quality.noiseSigma<0.033);
     root["noise_sigma"]=JSONValue(quality.noiseSigma);
     float[] tensorInput=new float[17*19];

@@ -131,7 +131,7 @@ reference receipt measured 7.55 ms unmasked and 8.08 ms masked at 1080p with
 four unrestricted workers (60-fps feasible on that host), while one-CPU runs
 measured 25.62/28.03 ms (60-fps infeasible). Thus 60 frames/s is a conditional
 multicore consumer target, not a single-core or portable guarantee. See the
-[60-fps feasibility receipt](docs/performance/m3-luminance-60fps-2026-10-30.md).
+[60-fps feasibility receipt](https://github.com/alex-1974/imagery-d-research/blob/master/performance/m3-luminance-60fps-2026-10-30.md).
 Run on a documented reference machine with CPU affinity and other substantial
 CPU workloads recorded.
 Hosted CI must check correctness, not impose an absolute timing threshold.

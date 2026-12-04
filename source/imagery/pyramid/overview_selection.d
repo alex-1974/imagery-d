@@ -1,12 +1,12 @@
 /++
- Explicit overview-grid selection for one logical image extent.
-
- This module chooses among caller-described grids only. It does not read
- pixels, resample, decode, mosaic, cache or schedule work. Every level must
- cover the same logical extent and use compatible alignment; those
- image/source facts remain the caller's responsibility.
+Choose a supplied image overview for a target resolution. Call
+`trySelectOverviewLevel` with grids covering the same logical extent and
+compatible alignment. The result reports when even the finest available level
+cannot meet the requested sampling density.
 +/
 module imagery.pyramid.overview_selection;
+
+import imagery.result : Result;
 
 /++ Dimensions of one available overview grid.
 
@@ -27,9 +27,9 @@ struct OverviewLevel
 @safe unittest
 {
     OverviewLevel[3] levels=[OverviewLevel(1024,1024),OverviewLevel(512,512),OverviewLevel(256,256)];
-    OverviewSelection selected;
-    assert(trySelectOverviewLevel(levels[],400,400,selected)==OverviewSelectionError.none);
-    assert(selected.index==1 && selected.avoidsUndersampling);
+    const selection=trySelectOverviewLevel(levels[],400,400);
+    assert(selection.hasValue);
+    assert(selection.value().index==1 && selection.value().avoidsUndersampling);
 }
 
 
@@ -46,16 +46,9 @@ struct OverviewSelection
     bool avoidsUndersampling;
 }
 
-/++ Status returned by `trySelectOverviewLevel`.
-
- The default value deliberately does not mean success.
-+/
+/++ Why `trySelectOverviewLevel` could not choose a level. +/
 enum OverviewSelectionError : ubyte
 {
-    /// No selection call has been attempted.
-    notAttempted,
-    /// A selection was published.
-    none,
     /// Target width or height is zero.
     invalidTarget,
     /// No available level was supplied.
@@ -65,28 +58,19 @@ enum OverviewSelectionError : ubyte
 }
 
 /++
- Select the coarsest available grid that avoids undersampling a target grid.
+ Pick the smallest version of an image that is still detailed enough for a given output size.
+ A pyramid stores the same image several times at falling resolution. Reading a coarse level is cheaper, but a level that has fewer samples than the output needs would look blurry. This function walks the levels and returns the coarsest one whose width and height are both at least the target size.
 
-   Both the target and every level describe sample dimensions over the same
-   caller-defined logical image extent. A level avoids undersampling only when
-   its width and height are each at least the corresponding target dimension.
-   Among such levels, the last (coarsest) entry is selected. If none qualifies,
-   the finest entry at index zero is selected and `avoidsUndersampling` is
-   false, making the unavoidable quality deficit explicit.
-
-   The complete list is validated before publication. Empty dimensions,
-   duplicate dimensions, an increase on either axis, an empty list or an empty
-   target fail and leave `published` unchanged. No multiplication, allocation,
-   floating-point comparison or raster access occurs.
+ Both the target and every level describe sample counts over the same image extent. If no level is large enough, the finest level (index 0) is selected and `avoidsUndersampling` is false, so the quality loss is explicit. The complete list is validated before anything is published: an empty list, an empty target, empty or duplicate dimensions, or a level that grows on either axis are errors. No raster is read and nothing is allocated.
 
  Params:
-  levels = Available grids, strictly ordered from finest to coarsest.
-  targetWidth = Required horizontal sample count over the common extent.
-  targetHeight = Required vertical sample count over the common extent.
-  published = Assigned only after complete validation and selection.
+  levels = Available levels, ordered from finest to coarsest, each strictly smaller than the one before on at least one axis and never larger on either.
+  targetWidth = Number of samples needed horizontally over the whole image extent.
+  targetHeight = Number of samples needed vertically over the whole image extent.
 
  Returns:
- Explicit success or validation status.
+ The chosen level index and whether it avoids undersampling. `OverviewSelectionError.invalidTarget` for a zero target; `emptyLevels` for an empty list; `invalidLevels` for a malformed list.
+
 
  Example:
  ---
@@ -94,27 +78,26 @@ enum OverviewSelectionError : ubyte
        OverviewLevel(4000, 3000), OverviewLevel(2000, 1500),
        OverviewLevel(1000, 750), OverviewLevel(500, 375)
    ];
-   OverviewSelection selected;
-   assert(trySelectOverviewLevel(levels[], 800, 600, selected) ==
-       OverviewSelectionError.none);
-   assert(selected == OverviewSelection(2, true));
+   const selected = trySelectOverviewLevel(levels[], 800, 600);
+   assert(selected.hasValue);
+   assert(selected.value() == OverviewSelection(2, true));
    ---
 +/
-OverviewSelectionError trySelectOverviewLevel(
+Result!(OverviewSelection, OverviewSelectionError) trySelectOverviewLevel(
     scope const OverviewLevel[] levels,
     size_t targetWidth,
-    size_t targetHeight,
-    ref OverviewSelection published)
+    size_t targetHeight)
 @safe pure nothrow @nogc
 {
+    alias R = Result!(OverviewSelection, OverviewSelectionError);
     if (targetWidth == 0 || targetHeight == 0)
-        return OverviewSelectionError.invalidTarget;
+        return R.failure(OverviewSelectionError.invalidTarget);
     if (levels.length == 0)
-        return OverviewSelectionError.emptyLevels;
+        return R.failure(OverviewSelectionError.emptyLevels);
 
     OverviewLevel previous = levels[0];
     if (previous.width == 0 || previous.height == 0)
-        return OverviewSelectionError.invalidLevels;
+        return R.failure(OverviewSelectionError.invalidLevels);
     foreach (index; 1 .. levels.length)
     {
         const current = levels[index];
@@ -123,7 +106,7 @@ OverviewSelectionError trySelectOverviewLevel(
             current.height > previous.height ||
             (current.width == previous.width &&
              current.height == previous.height))
-            return OverviewSelectionError.invalidLevels;
+            return R.failure(OverviewSelectionError.invalidLevels);
         previous = current;
     }
 
@@ -136,8 +119,7 @@ OverviewSelectionError trySelectOverviewLevel(
         selectedIndex = index;
         adequate = true;
     }
-    published = OverviewSelection(selectedIndex, adequate);
-    return OverviewSelectionError.none;
+    return R.success(OverviewSelection(selectedIndex, adequate));
 }
 
 /// Conventional short name for overview selection.
@@ -149,22 +131,14 @@ alias selectOverviewLevel = trySelectOverviewLevel;
         OverviewLevel(4000, 3000), OverviewLevel(2000, 1500),
         OverviewLevel(1000, 750), OverviewLevel(500, 375)
     ];
-    OverviewSelection selected;
-    assert(trySelectOverviewLevel(levels[], 800, 600, selected) ==
-        OverviewSelectionError.none);
-    assert(selected == OverviewSelection(2, true));
-
-    assert(trySelectOverviewLevel(levels[], 1000, 750, selected) ==
-        OverviewSelectionError.none);
-    assert(selected == OverviewSelection(2, true));
-
-    assert(trySelectOverviewLevel(levels[], 100, 100, selected) ==
-        OverviewSelectionError.none);
-    assert(selected == OverviewSelection(3, true));
-
-    assert(trySelectOverviewLevel(levels[], 8000, 6000, selected) ==
-        OverviewSelectionError.none);
-    assert(selected == OverviewSelection(0, false));
+    assert(trySelectOverviewLevel(levels[], 800, 600).value() ==
+        OverviewSelection(2, true));
+    assert(trySelectOverviewLevel(levels[], 1000, 750).value() ==
+        OverviewSelection(2, true));
+    assert(trySelectOverviewLevel(levels[], 100, 100).value() ==
+        OverviewSelection(3, true));
+    assert(trySelectOverviewLevel(levels[], 8000, 6000).value() ==
+        OverviewSelection(0, false));
 }
 
 @safe pure nothrow @nogc unittest
@@ -175,45 +149,31 @@ alias selectOverviewLevel = trySelectOverviewLevel;
         OverviewLevel(2047, 1540), OverviewLevel(1024, 770),
         OverviewLevel(513, 385)
     ];
-    OverviewSelection selected;
-    assert(trySelectOverviewLevel(levels[], 1500, 700, selected) ==
-        OverviewSelectionError.none);
-    assert(selected == OverviewSelection(2, true));
+    assert(trySelectOverviewLevel(levels[], 1500, 700).value() ==
+        OverviewSelection(2, true));
 
     OverviewLevel[2] huge = [
         OverviewLevel(size_t.max, size_t.max),
         OverviewLevel(size_t.max - 1, size_t.max)
     ];
-    assert(trySelectOverviewLevel(huge[], size_t.max - 1, size_t.max,
-        selected) == OverviewSelectionError.none);
-    assert(selected == OverviewSelection(1, true));
+    assert(trySelectOverviewLevel(huge[], size_t.max - 1, size_t.max).value() ==
+        OverviewSelection(1, true));
 }
 
 @safe pure nothrow @nogc unittest
 {
-    OverviewSelection published = OverviewSelection(77, true);
-    const sentinel = published;
     OverviewLevel[1] valid = [OverviewLevel(10, 10)];
-    assert(trySelectOverviewLevel(valid[], 0, 1, published) ==
-        OverviewSelectionError.invalidTarget && published == sentinel);
+    assert(trySelectOverviewLevel(valid[], 0, 1).error() ==
+        OverviewSelectionError.invalidTarget);
     OverviewLevel[] noLevels;
-    assert(trySelectOverviewLevel(noLevels, 1, 1, published) ==
-        OverviewSelectionError.emptyLevels && published == sentinel);
+    assert(trySelectOverviewLevel(noLevels, 1, 1).error() ==
+        OverviewSelectionError.emptyLevels);
 
     OverviewLevel[2] empty = [OverviewLevel(10, 10), OverviewLevel(5, 0)];
     OverviewLevel[2] duplicate = [OverviewLevel(10, 10), OverviewLevel(10, 10)];
     OverviewLevel[2] wider = [OverviewLevel(10, 10), OverviewLevel(11, 5)];
     OverviewLevel[2] taller = [OverviewLevel(10, 10), OverviewLevel(5, 11)];
-    assert(trySelectOverviewLevel(empty[], 1, 1, published) ==
-        OverviewSelectionError.invalidLevels && published == sentinel);
-    assert(trySelectOverviewLevel(duplicate[], 1, 1, published) ==
-        OverviewSelectionError.invalidLevels && published == sentinel);
-    assert(trySelectOverviewLevel(wider[], 1, 1, published) ==
-        OverviewSelectionError.invalidLevels && published == sentinel);
-    assert(trySelectOverviewLevel(taller[], 1, 1, published) ==
-        OverviewSelectionError.invalidLevels && published == sentinel);
+    foreach (list; [empty[], duplicate[], wider[], taller[]])
+        assert(trySelectOverviewLevel(list, 1, 1).error() ==
+            OverviewSelectionError.invalidLevels);
 }
-
-static assert(OverviewSelectionError.init ==
-    OverviewSelectionError.notAttempted);
-static assert(OverviewSelectionError.init != OverviewSelectionError.none);

@@ -1,4 +1,11 @@
-/++ Gaussian structure tensor over a finite dense scalar plane. Gaussian
+/++
+Measure local gradient strength and orientation in a scalar image. Call
+`structureTensor` with `StructureTensorParams` and reusable `TensorWorkspace`
+storage. Its orientation is the dominant gradient normal modulo pi; add pi/2
+for the line tangent.
+
+Notes:
+Gaussian structure tensor over a finite dense scalar plane. Gaussian
  derivatives use sampled normalized kernels truncated at three sigma with
  source-edge replication. Orientation describes the dominant gradient normal
  modulo pi; add pi/2 for a line tangent. Scientific input units are preserved
@@ -21,11 +28,11 @@ struct StructureTensorParams
     /// Finite integration sigma in [0,32] source pixels.
     double integrationSigma=2;
 /++
-     Reject invalid or excessively large kernels before any output writes.
+ Check that both scales lie in their supported range, before any output is written.
 
      Throws:
      Exception for Tensor sigmas require a gradient sigma outside the positive range up to 32 or integration sigma outside [0,32].
-    +/
++/
     void validate() const
     {
         if (!isFinite(gradientSigma) || gradientSigma<=0 || gradientSigma>32 ||
@@ -33,14 +40,14 @@ struct StructureTensorParams
             throw new Exception("Tensor sigmas require gradient in (0,32], integration in [0,32]");
     }
 /++
-     Total source halo, including gradient and tensor integration support.
+ Return how many extra pixels of input the function needs around a region: the reach of the gradient scale plus the reach of the integration scale.
 
           Returns:
           Required input support radius in pixels.
 
      Throws:
      Exception if either Gaussian sigma lies outside its supported range.
-    +/
++/
     size_t halo() const { validate(); return cast(size_t)ceil(3*gradientSigma)+cast(size_t)ceil(3*integrationSigma); }
 }
 
@@ -80,14 +87,14 @@ struct TensorWorkspace
     private size_t shapeWidth,shapeHeight,gradientRadius,integrationRadius;
     private size_t rowBlock=32,columnBlock=128;
 /++
-     Reserve O(samples) scratch, allocating only when capacity must grow.
+ Make room in advance for up to `samples` samples of working storage, allocating only when the capacity must grow.
 
      Params:
       samples = Maximum number of samples to reserve.
 
      Throws:
      Exception for Tensor scratch overflow.
-    +/
++/
     void reserve(size_t samples)
     {
         if (samples>size_t.max/(6*double.sizeof)) throw new Exception("Tensor scratch overflow");
@@ -96,10 +103,8 @@ struct TensorWorkspace
     }
 
 /++
-     Reserve bounded strip/tile result values for this shape and scale envelope.
-               stripRows/stripWidth are in 1..256. Defaults bound the owned payload
-               below 8 MiB even at maximum sigmas. Reject larger requested payloads
-               before replacing storage. No allocation occurs during evaluation.
+ Make room in advance for the working storage of one image shape and one set of scales.
+ `stripRows` and `stripWidth` are in 1..256. The defaults keep the owned payload below 8 MiB even at the largest sigmas. A larger request is rejected before the storage is replaced. No allocation occurs during evaluation.
 
      Params:
       width = Image or grid width in pixels.
@@ -110,7 +115,7 @@ struct TensorWorkspace
 
      Throws:
      Exception for Invalid tensor strip reservation; Tensor strip payload exceeds 8 MiB.
-    +/
++/
     void reserve(size_t width,size_t height,StructureTensorParams parameters,
         size_t stripRows=32,size_t stripWidth=128)
     {
@@ -131,11 +136,11 @@ struct TensorWorkspace
     }
 
 /++
-     Owned array payload only; caller planes, metadata and stack are separate.
+ Return the bytes of working storage currently reserved, not counting caller buffers, metadata or the stack.
 
      Returns:
      Logical reserved payload bytes, excluding allocator overhead and caller/provider storage.
-    +/
++/
     size_t storageBytes() const nothrow @nogc
     {size_t result;foreach(p;planes)result+=p.length*double.sizeof;return result;}
 }
@@ -369,23 +374,13 @@ private void publishTensor(double xx,double xy,double yy,double trace,double del
 }
 
 /++
- Measure local direction, directional coherence and gradient energy.
+ Measure which way the texture of an image runs at each pixel, how strongly it prefers that direction, and how much brightness varies there (the structure tensor).
+ Use it for orientation evidence in textured or elongated structures, for example paths or field boundaries. For each pixel the outputs are an angle (`orientation`), `coherence` (0 when no direction is preferred, 1 when the pattern is perfectly one-directional) and `energy` (the total strength of brightness change).
 
-  Use this for orientation evidence in textured or elongated image structures.
-  The gradient and integration scales are Gaussian sigmas in pixels. Edges are
-  replicated; for an interior region supply params.halo pixels of surrounding
-  input and crop to the core. Float64 working arithmetic is converted to
-  float32 outputs. Source, outputs and working storage must be disjoint.
-  Validation precedes output writes. Direction is meaningful only where its
-  independent orientationValid mask is one. Coherence is the eigenvalue gap divided
-  by the trace, or zero at zero energy. Energy is the tensor trace. Orientation
-  lies between -pi/2 and pi/2 radians. Gaps at most 32*double.epsilon times the
-  trace, including isotropic/zero tensors, yield zero angle and an invalid
-  direction. Extreme finite input can overflow float32 energy. Tiny positive
- gradient sigmas can underflow off-center weights and yield zero discrete derivatives.
+ The gradient and integration scales are Gaussian sigmas in pixels. Edges are replicated; for an interior region supply params.halo pixels of surrounding input and crop to the core. Float64 working arithmetic is converted to float32 outputs. Source, outputs and working storage must be disjoint. Validation precedes output writes. Direction is meaningful only where its independent `orientationValid` mask is one. Coherence is the eigenvalue gap divided by the trace, or zero at zero energy. Energy is the tensor trace. Orientation lies between -pi/2 and pi/2 radians. Gaps at most 32*double.epsilon times the trace, including isotropic/zero tensors, yield zero angle and an invalid direction. Extreme finite input can overflow float32 energy. Tiny positive gradient sigmas can underflow off-center weights and yield zero discrete derivatives.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
+  source = Read-only input samples in row-major order; shape must match the supplied dimensions.
   w = Image width in pixels.
   h = Image height in pixels.
   params = Numerical settings; see the parameter type for units and ranges.

@@ -13,6 +13,14 @@ import std.exception : enforce;
 import std.json : JSONValue;
 import std.stdio : writeln;
 
+// Match the complete-payload boundary required by older DMD when this
+// consumer projects Result data into its smaller JSON return value.
+pragma(inline, false)
+private auto completeValue(R)(ref R result) @safe
+{
+    return result.value();
+}
+
 private ImageRegion fixture() @safe
 {
     auto info=ImageRegionInfo(9,7,3,SampleFormat.u8,PixelLayout.planar,0,0,0,SourceModel.yCbCr);
@@ -83,29 +91,33 @@ private JSONValue run(Policy,Geometry,T,size_t Y=0,size_t Cb=1,size_t Cr=2)(Imag
     alias Spec=ValidatedMaterializationSpec!(Model,Geometry,Output);
     image.info.colorMetadata.matrix=Policy.matrix==0?ColorMatrix.bt601:ColorMatrix.bt709;
     image.info.colorMetadata.range=Policy.range==0?ColorRange.full:ColorRange.video;
-    OwnedRgbMaterialization!T result;
     const budget=image.info.width*image.info.height*3*T.sizeof;
-    enforce(tryMaterializeRgbOwned!Spec(image,budget,result)==ImageMaterializationError.none);
+    auto firstStatus=tryMaterializeRgbOwned!Spec(image,budget);
+    enforce(firstStatus.hasValue);
+    OwnedRgbMaterialization!T result=completeValue(firstStatus);
     enforce(result.recipe=="imageio-sampleCenter-plus-geometry-v1" && result.components[1].index==Cb);
     auto retained=result;
-    enforce(tryMaterializeRgbOwned!Spec(image,budget-1,result)==ImageMaterializationError.resultExceedsBudget);
+    const tooSmall=tryMaterializeRgbOwned!Spec(image,budget-1);
+    enforce(tooSmall.hasError && tooSmall.error()==ImageMaterializationError.resultExceedsBudget);
     compare(retained,result,0,0);
     auto values=materializeRgb!Spec(image,budget);
-    enforce(values.ok);
+    enforce(values.hasValue);
+    auto rgbValues=completeValue(values);
     scope auto view=result.raster.view();
     double[] output;
     foreach(y;0..image.info.height)foreach(x;0..image.info.width)foreach(c;0..3)
     {
         T value; enforce(view.trySample(c,x,y,value)); output~=cast(double)value;
-        const pixel=values.pixels[y*image.info.width+x];
+        const pixel=rgbValues.pixels[y*image.info.width+x];
         const expected=c==0?pixel.r:c==1?pixel.g:pixel.b;
         enforce(value==expected,"array and direct owned results differ");
     }
     if(image.info.width>4 && image.info.height>3)
     {
         auto roi=image;roi.originX+=3;roi.originY+=1;roi.info.width=4;roi.info.height=3;
-        OwnedRgbMaterialization!T partial;
-        enforce(tryMaterializeRgbOwned!Spec(roi,4*3*3*T.sizeof,partial)==ImageMaterializationError.none);
+        auto partialStatus=tryMaterializeRgbOwned!Spec(roi,4*3*3*T.sizeof);
+        enforce(partialStatus.hasValue);
+        OwnedRgbMaterialization!T partial=completeValue(partialStatus);
         compare(result,partial,3,1);
     }
     JSONValue record=sourceDescription(image);
@@ -119,13 +131,16 @@ private JSONValue run(Policy,Geometry,T,size_t Y=0,size_t Cb=1,size_t Cr=2)(Imag
 private size_t errors() @safe
 {
     alias Spec=ValidatedMaterializationSpec!(YCbCrModel!(Bt601Video,0,1,2),BilinearUpsampling,LinearFloatOutput!double);
-    auto image=fixture();OwnedRgbMaterialization!double published;
-    enforce(tryMaterializeRgbOwned!Spec(image,9*7*24,published)==ImageMaterializationError.none);
+    auto image=fixture();
+    auto firstStatus=tryMaterializeRgbOwned!Spec(image,9*7*24);
+    enforce(firstStatus.hasValue);
+    OwnedRgbMaterialization!double published=completeValue(firstStatus);
     auto retained=published;
     size_t checks;
     void check(ImageMaterializationError expected) @safe
     {
-        enforce(tryMaterializeRgbOwned!Spec(image,size_t.max,published)==expected,"materialization error code");
+        const failed=tryMaterializeRgbOwned!Spec(image,size_t.max);
+        enforce(failed.hasError && failed.error()==expected,"materialization error code");
         compare(retained,published,0,0);++checks;
     }
     image.info.componentCount=4;check(ImageMaterializationError.componentCountMismatch);image=fixture();
@@ -134,13 +149,13 @@ private size_t errors() @safe
     image.info.sampleFormat=SampleFormat.u16;check(ImageMaterializationError.unsupportedSampleFormat);image=fixture();
     image.planes[1].rowStrideBytes=1;check(ImageMaterializationError.invalidPlane);image=fixture();
     image.planes[1].info.geometry.status=PlaneGeometryStatus.unavailable;check(ImageMaterializationError.missingGeometry);
-    enforce(materialize(image).ok,"native fallback unavailable geometry");image=fixture();
+    enforce(materialize(image).hasValue,"native fallback unavailable geometry");image=fixture();
     image.planes[1].info.geometry.status=PlaneGeometryStatus.unsupported;check(ImageMaterializationError.unsupportedGeometry);image=fixture();
     image.planes[1].info.geometry.status=PlaneGeometryStatus.conflicting;check(ImageMaterializationError.conflictingGeometry);image=fixture();
     image.planes[1].info.geometry.status=PlaneGeometryStatus.invalid;check(ImageMaterializationError.invalidGeometry);image=fixture();
     image.planes[1].info.geometry.horizontalFactor=0;check(ImageMaterializationError.invalidGeometry);image=fixture();
     image.planes[1].referenceOffsetX.denominator=0;check(ImageMaterializationError.invalidGeometry);
-    enforce(materialize(image).ok,"native fallback invalid geometry");image=fixture();
+    enforce(materialize(image).hasValue,"native fallback invalid geometry");image=fixture();
     image.planes[1].info.geometry.centerOffsetY.denominator=0;check(ImageMaterializationError.invalidGeometry);image=fixture();
     image.planes[1].info.role=ComponentRole.generic;check(ImageMaterializationError.missingComponentRole);image=fixture();
     image.planes[1].info.role=ComponentRole.luma;check(ImageMaterializationError.invalidComponentRole);image=fixture();
@@ -161,8 +176,8 @@ private size_t errors() @safe
     image.info.colorMetadata.bitDepth=10;check(ImageMaterializationError.unsupportedBitDepth);image=fixture();
     image.info.colorMetadata.signedness=SampleSignedness.signed;check(ImageMaterializationError.unsupportedSampleFormat);image=fixture();
     image.info.colorMetadata.state=MetadataState.conflicting;check(ImageMaterializationError.conflictingMetadata);image=fixture();
-    enforce(!ImageMaterializationResult.init.ok && !RgbMaterializationResult!double.init.ok &&
-        !RgbFloatRasterResult.init.ok && !RasterMaterializationResult.init.ok);
+    enforce(ImageMaterializationResult.init.isEmpty && RgbMaterializationResult!double.init.isEmpty &&
+        RgbFloatRasterResult.init.isEmpty && RasterMaterializationResult.init.isEmpty);
     image=fixture();image.planes[1].info.geometry.centerOffsetX=Rational(long.min,1);
     check(ImageMaterializationError.unsupportedGeometry);
     image=fixture();image.planes[1].referenceOffsetY=Rational(long.max,1);
@@ -240,23 +255,31 @@ void main(string[] args)
         foreach(raw;[whole.region,roi.region])
         {
             enforce(raw.info.width && raw.info.height && raw.planes.length==3);
-            auto copied=materialize(raw);enforce(copied.ok);
+            auto copied=materialize(raw);enforce(copied.hasValue);
+            auto native=completeValue(copied);
             foreach(i,p;raw.planes)
             {
-                enforce(copied.native.planes[i].referenceOffsetX==p.referenceOffsetX &&
-                    copied.native.planes[i].referenceOffsetY==p.referenceOffsetY &&
-                    copied.native.planes[i].info==p.info,"native metadata must survive");
+                enforce(native.planes[i].referenceOffsetX==p.referenceOffsetX &&
+                    native.planes[i].referenceOffsetY==p.referenceOffsetY &&
+                    native.planes[i].info==p.info,"native metadata must survive");
             }
             enforce(visitNativePlanes(raw,(scope const ImageRegion source) @safe {
                 return source.planes[1].data is raw.planes[1].data;
-            })==ImageMaterializationError.none,"zero-copy native borrow");
+            }).hasValue,"zero-copy native borrow");
             alias Spec=ValidatedMaterializationSpec!(YCbCrModel!(Bt601Video,0,1,2),NearestUpsampling,LinearFloatOutput!float);
-            OwnedRgbMaterialization!float outValue;
-            enforce(tryMaterializeRgbOwned!Spec(raw,size_t.max,outValue)==ImageMaterializationError.missingGeometry);
+            const noGeometry=tryMaterializeRgbOwned!Spec(raw,size_t.max);
+            enforce(noGeometry.hasError && noGeometry.error()==ImageMaterializationError.missingGeometry);
             auto known=declaredFixture(raw);
             // Restoring only geometry cannot authorize missing color facts.
             auto geometryOnly=known;geometryOnly.info=raw.info;
-            enforce(tryMaterializeRgbOwned!Spec(geometryOnly,size_t.max,outValue)!=ImageMaterializationError.none);
+            {
+                // Keep the owning Result's lifetime explicit. DMD 2.111's
+                // optimized cleanup of the chained temporary crashes after
+                // the unrolled policy calls below; see
+                // docs/qualification/result-temporary-cleanup-2026-12-04.md.
+                auto missingColor=tryMaterializeRgbOwned!Spec(geometryOnly,size_t.max);
+                enforce(missingColor.hasError);
+            }
             foreach(Policy;AliasSeq!(Bt601Full,Bt601Video,Bt709Full,Bt709Video))
             foreach(Geometry;AliasSeq!(NearestUpsampling,BilinearUpsampling))
             foreach(T;AliasSeq!(float,double,ubyte))cases~=run!(Policy,Geometry,T)(known);
@@ -297,15 +320,18 @@ private void benchmark()
         static if(is(T==ubyte))alias Output=ClippedUbyteOutput;
         else alias Output=LinearFloatOutput!T;
         alias Spec=ValidatedMaterializationSpec!(YCbCrModel!(Bt601Video,0,1,2),Geometry,Output);
-        OwnedRgbMaterialization!T frame;
         const budget=3*size*size*T.sizeof;
-        enforce(tryMaterializeRgbOwned!Spec(image,budget,frame)==ImageMaterializationError.none);
+        auto frameStatus=tryMaterializeRgbOwned!Spec(image,budget);
+        enforce(frameStatus.hasValue);
+        OwnedRgbMaterialization!T frame=completeValue(frameStatus);
         double[] ownedTimes,arrayTimes;size_t ownedGc,arrayGc;double checksum=0;
         foreach(repeat;0..5)
         {
             const before=GC.stats().allocatedInCurrentThread;
             const start=MonoTime.currTime;
-            enforce(tryMaterializeRgbOwned!Spec(image,budget,frame)==ImageMaterializationError.none);
+            auto repeatStatus=tryMaterializeRgbOwned!Spec(image,budget);
+            enforce(repeatStatus.hasValue);
+            frame=completeValue(repeatStatus);
             const elapsed=(MonoTime.currTime-start).total!"nsecs"/cast(double)(size*size);
             const gcDelta=GC.stats().allocatedInCurrentThread-before;
             ownedTimes~=elapsed;ownedGc=max(ownedGc,gcDelta);
@@ -313,11 +339,11 @@ private void benchmark()
             foreach(y;0..size)foreach(x;0..size)foreach(c;0..3){T value;enforce(view.trySample(c,x,y,value));checksum+=value;}
             const arrayBefore=GC.stats().allocatedInCurrentThread;
             const arrayStart=MonoTime.currTime;
-            const result=materializeRgb!Spec(image,budget);enforce(result.ok);
+            const result=materializeRgb!Spec(image,budget);enforce(result.hasValue);
             const arrayElapsed=(MonoTime.currTime-arrayStart).total!"nsecs"/cast(double)(size*size);
             const arrayDelta=GC.stats().allocatedInCurrentThread-arrayBefore;
             arrayTimes~=arrayElapsed;arrayGc=max(arrayGc,arrayDelta);
-            foreach(pixel;result.pixels)checksum+=pixel.r+pixel.g+pixel.b;
+            foreach(pixel;result.value().pixels)checksum+=pixel.r+pixel.g+pixel.b;
         }
         sort(ownedTimes);sort(arrayTimes);
         writeln("MATERIALIZE size=",size," geometry=",Geometry.kind," sample=",T.stringof,

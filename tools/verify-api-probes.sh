@@ -18,31 +18,36 @@ for package in d.get("packages", []):
         print("-I="+str((base / path).resolve()))
 PY
 )
-# DMD and LDC use compile-only -c; no linker errors can satisfy a
-# rejected-source gate. The positive fixture ensures dependencies/flags work.
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/positive.o" tests/api_contract/borrow_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/worker32.o" tests/api_contract/worker32_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/queue.o" tests/api_contract/queue_parameters_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/weights.o" tests/api_contract/quality_weights_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/mosaic.o" tests/api_contract/mosaic_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/components.o" tests/api_contract/components_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/region-program.o" tests/api_contract/region_program_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/display.o" tests/api_contract/display_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/planar.o" tests/api_contract/planar_positive.d
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/source-plane.o" tests/api_contract/source_plane_positive.d
-
-"$compiler" -c -preview=dip1000 "${include_paths[@]}" \
-    -of="$tmp/copy-roi.o" tests/api_contract/copy_roi_positive.d
+# Keep positive probes strict. DMD rejects every deprecation; LDC also emits
+# unrelated mir-core LLVM_version deprecations, so reject its safety diagnostics
+# explicitly without hiding other output. Negative probes remain compile-only.
+strict_flags=()
+case "$(basename "$compiler")" in
+    ldc*) ;;
+    *) strict_flags=(-de) ;;
+esac
+compile_positive() {
+    local name="$1"
+    shift
+    local log="$tmp/${name}.log"
+    if ! "$compiler" -c -preview=dip1000 "${strict_flags[@]}" \
+        "${include_paths[@]}" "$@" -of="$tmp/${name}.o" >"$log" 2>&1; then
+        cat "$log" >&2
+        return 1
+    fi
+    cat "$log"
+    if grep -E 'Deprecation:.*@safe' "$log"; then
+        echo "ERROR: positive API probe relies on deprecated unsafe calls: $name" >&2
+        return 1
+    fi
+}
+for check in borrow_positive worker32_positive queue_parameters_positive quality_weights_positive mosaic_positive components_positive region_program_positive display_positive planar_positive source_plane_positive copy_roi_positive owned_result_positive; do
+    compile_positive "$check" "tests/api_contract/${check}.d"
+done
+case "$(basename "$compiler")" in
+    ldc*) ;;
+    *) compile_positive result_storage_canary tests/api_contract/result_storage_canary.d ;;
+esac
 
 for check in copy_roi_raw_disabled borrow_escape unsupported_double into_not_public destination_not_public worker32_mutable_result worker32_copy queue_clahe mosaic_borrow_escape mosaic_callback_escape component_label_escape region_graph_mutation display_callback_escape lazy_path_copy canny_copy source_plane_callback_escape source_plane_ref_escape; do
     if "$compiler" -c -preview=dip1000 "${include_paths[@]}" \
@@ -61,8 +66,7 @@ if [[ "$probe_configuration" == default ]]; then
         ldc*) io_version="--d-version=imageio_io" ;;
         *) io_version="-version=imageio_io" ;;
     esac
-    "$compiler" -c -preview=dip1000 "$io_version" "${include_paths[@]}" \
-        -of="$tmp/materialization.o" tests/api_contract/materialization_positive.d
+    compile_positive materialization "$io_version" tests/api_contract/materialization_positive.d
     if "$compiler" -c -preview=dip1000 "$io_version" "${include_paths[@]}" \
         -of="$tmp/native_escape.o" tests/api_contract/native_callback_escape.d \
         >"$tmp/native_escape.out" 2>"$tmp/native_escape.err"; then

@@ -68,8 +68,8 @@ After valid commit/abort callbacks are supplied, exactly one is called. Invalid
 requests, budget/label exhaustion, malformed store labels, invalid states,
 statistics overflow, cancellation and callback exceptions all abort. D Errors
 also run abort and are rethrown. An absent commit/abort returns invalidRequest
-without invoking either. `ComponentResult.init.ok` is false. A callback throwing
-`ComponentFailure(none, ...)` cannot authorize publication.
+without invoking either. `ComponentResult.init.isEmpty` is true: a default result is not success. A callback
+throwing `ComponentFailure` with any reason cannot authorize publication.
 
 Cancellation is polled initially, before every processing block in both passes,
 and after final statistics callbacks. Cancelled jobs never commit. The documented
@@ -116,7 +116,7 @@ There is no @nogc/nothrow or allocation-free claim. Single-threaded scheduling
 remains with the consumer. Computational work is two raster passes plus
 union/find traversal and O(labelLimit) table setup/record traversal.
 
-The [qualification receipt](benchmarks/component-regions-2026-11-22.md) covers
+The [qualification receipt](https://github.com/alex-1974/imagery-d/blob/v0.4.0/docs/benchmarks/component-regions-2026-11-22.md) covers
 independent graph/SciPy references, exact partitions/backings/crops, actual
 adapter cases and a real Marchfeld scene. This admits the bounded component
 contract as a candidate. [Color-SLIC and the owned region graph](color-slic-region-graph.md)

@@ -1,4 +1,9 @@
-/++ Region-readable feature sources on selected overview grids. +/
+/++
+Read feature inputs at a chosen image resolution. Use `selectFeatureOverview`
+to choose a supplied level and `resampleFeatureSource` when samples must be
+mapped to a new grid. Scale factors measure spacing in pixels of the first
+supplied level.
++/
 module imagery.analysis.feature_overviews;
 
 import imagery.analysis.feature_regions : ImageResamplingMetadata, Source, Sample, sourceMetadata;
@@ -20,10 +25,10 @@ struct FeatureOverview
      Selected source descriptor; its reader/provider lifetime remains caller-managed.
     +/
     Source source;
-/++
-     Sampling distance relative to levels[0]: scaleX is horizontal and scaleY is vertical, measured in first-level pixels.
-    +/
-    double scaleX, scaleY;
+    /// Horizontal sample spacing in pixels of levels[0].
+    double scaleX;
+    /// Vertical sample spacing in pixels of levels[0].
+    double scaleY;
     /++
      True when the selected source has at least the requested resolution on both axes.
     +/
@@ -47,15 +52,18 @@ struct FeatureOverview
 
 
 /++
- Choose an already available grid covering the same logical extent.
+ Pick the coarsest available version of an image that is still detailed enough for a given output size.
+ An overview is the same image stored at a lower resolution. A coarser one is faster to process. All levels must cover the same extent. If none is detailed enough, the finest level is used.
+ Throws an `Exception` if the levels are invalid.
 
  Params:
-  levels = Available same-extent overview grids in the order required by the selection contract.
-  targetWidth = Positive desired output width in pixels.
-  targetHeight = Positive desired output height in pixels.
+  levels = Versions of the image over the same extent, ordered from finest to coarsest.
+  targetWidth = Number of samples needed horizontally over the whole image.
+  targetHeight = Number of samples needed vertically over the whole image.
 
  Returns:
- The chosen source and its X/Y scale relative to levels[0].
+ The chosen source and its sample spacing relative to the first level, in pixels, along x and y.
+
 
  Throws:
  Exception for Invalid overview grids.
@@ -66,10 +74,10 @@ FeatureOverview selectFeatureOverview(scope const Source[] levels,
     auto dimensions = new OverviewLevel[levels.length];
     foreach (i, level; levels)
         dimensions[i] = OverviewLevel(level.width, level.height);
-    OverviewSelection selection;
-    if (trySelectOverviewLevel(dimensions, targetWidth, targetHeight, selection) !=
-        OverviewSelectionError.none || levels[selection.index].read is null)
+    const chosen = trySelectOverviewLevel(dimensions, targetWidth, targetHeight);
+    if (chosen.hasError || levels[chosen.value().index].read is null)
         throw new Exception("Invalid overview grids");
+    const selection = chosen.value();
     const level = levels[selection.index];
     sourceMetadata(level);
     return FeatureOverview(level, cast(double)levels[0].width / level.width,
@@ -103,22 +111,20 @@ private Axis sourceAxis(size_t pixel, size_t targetSize, size_t sourceSize)
 }
 
 /++
- Adapt a source to a same-extent grid. RGB uses nearest encoded samples.
-   Bilinear and area reduction require scalar channels and valid finite
-   contributors at every positive weight. Area reduction integrates pixel
-   cells over the destination footprint; enlarging either axis is rejected.
-   An invalid contributor invalidates the output (no implicit gap filling).
-   The reader retains at most four source samples, independent of source size.
+ Make a new version of an image source at another size, covering the same extent.
+ Nearest-neighbor resampling works on RGB and scalar data and copies the closest pixel. Bilinear resampling and area averaging work on scalar data only. Bilinear blends the four closest pixels. Area averaging weights each source pixel by how much it overlaps the new pixel, and can only make the image smaller. If any pixel that contributes is invalid, the new pixel is invalid; gaps are never filled. The new source reads at most four source pixels at a time, whatever the image size.
+ Throws an `Exception` for an unsupported request or an invalid new size.
 
  Params:
-  input = Input values or callback; the operation reads it as described above.
-  width = Image or grid width in pixels.
-  height = Image or grid height in pixels.
-  level = Caller-selected identifier of the resulting level, not an inferred physical resolution.
-  policy = Explicit operation policy; see its type for supported choices.
+  input = Source to resample. Keep it alive while you use the result.
+  width = New width in pixels.
+  height = New height in pixels.
+  level = Identifier that you give to the new level. It is a label only and does not describe the resolution.
+  policy = `nearest`, `bilinearScalar` or `areaScalar`.
 
  Returns:
- A derived Source with a reader retaining the input descriptor; retain the input provider/backing while using it.
+ A new source that reads from `input`; keep `input` and its data alive while you use it.
+
 
  Throws:
  Exception for Unsupported overview resampling request; Invalid resampled source window.

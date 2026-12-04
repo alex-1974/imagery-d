@@ -9,15 +9,14 @@ import raster :
     OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
     Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 import imagery :
-    Levels, LevelsError, tryLevelsOwned, RgbHistogram256,
+    Result, Levels, LevelsError, tryLevelsOwned, RgbHistogram256,
     RgbHistogramError, tryRgbHistogram256, tryRgbCumulativeCounts,
     tryRgbPercentile, tryRgbPercentileStretchLut,
     tryRgbEqualizationLut, LuminanceStretchError,
     tryRgbLuminanceStretchOwned, OverviewLevel, OverviewSelection,
     OverviewSelectionError, trySelectOverviewLevel;
 
-static assert(LevelsError.init == LevelsError.notAttempted);
-static assert(LevelsError.init != LevelsError.none);
+static assert(Result!(RasterLease!float, LevelsError).init.isEmpty);
 static assert(LevelsError.invalidSource != LevelsError.invalidRegion);
 static assert(LevelsError.resultExceedsBudget != LevelsError.allocationFailure);
 
@@ -174,21 +173,33 @@ private bool sameFloat(float observed,float want)
 }
 
 
-private LevelsError ownedCall(T)(
+private Result!(RasterLease!float, LevelsError) ownedCall(T)(
     scope RasterView!T source,
     Region2D roi,
     scope const(bool)[] selection,
     Levels settings,
     RasterView!ubyte mask,
     bool withMask,
-    size_t budget,
-    ref RasterLease!float result)
+    size_t budget)
 {
     if (withMask)
         return tryLevelsOwned!T(
-            source, roi, selection, settings, mask, budget, result);
+            source, roi, selection, settings, mask, budget);
     return tryLevelsOwned!T(
-        source, roi, selection, settings, budget, result);
+        source, roi, selection, settings, budget);
+}
+
+private RasterLease!float takeLease(
+    Result!(RasterLease!float, LevelsError) status, string message)
+{
+    need(status.hasValue, message);
+    return status.value();
+}
+
+private bool failsWith(
+    Result!(RasterLease!float, LevelsError) status, LevelsError expected)
+{
+    return status.hasError && status.error() == expected;
 }
 
 // Full-image and four ROI partitions must be bit-identical at every pixel.
@@ -214,9 +225,9 @@ private void runCase(T)(
     {
         RasterLease!float output;
         const budget = roi.width * roi.height * bands * float.sizeof;
-        need(ownedCall!T(
+        output = takeLease(ownedCall!T(
             input.view(), roi, selected, settings, mask, masked,
-            budget, output) == LevelsError.none, "owned levels");
+            budget), "owned levels");
         scope auto view = output.view();
         need(view.planeCount == bands &&
             view.width == roi.width && view.height == roi.height,
@@ -261,30 +272,23 @@ private void runFailures(T)(bool masked)
     }
     auto invalid = settings;
     invalid.gamma = 0;
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], invalid, mask, masked, exactBytes, prior)
-        == LevelsError.invalidParameters, "gamma zero reject");
-    need(ownedCall!T(input.view(), Region2D(W-1,H-1,size_t.max,H),
-        selected[], settings, mask, masked, exactBytes, prior)
-        == LevelsError.invalidRegion, "out of bounds ROI reject");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], invalid, mask, masked, exactBytes), LevelsError.invalidParameters), "gamma zero reject");
+    need(failsWith(ownedCall!T(input.view(), Region2D(W-1,H-1,size_t.max,H),
+        selected[], settings, mask, masked, exactBytes), LevelsError.invalidRegion), "out of bounds ROI reject");
     bool[1] shortSelection = [true];
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        shortSelection[], settings, mask, masked, exactBytes, prior)
-        == LevelsError.invalidChannelSelection, "channel count reject");
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], Levels.init, mask, masked, exactBytes, prior)
-        == LevelsError.invalidParameters, "invalid .init settings");
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], settings, mask, masked, exactBytes-1, prior)
-        == LevelsError.resultExceedsBudget, "one byte short budget");
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], settings, mask, masked, 0, prior)
-        == LevelsError.resultExceedsBudget, "zero budget");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        shortSelection[], settings, mask, masked, exactBytes), LevelsError.invalidChannelSelection), "channel count reject");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], Levels.init, mask, masked, exactBytes), LevelsError.invalidParameters), "invalid .init settings");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], settings, mask, masked, exactBytes-1), LevelsError.resultExceedsBudget), "one byte short budget");
+    need(failsWith(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], settings, mask, masked, 0), LevelsError.resultExceedsBudget), "zero budget");
     if (masked)
-        need(tryLevelsOwned!T(input.view(), Region2D(0,0,W,H),
+        need(failsWith(tryLevelsOwned!T(input.view(), Region2D(0,0,W,H),
             selected[], settings, RasterView!ubyte.init,
-            exactBytes, prior) == LevelsError.invalidMask,
-            "explicit .init mask reject");
+            exactBytes), LevelsError.invalidMask), "explicit .init mask reject");
 
     {
         scope auto oldView = prior.view();
@@ -295,9 +299,8 @@ private void runFailures(T)(bool masked)
             "returned errors preserve live owner");
     }
 
-    need(ownedCall!T(input.view(), Region2D(0,0,W,H),
-        selected[], settings, mask, masked, exactBytes, prior)
-        == LevelsError.none, "exact byte budget accepted");
+    prior = takeLease(ownedCall!T(input.view(), Region2D(0,0,W,H),
+        selected[], settings, mask, masked, exactBytes), "exact byte budget accepted");
     scope auto output = prior.view();
     need(output.planeCount == 4 &&
         output.width == W && output.height == H,
@@ -337,9 +340,8 @@ private void runNumericAudit()
     // A mathematically symmetric valid threshold interval spans ~2*DBL_MAX:
     // subtraction overflows but the exact normalized input 0 is 1/2.
     const hugeSpan = Levels(-double.max, double.max, 1, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], hugeSpan, float.sizeof, previous)
-        == LevelsError.none, "finite huge threshold interval accepted");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], hugeSpan, float.sizeof), "finite huge threshold interval accepted");
     {
         scope auto view = previous.view();
         float actual;
@@ -350,9 +352,8 @@ private void runNumericAudit()
 
     // Gamma=2 has an independent sqrt reference even for overflowing span.
     const hugeGamma = Levels(-double.max, double.max, 2, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], hugeGamma, float.sizeof, previous)
-        == LevelsError.none, "huge span + gamma succeeds");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], hugeGamma, float.sizeof), "huge span + gamma succeeds");
     {
         scope auto view = previous.view();
         float actual;
@@ -370,9 +371,8 @@ private void runNumericAudit()
     }
     const tinyGamma = Levels(0, 1, 1.0e-300 / 1.0e20, 0, 1);
     const hugeGammaParam = Levels(0, 1, double.max, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], tinyGamma, float.sizeof, previous)
-        == LevelsError.none, "subnormal positive gamma accepted");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], tinyGamma, float.sizeof), "subnormal positive gamma accepted");
     {
         scope auto view = previous.view();
         float actual;
@@ -380,9 +380,8 @@ private void runNumericAudit()
             actual >= 0.0f && actual < 0.001f,
             "extremely small gamma maps half-channel near zero");
     }
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], hugeGammaParam, float.sizeof, previous)
-        == LevelsError.none, "very large positive gamma accepted");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], hugeGammaParam, float.sizeof), "very large positive gamma accepted");
     {
         scope auto view = previous.view();
         float actual;
@@ -395,9 +394,8 @@ private void runNumericAudit()
     // general pow semantics. Gamma=4 exercises the fallback, compared
     // independently with nested square roots rather than pow().
     const quarterPower = Levels(0, 1, 4, 0, 1);
-    need(tryLevelsOwned!float(
-        source.view(), roi, chosen[], quarterPower, float.sizeof, previous)
-        == LevelsError.none, "gamma4 fallback remains supported");
+    previous = takeLease(tryLevelsOwned!float(
+        source.view(), roi, chosen[], quarterPower, float.sizeof), "gamma4 fallback remains supported");
     {
         scope auto view = previous.view();
         float actual;
@@ -417,9 +415,8 @@ private void runNumericAudit()
             "high-dynamic-range cancellation source");
     }
     const cancellation = Levels(-2, 2, 4, 0.05, 0.95);
-    need(tryLevelsOwned!float(source.view(), roi, chosen[],
-        cancellation, float.sizeof, previous) == LevelsError.none,
-        "full-strength HDR no-mask mapping");
+    previous = takeLease(tryLevelsOwned!float(source.view(), roi, chosen[],
+        cancellation, float.sizeof), "full-strength HDR no-mask mapping");
     {
         scope auto view = previous.view();
         float actual;
@@ -433,9 +430,8 @@ private void runNumericAudit()
         need(changed && writer.trySetSample(0, 0, 0, 255),
             "full edit-mask coverage");
     }
-    need(tryLevelsOwned!float(source.view(), roi, chosen[],
-        cancellation, editMask.view(), float.sizeof, previous)
-        == LevelsError.none, "full-strength HDR masked mapping");
+    previous = takeLease(tryLevelsOwned!float(source.view(), roi, chosen[],
+        cancellation, editMask.view(), float.sizeof), "full-strength HDR masked mapping");
     {
         scope auto view = previous.view();
         float actual;
@@ -448,9 +444,8 @@ private void runNumericAudit()
         need(changed && writer.trySetSample(0, 0, 0, 0),
             "zero edit-mask coverage");
     }
-    need(tryLevelsOwned!float(source.view(), roi, chosen[],
-        cancellation, editMask.view(), float.sizeof, previous)
-        == LevelsError.none, "zero mask pass-through");
+    previous = takeLease(tryLevelsOwned!float(source.view(), roi, chosen[],
+        cancellation, editMask.view(), float.sizeof), "zero mask pass-through");
     {
         scope auto view = previous.view();
         float actual;
@@ -466,10 +461,9 @@ private void runNumericAudit()
 
     // No edit channel means *numeric* passthrough, not implicit alpha.
     bool[1] noneSelected = [false];
-    need(tryLevelsOwned!float(
+    previous = takeLease(tryLevelsOwned!float(
         source.view(), roi, noneSelected[], hugeSpan,
-        float.sizeof, previous) == LevelsError.none,
-        "all channels unselected is a defined passthrough");
+        float.sizeof), "all channels unselected is a defined passthrough");
     {
         scope auto view = previous.view();
         float actual;
@@ -485,10 +479,9 @@ private void runNumericAudit()
             need(writable && write.trySetSample(0, 0, 0, special),
                 "nonfinite input initialization");
         }
-        need(tryLevelsOwned!float(
+        previous = takeLease(tryLevelsOwned!float(
             source.view(), roi, chosen[], Levels(0, 1, 2, 0, 1),
-            float.sizeof, previous) == LevelsError.none,
-            "nonfinite float copied, not edited");
+            float.sizeof), "nonfinite float copied, not edited");
         scope auto view = previous.view();
         float actual;
         need(view.trySample(0, 0, 0, actual) &&
@@ -497,16 +490,13 @@ private void runNumericAudit()
     }
 
     // Invalid settings and budget must preserve the last result lease.
-    need(tryLevelsOwned!float(
+    need(failsWith(tryLevelsOwned!float(
         source.view(), roi, chosen[],
         Levels(-double.infinity, 1, 1, 0, 1),
-        float.sizeof, previous) == LevelsError.invalidParameters,
-        "nonfinite input threshold rejected before allocation");
-    need(tryLevelsOwned!float(
+        float.sizeof), LevelsError.invalidParameters), "nonfinite input threshold rejected before allocation");
+    need(failsWith(tryLevelsOwned!float(
         source.view(), roi, chosen[],
-        Levels(0, 1, 1, 0, 1), 0, previous)
-        == LevelsError.resultExceedsBudget,
-        "zero payload budget rejected after numeric setup");
+        Levels(0, 1, 1, 0, 1), 0), LevelsError.resultExceedsBudget), "zero payload budget rejected after numeric setup");
     {
         scope auto view = previous.view();
         float actual;
@@ -538,9 +528,8 @@ private void runOwnershipAudit()
     const roi = Region2D(0, 0, 1, 1);
     const levels = Levels(0, 1, 2, 0, 1);
 
-    need(tryLevelsOwned!float(
-        image.view(), roi, chosen[], levels, float.sizeof, image)
-        == LevelsError.none, "aliasing owner replacement succeeds");
+    image = takeLease(tryLevelsOwned!float(
+        image.view(), roi, chosen[], levels, float.sizeof), "aliasing owner replacement succeeds");
     {
         scope auto oldView = priorOwner.view();
         scope auto newView = image.view();
@@ -565,10 +554,8 @@ private void runOwnershipAudit()
              "new result physically independent of old backing");
     }
 
-    need(tryLevelsOwned!float(
-        image.view(), roi, chosen[], levels, 0, image)
-        == LevelsError.resultExceedsBudget,
-        "self-owner request with rejected budget");
+    need(failsWith(tryLevelsOwned!float(
+        image.view(), roi, chosen[], levels, 0), LevelsError.resultExceedsBudget), "self-owner request with rejected budget");
     {
         scope auto newView = image.view();
         float after;
@@ -586,8 +573,6 @@ private void runOwnershipAudit()
 +/
 private void runRgbHistogramAudit()
 {
-    static assert(RgbHistogramError.init == RgbHistogramError.notAttempted);
-    static assert(RgbHistogramError.init != RgbHistogramError.none);
     enum Region2D full = Region2D(0, 0, W, H);
     const Region2D[5] rois = [
         Region2D(0, 0, W, H), Region2D(0, 0, 4, 3),
@@ -607,13 +592,12 @@ private void runRgbHistogramAudit()
         RgbHistogram256[5] records;
         foreach (index, roi; rois)
         {
-            RgbHistogram256 observed;
             const status = masked
                 ? tryRgbHistogram256(image.view(), roi,
-                    selection.view(), observed)
-                : tryRgbHistogram256(image.view(), roi, observed);
-            need(status == RgbHistogramError.none,
-                "RGB histogram completed");
+                    selection.view())
+                : tryRgbHistogram256(image.view(), roi);
+            need(status.hasValue, "RGB histogram completed");
+            const RgbHistogram256 observed = status.value();
 
             ulong[256][3] expectedBins;
             ulong[3] expectedSum;
@@ -663,9 +647,9 @@ private void runRgbHistogramAudit()
                 need(delta >= -1.0e-12 && delta <= 1.0e-12,
                     "RGB independent mean");
             }
-            ulong[256][3] cumulative;
-            need(tryRgbCumulativeCounts(observed, cumulative),
-                "RGB cumulative counts accepted");
+            const cumulativeResult = tryRgbCumulativeCounts(observed);
+            need(cumulativeResult.hasValue, "RGB cumulative counts accepted");
+            const cumulative = cumulativeResult.value();
             foreach (channel; 0 .. 3)
             {
                 ulong count;
@@ -678,11 +662,17 @@ private void runRgbHistogramAudit()
             }
             foreach (percentile; [0U, 1U, 50U, 99U, 100U])
             {
-                ubyte[3] actual;
-                need(tryRgbPercentile(observed, percentile, actual) ==
-                    (included != 0), "RGB percentile availability");
+                const percentileResult = tryRgbPercentile(observed, percentile);
+                need(percentileResult.hasValue == (included != 0),
+                    "RGB percentile availability");
                 if (included == 0)
+                {
+                    need(percentileResult.error() ==
+                        RgbHistogramError.invalidHistogram,
+                        "RGB percentile of an empty histogram");
                     continue;
+                }
+                const actual = percentileResult.value();
                 const rank = percentile == 0 ? 1UL :
                     (percentile * included + 99) / 100;
                 foreach (channel; 0 .. 3)
@@ -700,9 +690,9 @@ private void runRgbHistogramAudit()
                     }
                 }
             }
-            ubyte[256][3] lut;
-            need(tryRgbPercentileStretchLut(observed, 1, 99, lut) ==
-                (included != 0), "RGB contrast LUT availability");
+            const lutResult = tryRgbPercentileStretchLut(observed, 1, 99);
+            need(lutResult.hasValue == (included != 0),
+                "RGB contrast LUT availability");
             if (included != 0)
                 foreach (channel; 0 .. 3)
                 {
@@ -734,16 +724,17 @@ private void runRgbHistogramAudit()
                             expected = cast(uint)(
                                 cast(double)(v - bounds[0]) * 255 /
                                 (bounds[1] - bounds[0]) + 0.5);
-                        need(lut[channel][v] == expected,
+                        need(lutResult.value()[channel][v] == expected,
                             "RGB independent contrast LUT mapping");
                         if (v != 0)
-                            need(lut[channel][v - 1] <= lut[channel][v],
+                            need(lutResult.value()[channel][v - 1] <=
+                                lutResult.value()[channel][v],
                                 "RGB contrast LUT monotonicity");
                     }
                 }
-            ubyte[256][3] equalized;
-            need(tryRgbEqualizationLut(observed, equalized) ==
-                (included != 0), "RGB equalization LUT availability");
+            const equalizedResult = tryRgbEqualizationLut(observed);
+            need(equalizedResult.hasValue == (included != 0),
+                "RGB equalization LUT availability");
             if (included != 0)
                 foreach (channel; 0 .. 3)
                 {
@@ -763,11 +754,11 @@ private void runRgbHistogramAudit()
                             : count <= firstCount ? 0U
                             : cast(uint)(255.0 * (count - firstCount) /
                                 (included - firstCount) + 0.5);
-                        need(equalized[channel][v] == expected,
+                        need(equalizedResult.value()[channel][v] == expected,
                             "RGB independent equalization LUT mapping");
                         if (v != 0)
-                            need(equalized[channel][v - 1] <=
-                                equalized[channel][v],
+                            need(equalizedResult.value()[channel][v - 1] <=
+                                equalizedResult.value()[channel][v],
                                 "RGB equalization LUT monotonicity");
                     }
                 }
@@ -802,40 +793,36 @@ private void runRgbHistogramAudit()
             scope auto submask = selection.view().tryRoi(
                 Region2D(1, 1, W - 2, H - 2), maskOk);
             need(imageOk && maskOk, "RGB nested ROI setup");
-            RgbHistogram256 nested, direct;
             const local = Region2D(1, 1, 2, 2);
             const absolute = Region2D(2, 2, 2, 2);
             const nestedStatus = masked
-                ? tryRgbHistogram256(subimage, local, submask, nested)
-                : tryRgbHistogram256(subimage, local, nested);
+                ? tryRgbHistogram256(subimage, local, submask)
+                : tryRgbHistogram256(subimage, local);
             const directStatus = masked
-                ? tryRgbHistogram256(image.view(), absolute, selection.view(), direct)
-                : tryRgbHistogram256(image.view(), absolute, direct);
-            need(nestedStatus == RgbHistogramError.none &&
-                directStatus == RgbHistogramError.none && nested == direct,
+                ? tryRgbHistogram256(image.view(), absolute, selection.view())
+                : tryRgbHistogram256(image.view(), absolute);
+            need(nestedStatus.hasValue &&
+                directStatus.hasValue &&
+                nestedStatus.value() == directStatus.value(),
                 "RGB nested source/mask ROI coordinates");
         }
 
-        // Distinct prior value must survive each classified error.
-        auto prior = records[0];
-        const previous = prior;
+        // Each classified error is reported and returns no histogram.
         auto gray = makeOwner!ubyte(W, H, 1, Layout.planar);
-        need(tryRgbHistogram256(gray.view(), full, prior) ==
-            RgbHistogramError.invalidSource && prior == previous,
-            "RGB rejects 1-plane image and keeps prior");
-        need(tryRgbHistogram256(image.view(), Region2D(W, 0, 1, 1),
-            prior) == RgbHistogramError.invalidRegion &&
-            prior == previous, "RGB ROI out of bounds retains prior");
-        need(tryRgbHistogram256(image.view(), Region2D(0, 0, 0, 1),
-            prior) == RgbHistogramError.invalidRegion &&
-            prior == previous, "RGB empty ROI retains prior");
+        need(tryRgbHistogram256(gray.view(), full).error() ==
+            RgbHistogramError.invalidSource,
+            "RGB rejects 1-plane image");
+        need(tryRgbHistogram256(image.view(), Region2D(W, 0, 1, 1)).error() ==
+            RgbHistogramError.invalidRegion, "RGB ROI out of bounds");
+        need(tryRgbHistogram256(image.view(), Region2D(0, 0, 0, 1)).error() ==
+            RgbHistogramError.invalidRegion, "RGB empty ROI");
         need(tryRgbHistogram256(image.view(), full,
-            RasterView!ubyte.init, prior) ==
-            RgbHistogramError.invalidMask && prior == previous,
-            "RGB invalid selection retains prior");
+            RasterView!ubyte.init).error() ==
+            RgbHistogramError.invalidMask,
+            "RGB invalid selection");
         need(tryRgbHistogram256(image.view(), full,
-            image.view(), prior) == RgbHistogramError.invalidMask &&
-            prior == previous, "RGB three-plane mask rejected");
+            image.view()).error() == RgbHistogramError.invalidMask,
+            "RGB three-plane mask rejected");
 
         // An all-nonzero mask must agree with the generic unmasked
         // reduction, regardless of its magnitude (binary, not weighted).
@@ -850,18 +837,17 @@ private void runRgbHistogramAudit()
                     need(writable && write.trySetSample(0, x, y,
                         cast(ubyte)(1 + (x + y) % 255)), "RGB all-active mask");
             }
-            RgbHistogram256 unmasked, maskedResult;
-            need(tryRgbHistogram256(image.view(), full, unmasked) ==
-                RgbHistogramError.none &&
-                tryRgbHistogram256(image.view(), full, all.view(), maskedResult) ==
-                RgbHistogramError.none && unmasked == maskedResult,
+            const unmasked = tryRgbHistogram256(image.view(), full);
+            const maskedResult = tryRgbHistogram256(image.view(), full, all.view());
+            need(unmasked.hasValue && maskedResult.hasValue &&
+                unmasked.value() == maskedResult.value(),
                 "RGB generic unmasked vs all-active selection equality");
         }
 
         auto wrongShape = makeOwner!ubyte(W - 1, H, 1, Layout.planar);
-        need(tryRgbHistogram256(image.view(), full, wrongShape.view(), prior) ==
-            RgbHistogramError.invalidMask && prior == previous,
-            "RGB mask grid mismatch retains prior");
+        need(tryRgbHistogram256(image.view(), full, wrongShape.view()).error() ==
+            RgbHistogramError.invalidMask,
+            "RGB mask grid mismatch rejected");
 
         // All excluded is successful; a mask byte of 1 includes once.
         auto chosen = makeOwner!ubyte(W, H, 1, Layout.planar);
@@ -874,10 +860,10 @@ private void runRgbHistogramAudit()
                 need(write.trySetSample(0, x, y, 0),
                     "RGB clear mask");
         }
-        RgbHistogram256 none;
-        need(tryRgbHistogram256(image.view(), full,
-            chosen.view(), none) == RgbHistogramError.none &&
-            none.includedPixels == 0 &&
+        auto allExcluded = tryRgbHistogram256(image.view(), full, chosen.view());
+        need(allExcluded.hasValue, "RGB all-excluded call");
+        RgbHistogram256 none = allExcluded.value();
+        need(none.includedPixels == 0 &&
             none.excludedPixels == W * H,
             "RGB all-excluded succeeds");
         foreach (channel; 0 .. 3)
@@ -895,9 +881,10 @@ private void runRgbHistogramAudit()
             need(writable && write.trySetSample(0, 1, 0, 1),
                 "RGB nonzero one-byte inclusion");
         }
-        need(tryRgbHistogram256(image.view(), full,
-            chosen.view(), none) == RgbHistogramError.none &&
-            none.includedPixels == 1 &&
+        allExcluded = tryRgbHistogram256(image.view(), full, chosen.view());
+        need(allExcluded.hasValue, "RGB one-byte mask call");
+        none = allExcluded.value();
+        need(none.includedPixels == 1 &&
             none.excludedPixels == W * H - 1,
             "RGB mask byte 1 includes exactly once");
         foreach (channel; 0 .. 3)
@@ -928,12 +915,11 @@ private void runLuminanceStretchConsumer()
                 levels[x]),
                 "initialize neutral luminance fixture");
     }
-    RasterLease!float output;
-    const status = tryRgbLuminanceStretchOwned!true(
+    auto status = tryRgbLuminanceStretchOwned!true(
         input.view(), Region2D(0, 0, 4, 1), 0, 100,
-        4 * 3 * float.sizeof, output);
-    need(status == LuminanceStretchError.none,
-        "compiled color-d XYZ-Y consumer call");
+        4 * 3 * float.sizeof);
+    need(status.hasValue, "compiled color-d XYZ-Y consumer call");
+    RasterLease!float output = status.value();
     scope auto view = output.view();
     float r, g, b;
     need(view.trySample(0, 0, 0, r) &&
@@ -953,11 +939,11 @@ private void runLuminanceStretchConsumer()
             need(writer.trySetSample(0, x, 0, mask[x]),
                 "initialize luminance selection mask");
     }
-    need(tryRgbLuminanceStretchOwned!true(
-            input.view(), Region2D(0, 0, 4, 1), 0, 100,
-            selection.view(), 4 * 3 * float.sizeof, output) ==
-        LuminanceStretchError.none,
-        "masked luminance thresholds");
+    status = tryRgbLuminanceStretchOwned!true(
+        input.view(), Region2D(0, 0, 4, 1), 0, 100,
+        selection.view(), 4 * 3 * float.sizeof);
+    need(status.hasValue, "masked luminance thresholds");
+    output = status.value();
     {
         scope auto masked = output.view();
         need(masked.width == 4 && masked.height == 1,
@@ -968,10 +954,11 @@ private void runLuminanceStretchConsumer()
             "unselected high source pixel is still transformed");
     }
 
-    need(tryRgbLuminanceStretchOwned!true(
-            input.view(), Region2D(1, 0, 2, 1), 0, 100,
-            2 * 3 * float.sizeof, output) == LuminanceStretchError.none,
-        "ROI-local luminance result");
+    status = tryRgbLuminanceStretchOwned!true(
+        input.view(), Region2D(1, 0, 2, 1), 0, 100,
+        2 * 3 * float.sizeof);
+    need(status.hasValue, "ROI-local luminance result");
+    output = status.value();
     {
         scope auto cropped = output.view();
         need(cropped.width == 2 && cropped.height == 1,
@@ -986,10 +973,11 @@ private void runLuminanceStretchConsumer()
             need(writer.trySetSample(0, x, 0, 0),
                 "initialize empty selection mask");
     }
-    need(tryRgbLuminanceStretchOwned!true(
-            input.view(), Region2D(0, 0, 4, 1), 0, 100,
-            emptySelection.view(), 4 * 3 * float.sizeof, output) ==
-        LuminanceStretchError.invalidMask,
+    status = tryRgbLuminanceStretchOwned!true(
+        input.view(), Region2D(0, 0, 4, 1), 0, 100,
+        emptySelection.view(), 4 * 3 * float.sizeof);
+    need(status.hasError &&
+        status.error() == LuminanceStretchError.invalidMask,
         "empty mask rejected");
     {
         scope auto retained = output.view();
@@ -1010,10 +998,11 @@ private void runLuminanceStretchConsumer()
             need(writer.trySetSample(channel, x, y, colors[x][channel]),
                 "initialize gamut fixture");
     }
-    need(tryRgbLuminanceStretchOwned!false(
-            colored.view(), Region2D(0, 0, 3, 4), 0, 100,
-            3 * 4 * 3 * float.sizeof, output, 4, 1) ==
-        LuminanceStretchError.outOfGamut,
+    status = tryRgbLuminanceStretchOwned!false(
+        colored.view(), Region2D(0, 0, 3, 4), 0, 100,
+        3 * 4 * 3 * float.sizeof, 4, 1);
+    need(status.hasError &&
+        status.error() == LuminanceStretchError.outOfGamut,
         "parallel non-clipping template joins workers and rolls back");
     {
         scope auto retained = output.view();
@@ -1031,35 +1020,34 @@ private void runOverviewSelectionConsumer()
         OverviewLevel(2048, 1024), OverviewLevel(1024, 512),
         OverviewLevel(512, 256)
     ];
-    OverviewSelection selected;
-    need(trySelectOverviewLevel(levels[], 1920, 1080, selected) ==
-        OverviewSelectionError.none &&
-        selected == OverviewSelection(1, true),
+    const first = trySelectOverviewLevel(levels[], 1920, 1080);
+    need(first.hasValue &&
+        first.value() == OverviewSelection(1, true),
         "overview avoids undersampling on both axes");
 
     // A target beyond the finest grid remains explicit rather than silently
     // pretending that native detail satisfies it.
-    need(trySelectOverviewLevel(levels[], 16_384, 8192, selected) ==
-        OverviewSelectionError.none &&
-        selected == OverviewSelection(0, false),
+    const second = trySelectOverviewLevel(levels[], 16_384, 8192);
+    need(second.hasValue &&
+        second.value() == OverviewSelection(0, false),
         "overview reports unavoidable undersampling");
 
-    const retained = selected;
     OverviewLevel[2] malformed = [
         OverviewLevel(1024, 512), OverviewLevel(2048, 256)
     ];
-    need(trySelectOverviewLevel(malformed[], 800, 400, selected) ==
-        OverviewSelectionError.invalidLevels && selected == retained,
-        "malformed overview list preserves prior publication");
+    const third = trySelectOverviewLevel(malformed[], 800, 400);
+    need(third.hasError &&
+        third.error() == OverviewSelectionError.invalidLevels,
+        "malformed overview list is rejected");
     writeln("M5_OVERVIEW_SELECTION_CONSUMER=PASS; explicit grid density, " ~
         "undersampling flag and rollback");
 }
 
 void main()
 {
-    LevelsError neverCalled;
-    need(neverCalled == LevelsError.notAttempted &&
-         neverCalled != LevelsError.none,
+    Result!(RasterLease!float, LevelsError) neverCalled;
+    need(neverCalled.isEmpty && !neverCalled.hasValue &&
+         !neverCalled.hasError,
          "default status must not represent an attempted success");
     foreach (bands; [cast(size_t)1, cast(size_t)4])
     foreach (layout; [Layout.planar, Layout.interleaved])
