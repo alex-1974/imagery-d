@@ -628,6 +628,18 @@ if(is(T==float) || is(T==double) || is(T==ubyte))
     assert(retained.raster.view().planeCount==0);
 }
 
+// Keep the full payload's return buffer outside the smaller raster-Result
+// return chain. DMD 2.111/2.112 miscompile the forced-inlined Result.value()
+// copy in that chain, even with a named intermediate. No trust boundary or
+// compiler option is widened; see tests/api_contract/result_projection_runtime.d.
+pragma(inline, false)
+private OwnedRgbMaterialization!T copyOwnedRgb(T)(
+    ref Result!(OwnedRgbMaterialization!T, ImageMaterializationError) result)
+@safe nothrow @nogc
+{
+    return result.value();
+}
+
 // The caller proves width*height*3*sizeof(T) <= ptrdiff_t.max before entry.
 // raster-d validates layouts and retains the adopted malloc release obligation.
 // No raw sample writes occur inside or outside this allocation boundary.
@@ -766,7 +778,8 @@ if(is(Spec.output.Sample==float))
 {
     auto status=tryMaterializeRgbOwned!Spec(image,maxResultBytes);
     if(status.hasError)return RgbFloatRasterResult.failure(status.error());
-    return RgbFloatRasterResult.success(status.value().raster);
+    auto materialized=copyOwnedRgb!float(status);
+    return rasterSuccess!ImageMaterializationError(materialized.raster);
 }
 
 /++
@@ -787,7 +800,8 @@ if(is(Spec.output.Sample==ubyte))
     alias R=Result!(RasterLease!ubyte, ImageMaterializationError);
     auto status=tryMaterializeRgbOwned!Spec(image,maxResultBytes);
     if(status.hasError)return R.failure(status.error());
-    return rasterSuccess!ImageMaterializationError(status.value().raster);
+    auto materialized=copyOwnedRgb!ubyte(status);
+    return rasterSuccess!ImageMaterializationError(materialized.raster);
 }
 
 /// Reason a raw sample copy produced no raster. `invalidLayout` never means
@@ -1220,6 +1234,19 @@ unittest
     scope auto rasterView = raster.value().view();
     ubyte sample;
     assert(rasterView.trySample(0, 0, 0, sample) && sample == 0);
+
+    alias FloatSpec = ValidatedMaterializationSpec!(
+        Model, BilinearUpsampling, LinearFloatOutput!float);
+    import raster : RasterLease;
+    RasterLease!float retained;
+    {
+        auto floatRaster = materializeRgbFloatRaster!FloatSpec(region);
+        assert(floatRaster.hasValue);
+        retained = floatRaster.value();
+    }
+    scope auto floatView = retained.view();
+    float floatSample = 1;
+    assert(floatView.trySample(0, 0, 0, floatSample) && floatSample == 0);
 }
 
 unittest
