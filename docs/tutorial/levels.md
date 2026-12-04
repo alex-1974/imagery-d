@@ -7,13 +7,14 @@ blue numerically.
 
 ## Run the example
 
-Follow [installation](../how-to/install.md), then replace the application's
+This program uses the development API (0.5.0, unreleased). Follow
+[installation](../how-to/install.md) to select `develop`, then replace the application's
 `source/app.d` with this program. Run it with `dub run` so the assertions execute.
 The small `makeRgb` function creates test pixels through raster-d; a decoder
 would normally supply the input owner.
 
 ```d
-import imagery : Levels, LevelsError, tryLevelsOwned;
+import imagery : Levels, LevelsError, Result, tryLevelsOwned;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease,
     RasterView, Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
 import core.stdc.stdlib : malloc, free;
@@ -49,20 +50,21 @@ RasterLease!ubyte makeRgb() @system
     return image;
 }
 
-LevelsError adjustRgb(scope RasterView!ubyte input, size_t budget,
-    ref RasterLease!float output) @safe
+Result!(RasterLease!float, LevelsError) adjustRgb(
+    scope RasterView!ubyte input, size_t budget) @safe
 {
     bool[3] selected = [true, true, false];
     return tryLevelsOwned!ubyte(input, Region2D(0, 0, 2, 1), selected[],
-        Levels(0, 1, 2, 0, 1), budget, output);
+        Levels(0, 1, 2, 0, 1), budget);
 }
 
 void main() @system
 {
     auto input = makeRgb();
-    RasterLease!float output;
     enum budget = 2 * 1 * 3 * float.sizeof;
-    enforce(adjustRgb(input.view(), budget, output) == LevelsError.none);
+    auto adjusted = adjustRgb(input.view(), budget);
+    enforce(adjusted.hasValue);
+    RasterLease!float output = adjusted.value();
     {
         scope auto view = output.view();
         float red, blue;
@@ -71,8 +73,9 @@ void main() @system
         enforce(red > blue); // Gamma brightens selected red; blue passes through.
         enforce(abs(blue - 64 / 255.0f) < 1e-6f);
     }
-    enforce(adjustRgb(input.view(), budget - 1, output)
-        == LevelsError.resultExceedsBudget);
+    const tooSmall = adjustRgb(input.view(), budget - 1);
+    enforce(tooSmall.hasError
+        && tooSmall.error() == LevelsError.resultExceedsBudget);
     scope auto retained = output.view();
     enforce(retained.width == 2 && retained.height == 1);
 }
@@ -90,9 +93,10 @@ height and local origin `(0,0)`. Integer input is normalized by 255 or 65535;
 float input uses its declared numeric domain. Levels does not implicitly
 sRGB-encode, quantize or save that result.
 
-Only `LevelsError.none` means success. The default error is `notAttempted`.
-On a normally returned error the previous output owner is preserved; this
-is why the second request in the example still leaves a readable result.
+Only a result that holds a value means success; a default-constructed result is
+empty, not success. A failed call returns a `LevelsError` and no raster, so
+the output you already own stays untouched. That is why the second request in
+the example still leaves a readable result.
 
 ## Supply parameters and storage
 
@@ -112,5 +116,6 @@ bytes blend the two. This is edit coverage, not alpha or a NoData declaration.
 See [mask roles](../concepts/image-data.md#three-kinds-of-masks).
 
 The operation can allocate and has no universal `nothrow`/`@nogc` or concurrent
-mutation guarantee. The [versioned Levels reference](https://alex-1974.github.io/imagery-d/v0.4.0/imagery/presentation/levels/tryLevelsOwned.html)
-is the complete contract.
+mutation guarantee. Build this checkout's reference with `bash tools/build-docs.sh`
+for its current contract. The [released v0.4.0 Levels reference](https://alex-1974.github.io/imagery-d/v0.4.0/imagery/presentation/levels/tryLevelsOwned.html)
+describes the earlier output-parameter interface.

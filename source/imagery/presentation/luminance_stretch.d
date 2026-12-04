@@ -21,6 +21,7 @@ Percentile contrast stretch by relative luminance for decoded RGB8 images.
 +/
 module imagery.presentation.luminance_stretch;
 
+import imagery.result : Result, rasterSuccess;
 import core.stdc.stdlib : malloc, free, calloc;
 import core.atomic : MemoryOrder, atomicFetchAdd, atomicLoad, atomicStore;
 version (ImageryPerfAttribution) import core.time : MonoTime;
@@ -53,13 +54,9 @@ version (LDC)
 else
     private enum size_t srgbEncodeIntervals = 4_096;
 
-/// Result of RGB luminance percentile stretching.
+/// Reason an RGB luminance stretch produced no output.
 enum LuminanceStretchError : ubyte
 {
-    /// Default state; never returned as success.
-    notAttempted,
-    /// Complete output was published.
-    none,
     /// Source is invalid or does not have exactly three RGB planes.
     invalidSource,
     /// ROI is empty or outside the source.
@@ -390,7 +387,7 @@ version (ImageryPerfAttribution)
     }
 }
 
-private LuminanceStretchError stretchImpl(bool Clip, T = double)(
+private Result!(RasterLease!float, LuminanceStretchError) stretchImpl(bool Clip, T = double)(
     scope RasterView!ubyte pixels,
     Region2D roi,
     uint lowerPercentile,
@@ -398,32 +395,32 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
     scope RasterView!ubyte selection,
     bool hasSelection,
     size_t maxResultBytes,
-    ref RasterLease!float published,
     size_t workerLimit,
     size_t minimumChunk,
     StretchPhaseTimings* timings)
 @safe
 {
+    alias R = Result!(RasterLease!float, LuminanceStretchError);
     if (!validSource(pixels))
-        return LuminanceStretchError.invalidSource;
+        return R.failure(LuminanceStretchError.invalidSource);
     if (!inside(roi, pixels.width, pixels.height))
-        return LuminanceStretchError.invalidRegion;
+        return R.failure(LuminanceStretchError.invalidRegion);
     if (lowerPercentile >= upperPercentile || upperPercentile > 100)
-        return LuminanceStretchError.invalidPercentiles;
+        return R.failure(LuminanceStretchError.invalidPercentiles);
     if (hasSelection && (selection.width != pixels.width ||
             selection.height != pixels.height || selection.planeCount != 1))
-        return LuminanceStretchError.invalidMask;
+        return R.failure(LuminanceStretchError.invalidMask);
 
     // Each raster-d callback owns a private histogram and selected count.
     ulong* workerBins;
     const activeWorkerSlots = workerLimit == 0 ? 1 : workerLimit;
     auto workerSelected = new shared ulong[activeWorkerSlots];
     if (luminanceStretchBinCount > size_t.max / activeWorkerSlots)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     workerBins = allocateWorkerHistograms(
         luminanceStretchBinCount * activeWorkerSlots);
     if (workerBins is null)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     workerSelected = new ulong[activeWorkerSlots];
     scope(exit) freeWorkerHistograms(workerBins);
     // color-d provides the exact reusable 256-entry table for RGB8 input.
@@ -431,14 +428,14 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
     bool sourceRegionValid;
     scope auto sourceRoi = pixels.tryRoi(roi, sourceRegionValid);
     if (!sourceRegionValid)
-        return LuminanceStretchError.invalidRegion;
+        return R.failure(LuminanceStretchError.invalidRegion);
     RasterView!ubyte selectionRoi;
     if (hasSelection)
     {
         bool selectionRegionValid;
         selectionRoi = selection.tryRoi(roi, selectionRegionValid);
         if (!selectionRegionValid)
-            return LuminanceStretchError.invalidMask;
+            return R.failure(LuminanceStretchError.invalidMask);
     }
     ulong selectedPixels;
     RasterView!ubyte[2] analysisViews;
@@ -498,13 +495,15 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
             return true;
         });
     if (!histogramReady)
-        return selectedPixels == 0 ? LuminanceStretchError.invalidMask : LuminanceStretchError.sampleFailure;
+        return R.failure(selectedPixels == 0
+            ? LuminanceStretchError.invalidMask
+            : LuminanceStretchError.sampleFailure);
     if (selectedPixels == 0)
-        return LuminanceStretchError.invalidMask;
+        return R.failure(LuminanceStretchError.invalidMask);
     ulong histogramTotal;
     foreach (count; bins) histogramTotal += count;
     if (histogramTotal != selectedPixels)
-        return LuminanceStretchError.sampleFailure;
+        return R.failure(LuminanceStretchError.sampleFailure);
 
     const lowerRank = lowerPercentile == 0 ? 1UL :
         (selectedPixels / 100) * lowerPercentile +
@@ -527,7 +526,7 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
     --lowerBin;
     const constantLuminance = upperBin == lowerBin;
     if (upperBin < lowerBin)
-        return LuminanceStretchError.invalidPercentiles;
+        return R.failure(LuminanceStretchError.invalidPercentiles);
     const inverseThresholdRange = constantLuminance ? 0.0f :
         1.0f / cast(float)(upperBin - lowerBin);
     version (ImageryPerfAttribution)
@@ -536,19 +535,19 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
                 (MonoTime.currTime - histogramStarted).total!"nsecs";
 
     if (roi.width > size_t.max / roi.height)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     const count = roi.width * roi.height;
     if (count > size_t.max / 3 / float.sizeof)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     const bytes = count * 3 * float.sizeof;
     if (bytes > cast(size_t)ptrdiff_t.max)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     if (bytes > maxResultBytes)
-        return LuminanceStretchError.resultExceedsBudget;
+        return R.failure(LuminanceStretchError.resultExceedsBudget);
 
     OwnedByteResource owner;
     if (!allocOwned(bytes, owner))
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     auto layouts = new PlaneByteLayout[](3);
     foreach (channel; 0 .. 3)
         layouts[channel] = PlaneByteLayout(
@@ -558,11 +557,11 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
     RasterLease!float temporary;
     if (!tryImportOwnedRaster!float(owner, layouts[],
             Region2D(0, 0, roi.width, roi.height), temporary).ok)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
     bool writable;
     scope auto output = temporary.tryWritableView(writable);
     if (!writable)
-        return LuminanceStretchError.allocationFailure;
+        return R.failure(LuminanceStretchError.allocationFailure);
 
     // Generate a per-call encoding table through color-d. Its setup cost is
     // amortized over the ROI and removes three transfer-function evaluations
@@ -739,68 +738,52 @@ private LuminanceStretchError stretchImpl(bool Clip, T = double)(
     if (!processed)
     {
         if (atomicLoad!(MemoryOrder.acq)(transformFailed) != 0)
-            return LuminanceStretchError.outOfGamut;
-        return LuminanceStretchError.sampleFailure;
+            return R.failure(LuminanceStretchError.outOfGamut);
+        return R.failure(LuminanceStretchError.sampleFailure);
     }
-    published = temporary;
-    return LuminanceStretchError.none;
+    return rasterSuccess!LuminanceStretchError(temporary);
 }
 
 /++
- Stretch an RGB8 ROI using percentile bounds from a 65,536-bin XYZ-D65-Y
-    histogram. Encoded input bytes are interpreted as sRGB; alpha and metadata
-    are not inferred. Y is measured after decoding to linear light. Each pixel is
-    scaled uniformly in linear RGB, preserving chromaticity until optional hard
-    clipping. Black pixels remain black because their chromaticity is undefined.
+ Stretch the contrast of an RGB image so that its darkest and brightest typical values reach black and white, and return the result as a new float raster.
+ The function measures the brightness (luminance) of the pixels in the region and finds the two values below which `lowerPercentile` and `upperPercentile` percent of the pixels lie. Brightness at or below the lower value becomes 0, at or above the upper value becomes 1, and brightness in between is rescaled. If both values fall in the same histogram bin, the brightness is left unchanged. Each pixel is scaled uniformly in linear light, so colors keep their hue until optional hard clipping.
 
-    The histogram bins are uniform on [0,1], with bin `floor(Y*65536)` and 1.0
-    assigned to the final bin. Percentiles use nearest-rank selection. The bin
-    width is 1/65536 in computed float Y; values close to a boundary follow float
-    rounding. Bin bounds are used as threshold representatives. The optional
-    binary mask affects threshold estimation only; all pixels in the ROI are
-    transformed.
+ Encoded input bytes are interpreted as sRGB; alpha and metadata are not inferred. Y is measured after decoding to linear light, in a 65,536-bin XYZ-D65-Y histogram. Black pixels remain black because their chromaticity is undefined.
 
-    `Clip=true` clamps linear RGB to [0,1] before sRGB encoding. `Clip=false`
-    returns `outOfGamut` and preserves the prior output if any transformed pixel
-    leaves that range. The policy is selected at compile time with `static if`.
-    Output is a new ROI-local interleaved `RasterLease!float` of normalized
-    encoded-sRGB samples, published only on full success. The calculation uses
-    float arithmetic. Output encoding linearly interpolates a compiler-tuned
-    table (4,096 intervals for DMD and 1,024 for LDC) sampled through color-d.
-    The byte budget limits only the new pixel
-    payload.
+ The histogram bins are uniform on [0,1], with bin `floor(Y*65536)` and 1.0 assigned to the final bin. Percentiles use nearest-rank selection. The bin width is 1/65536 in computed float Y; values close to a boundary follow float rounding. Bin bounds are used as threshold representatives. The optional binary mask affects threshold estimation only; all pixels in the ROI are transformed.
+
+ `Clip=true` clamps linear RGB to [0,1] before sRGB encoding. `Clip=false` returns `outOfGamut` and returns no output if any transformed pixel leaves that range. The policy is selected at compile time with `static if`. Output is a new ROI-local interleaved `RasterLease!float` of normalized encoded-sRGB samples, returned only on full success. The calculation uses float arithmetic. Output encoding linearly interpolates a compiler-tuned table (4,096 intervals for DMD and 1,024 for LDC) sampled through color-d. The byte budget limits only the new pixel payload.
 
   Params:
    pixels = Three-plane stored RGB8 image; byte values are encoded sRGB.
    roi = Nonempty in-bounds source region.
-   lowerPercentile = Integer percentile from 0 through 99.
-   upperPercentile = Integer percentile greater than lowerPercentile and
+   lowerPercentile = Integer percentile from 0 through 99; luminance at or below this percentile becomes black.
+   upperPercentile = Integer percentile greater than `lowerPercentile` and at most 100; luminance at or above it becomes white.
    at most 100.
    maxResultBytes = Maximum new float pixel payload.
-   published = Output owner replaced only on success.
    workerLimit = Requested worker cap passed to raster-d's bounded row
    executor. Zero selects sequential execution.
    minimumChunk = Minimum logical rows per scheduled chunk; defaults to 32.
 
   Returns:
-  `LuminanceStretchError.none` on success.
+ The new float raster on success; otherwise a `LuminanceStretchError` naming the failure.
+
 
  Throws:
  Runtime allocation exceptions and Errors may propagate; the returned status does not promise recovery from fatal allocation failure.
 +/
-LuminanceStretchError tryRgbLuminanceStretchOwned(bool Clip = true)(
+Result!(RasterLease!float, LuminanceStretchError) tryRgbLuminanceStretchOwned(bool Clip = true)(
     scope RasterView!ubyte pixels,
     Region2D roi,
     uint lowerPercentile,
     uint upperPercentile,
     size_t maxResultBytes,
-    ref RasterLease!float published,
     size_t workerLimit = 0,
     size_t minimumChunk = 32)
 @safe
 {
     return stretchImpl!(Clip, float)(pixels, roi, lowerPercentile, upperPercentile,
-        RasterView!ubyte.init, false, maxResultBytes, published, workerLimit,
+        RasterView!ubyte.init, false, maxResultBytes, workerLimit,
         minimumChunk, null);
 }
 
@@ -819,63 +802,61 @@ LuminanceStretchError tryRgbLuminanceStretchOwned(bool Clip = true)(
     foreach(c;0..3) layouts[c]=PlaneByteLayout(c,9,3);
     RasterLease!ubyte input;
     assert(tryImportOwnedRaster!ubyte(owner,layouts[],Region2D(0,0,3,1),input).ok);
-    RasterLease!float result;
-    assert(tryRgbLuminanceStretchOwned(input.view,Region2D(0,0,3,1),0,100,36,result)==LuminanceStretchError.none);
+    auto status=tryRgbLuminanceStretchOwned(input.view,Region2D(0,0,3,1),0,100,36);
+    assert(status.hasValue);
+    RasterLease!float result=status.value();
     assert(result.view.width==3 && result.view.height==1 && result.view.planeCount==3);
 }
 
 
 /++
- Same operation with a binary mask used only to estimate percentile bounds.
-    Mask bytes equal to zero are excluded from the histogram; any nonzero byte is
-    included once. Every pixel in `roi` is transformed regardless of mask value.
+ Stretch the contrast like the unmasked overload, measuring the percentiles only over the pixels that a mask selects.
+ Mask bytes equal to zero are excluded from the histogram; any nonzero byte is included once. Every pixel in `roi` is transformed regardless of its mask value.
 
   Params:
    pixels = Three-plane stored RGB8 image; byte values are encoded sRGB.
    roi = Nonempty in-bounds source region.
-   lowerPercentile = Integer percentile from 0 through 99.
-   upperPercentile = Integer percentile greater than lowerPercentile and
+   lowerPercentile = Integer percentile from 0 through 99; luminance at or below this percentile becomes black.
+   upperPercentile = Integer percentile greater than `lowerPercentile` and at most 100; luminance at or above it becomes white.
    at most 100.
    selection = One-plane byte mask with the same dimensions as `pixels`.
    maxResultBytes = Maximum new float pixel payload.
-   published = Output owner replaced only on success.
    workerLimit = Requested worker cap passed to raster-d's bounded row
    executor. Zero selects sequential execution.
    minimumChunk = Minimum logical rows per scheduled chunk; defaults to 32.
 
   Returns:
-  `LuminanceStretchError.none` on success.
+ The new float raster on success; otherwise a `LuminanceStretchError` naming the failure.
+
 
  Throws:
  Runtime allocation exceptions and Errors may propagate; the returned status does not promise recovery from fatal allocation failure.
 +/
-LuminanceStretchError tryRgbLuminanceStretchOwned(bool Clip = true)(
+Result!(RasterLease!float, LuminanceStretchError) tryRgbLuminanceStretchOwned(bool Clip = true)(
     scope RasterView!ubyte pixels,
     Region2D roi,
     uint lowerPercentile,
     uint upperPercentile,
     scope RasterView!ubyte selection,
     size_t maxResultBytes,
-    ref RasterLease!float published,
     size_t workerLimit = 0,
     size_t minimumChunk = 32)
 @safe
 {
     return stretchImpl!(Clip, float)(pixels, roi, lowerPercentile, upperPercentile,
-        selection, true, maxResultBytes, published, workerLimit, minimumChunk,
+        selection, true, maxResultBytes, workerLimit, minimumChunk,
         null);
 }
 
 version (ImageryPerfAttribution)
 {
     /// Instrumented overload for the perf consumer; not present in normal builds.
-    LuminanceStretchError tryRgbLuminanceStretchOwnedMeasured(bool Clip = true)(
+    Result!(RasterLease!float, LuminanceStretchError) tryRgbLuminanceStretchOwnedMeasured(bool Clip = true)(
         scope RasterView!ubyte pixels,
         Region2D roi,
         uint lowerPercentile,
         uint upperPercentile,
         size_t maxResultBytes,
-        ref RasterLease!float published,
         out LuminanceStretchPhaseTimings phaseTimings,
         size_t workerLimit = 0,
         size_t minimumChunk = 32)
@@ -884,7 +865,7 @@ version (ImageryPerfAttribution)
         StretchPhaseTimings timings;
         const result = stretchImpl!(Clip, float)(pixels, roi,
             lowerPercentile, upperPercentile, RasterView!ubyte.init, false,
-            maxResultBytes, published, workerLimit, minimumChunk,
+            maxResultBytes, workerLimit, minimumChunk,
             timingAddress(timings));
         phaseTimings = LuminanceStretchPhaseTimings(
             timings.histogramNanoseconds, timings.transformNanoseconds);
@@ -892,14 +873,13 @@ version (ImageryPerfAttribution)
     }
 
     /// Instrumented masked overload; only emitted in attribution builds.
-    LuminanceStretchError tryRgbLuminanceStretchOwnedMeasured(bool Clip = true)(
+    Result!(RasterLease!float, LuminanceStretchError) tryRgbLuminanceStretchOwnedMeasured(bool Clip = true)(
         scope RasterView!ubyte pixels,
         Region2D roi,
         uint lowerPercentile,
         uint upperPercentile,
         scope RasterView!ubyte selection,
         size_t maxResultBytes,
-        ref RasterLease!float published,
         out LuminanceStretchPhaseTimings phaseTimings,
         size_t workerLimit = 0,
         size_t minimumChunk = 32)
@@ -908,7 +888,7 @@ version (ImageryPerfAttribution)
         StretchPhaseTimings timings;
         const result = stretchImpl!(Clip, float)(pixels, roi,
             lowerPercentile, upperPercentile, selection, true, maxResultBytes,
-            published, workerLimit, minimumChunk, timingAddress(timings));
+            workerLimit, minimumChunk, timingAddress(timings));
         phaseTimings = LuminanceStretchPhaseTimings(
             timings.histogramNanoseconds, timings.transformNanoseconds);
         return result;

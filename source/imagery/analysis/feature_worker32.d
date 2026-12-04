@@ -17,6 +17,7 @@ Prepared scalar-image feature evaluation with float32 output planes.
 module imagery.analysis.feature_worker32;
 
 public import imagery.analysis.feature_regions : Feature;
+import imagery.result : Result;
 import imagery.analysis.feature_regions : Sample, Point, Value,
     describeTileKernel, evaluate, usesLocalMoments, fromLocalMoments;
 public import imagery.analysis.feature_parameters;
@@ -55,14 +56,11 @@ unittest
     assert(worker.halo==3);
 }
 
-/// `.init` is not success. Evaluation reports errors before changing published
-/// buffers. Individual missing/unrepresentable samples use the result masks.
+/++
+ Why a feature evaluation failed. A failed call reports the error before changing published buffers. Individual missing or unrepresentable samples use the result masks.
++/
 enum FeatureWorkerError : ubyte
 {
-    /++ No operation has completed; this is the default sentinel. +/
-    notAttempted,
-    /++ The operation completed successfully. +/
-    none,
     /++ Required preparation has not completed. +/
     notPrepared,
     /++ The requested pixel rectangle is empty or outside the source extent. +/
@@ -79,8 +77,9 @@ unittest
     Float32FeatureWorker worker;
     RasterPlaneWindow!double empty;
     FeaturePlanes32 result;
-    assert(worker.tryEvaluate(empty,Region2D(0,0,1,1),result)==FeatureWorkerError.notPrepared);
-    assert(result.validity.length==0 && FeatureWorkerError.init!=FeatureWorkerError.none);
+    const status=worker.tryEvaluate(empty,Region2D(0,0,1,1),result);
+    assert(status.hasError && status.error()==FeatureWorkerError.notPrepared);
+    assert(result.validity.length==0);
 }
 
 /// Borrowed SoA result, valid until the worker's next successful evaluation or
@@ -107,25 +106,20 @@ struct FeaturePlanes32
     size_t inputSampleBytes;
 
 /++
-     Bulk-copy this complete tile into caller-owned dense frame planes.
-               frameWidth is the frame row stride in samples; target locates the tile.
-               Frame height follows valid.length/frameWidth. Channels and the three
-               masks have equal frame lengths. Source, destinations and destination
-               planes must be disjoint. Return false before any writes on malformed
-               extents/buffers. Copy bits and masks exactly, without numeric conversion
-               or allocation; pixels outside target remain unchanged.
+ Copy the finished tile into larger frame arrays that you own, so that several tiles together make a full image.
+ The copy is exact: values and masks are copied bit by bit, with no conversion and no allocation. The destination arrays must be separate from the tile and from each other. The frame height follows from the length of `valid` divided by `frameWidth`. If the sizes do not fit, the function returns `false` before it writes anything. Pixels of the frame outside `target` stay unchanged.
 
      Params:
-      frameWidth = Destination frame row stride in samples; height follows mask length/frameWidth.
-      target = Target global index or destination rectangle as specified by this operation.
-      channels = Three caller-owned dense float32 destination planes, mutually disjoint from source and masks.
-      valid = Caller-owned byte validity frame.
-      oriented = Caller-owned byte orientation-validity frame.
-      range = Explicit YCbCr range, or the output overflow-mask destination as described by the operation.
+      frameWidth = Width of the destination frame in samples (the row stride).
+      target = Rectangle in the frame where this tile goes.
+      channels = Three destination planes of float32 values, each as large as the frame.
+      valid = Destination frame for the validity mask (1 = the pixel has a representable value).
+      oriented = Destination frame for the orientation mask (1 = the direction is defined and the strength is not zero).
+      range = Destination frame for the range-failure mask (1 = a valid result was lost because it does not fit into float32).
 
      Returns:
-     True after a complete exact copy, or false before any writes for malformed extents/buffers.
-    +/
+ `true` after a complete copy; `false`, with nothing written, if the extents or buffers do not fit.
++/
     bool tryCopyTo(size_t frameWidth,Region2D target,scope float[][3] channels,
         scope ubyte[] valid,scope ubyte[] oriented,scope ubyte[] range) const nothrow @nogc
     {
@@ -228,41 +222,34 @@ struct Float32FeatureWorker
     private int morphologyRadius;
 
 /++
-     Prepare default parameters. Invalid settings throw Exception without
-               replacing the preceding prepared state or its published buffers.
+ Set up the worker to compute one feature with its default settings, for images of one size.
+ Preparation allocates the memory once; later calls reuse it. If the settings are invalid, an `Exception` is thrown and the earlier setup and its results stay as they were. It also throws if the feature, input domain or size is unsupported, or if memory runs out.
 
           Params:
-           feature = Analytical operation to evaluate.
-           width = Image or grid width in pixels.
-           height = Image or grid height in pixels.
-           inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+           feature = Which measurement to compute, for example `gradient` or `ridge`.
+           width = Width of the images that later calls will process, in pixels.
+           height = Height of the images that later calls will process, in pixels.
+           inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception if the feature, numeric domain, shape or typed settings are unsupported, including allocation failures that propagate from preparation.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.scalar)
     { configure(feature,width,height,inputDomain,Settings.init); }
 
 /++
-     Explicit approximate Gaussian 3x3: separable float32 on entirely valid
-               normalized [0,1] support, absolute strength error <=3*float.epsilon
-               against the strict float64 kernel. Requires dimensionless normalizedScalar
-               or linearLuminance; raw-unit scalar is rejected at setup. Missing,
-               signed-zero and wider normalized-scalar
-               supports retain the complete strict fallback. The default prepare
-               remains strict. inputDomain may additionally require linear luminance.
-               Parameters record this distinct arithmetic policy. Setup/failure and
-               borrowing rules are the same as prepare; evaluation stays @nogc/nothrow.
+ Set up the worker for a fast Gaussian blur over a 3×3 neighborhood, computed in float32.
+ The result differs from the exact double-precision filter by at most three times the float32 rounding step, but it is faster. It applies only where the whole neighborhood is valid and the values lie in [0, 1]. At missing pixels, signed zeros or wider supports the exact method is used. The normal `prepare` always uses the exact method. The input must be normalized to [0, 1] or be linear luminance; raw scalar values are rejected. Throws an `Exception` for a raw scalar domain.
 
      Params:
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      inputDomain = What the input values mean; must be `normalizedScalar` or `linearLuminance`.
 
      Throws:
      Exception for Gaussian32 requires an explicitly dimensionless working domain.
-    +/
++/
     void prepareGaussian32(size_t width,size_t height,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.normalizedScalar)
     {
@@ -285,18 +272,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Prepare a variable local window for statistics/range/normalization/darkness.
+ Set up the worker for a feature that looks at a square window around each pixel (local statistics, range, normalization, darkness), with a window size of your own.
+ Throws an `Exception` if the feature does not use window settings.
 
      Params:
-      feature = Analytical operation to evaluate.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      feature = Which measurement to compute, for example `gradient` or `ridge`.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      parameters = Window radius and the minimum number of usable pixels in it.
+      inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception for Feature does not use local parameters.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,LocalStatisticsParams parameters,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.scalar)
     {
@@ -306,18 +294,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Prepare variable path length and lateral step.
+ Set up the worker for a feature that follows paths through the pixels, with a path length and a sideways step of your own.
+ Throws an `Exception` if the feature does not use path settings.
 
      Params:
-      feature = Analytical operation to evaluate.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      feature = Which measurement to compute, for example `gradient` or `ridge`.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      parameters = Path length in pixels and the largest sideways step between two path pixels.
+      inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception for Feature does not use path parameters.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,PathMorphologyParams parameters,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.scalar)
     {
@@ -327,18 +316,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Prepare across-line ridge radii.
+ Set up the worker for ridge detection, with the range of across-line radii of your own.
+ Throws an `Exception` if the feature does not use ridge settings.
 
      Params:
-      feature = Analytical operation to evaluate.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      feature = Which measurement to compute, for example `gradient` or `ridge`.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      parameters = Smallest and largest radius across the line, in pixels.
+      inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception for Feature does not use ridge parameters.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,RidgeParams parameters,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.scalar)
     {
@@ -348,18 +338,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Prepare independent across-line and tangent support.
+ Set up the worker for line detection, with your own radii across the line and along it.
+ Throws an `Exception` if the feature does not use line settings.
 
      Params:
-      feature = Analytical operation to evaluate.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      feature = Which measurement to compute, for example `gradient` or `ridge`.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      parameters = Radii across the line and along it, in pixels.
+      inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception for Feature does not use line parameters.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,LineResponseParams parameters,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.scalar)
     {
@@ -369,18 +360,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Prepare Gabor weights once, shared by every subsequent tile evaluation.
+ Set up the worker for Gabor texture filters, with wavelengths and angles of your own. The filter weights are calculated once and shared by all later tiles.
+ Throws an `Exception` if the feature does not use Gabor settings.
 
      Params:
-      feature = Analytical operation to evaluate.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      feature = Which measurement to compute, for example `gradient` or `ridge`.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      parameters = Two wavelengths in pixels, four angles, and the size of the filter envelope.
+      inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception for Feature does not use Gabor parameters.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,GaborParams parameters,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.scalar)
     {
@@ -390,18 +382,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Prepare shadow window and dimensionless linear-luminance ceiling.
+ Set up the worker for shadow detection, with a window and a brightness limit of your own. The feature accepts RGB images only.
+ Throws an `Exception` if the feature does not use shadow settings.
 
      Params:
-      feature = Analytical operation to evaluate.
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      inputDomain = Explicit scalar, normalized-scalar or linear-luminance working domain.
+      feature = Which measurement to compute, for example `gradient` or `ridge`.
+      width = Width of the images that later calls will process, in pixels.
+      height = Height of the images that later calls will process, in pixels.
+      parameters = Window for the local statistics and the brightness ceiling, above 0 and at most 1; pixels brighter than the ceiling are not shadows.
+      inputDomain = What the input values mean: raw `scalar` measurements, values already normalized to [0, 1], or linear luminance.
 
      Throws:
      Exception for Feature does not use shadow parameters.
-    +/
++/
     void prepare(Feature feature,size_t width,size_t height,ShadowParams parameters,
         FeaturePlaneDomain inputDomain=FeaturePlaneDomain.linearLuminance)
     {
@@ -412,19 +405,19 @@ struct Float32FeatureWorker
     }
 
 /++
-     Required input halo on each side of the output ROI, in working pixels.
+ Tell how many extra pixels around a tile the worker needs to compute it. Supply this border in the input window. Near the image edge you decide how to fill it (for example by repeating the edge pixels).
 
      Returns:
-     Required input support radius in pixels.
-    +/
+ Border width in pixels on each side of the tile.
++/
     @property size_t halo() const nothrow @nogc { return requiredHalo; }
     package @property size_t bytePathRuns() const nothrow @nogc {return path.byteRuns;}
 /++
-     Selected feature, meaningful after successful preparation.
+ Tell which feature the worker is set up for.
 
      Returns:
-     Prepared feature identifier.
-    +/
+ The feature chosen in `prepare`; meaningful only after a successful `prepare`.
++/
     @property Feature feature() const nothrow @nogc { return selected; }
 /++
      Parameter identity matching the float64 engine; storage is explicitly
@@ -435,12 +428,11 @@ struct Float32FeatureWorker
     +/
     @property string parameters() const nothrow @nogc { return parameterText; }
 /++
-     Retained output/mask/work-array payload, excluding metadata, worker and
-          allocator overhead and the shared default Gabor table.
+ Tell how much memory the worker holds for its output planes, masks and working arrays. Metadata, allocator overhead and the shared Gabor table are not counted.
 
      Returns:
-     Logical reusable working-storage bytes, excluding input and allocator overhead.
-    +/
+ Reusable working memory in bytes.
++/
     @property size_t scratchBytes() const nothrow @nogc
     {
         size_t bytes=finite.length+valid.length+oriented.length+range.length+
@@ -534,36 +526,34 @@ struct Float32FeatureWorker
     }
 
 /++
-     Evaluate inside raster-d withPlane callbacks. core is relative to the
-               borrowed window, with halo pixels already present on every side. Input
-               may have signed row/sample strides. Optional mask has identical window
-               dimensions and nonzero=valid. Nonfinite samples become unavailable.
-               Finite linear-luminance samples outside [0,1] report invalidLuminance.
-               On failure result is reset to .init (D out semantics), while preceding
-               published buffers stay unchanged. Successful calls allocate nothing.
+ Compute the prepared feature for one tile and return the result as float32 planes.
+ The input is a window of a raster that already contains the tile plus the border given by `halo`. Rows and samples may be stored with negative strides. An optional mask of the same size marks valid pixels (nonzero = valid). Non-finite samples count as missing. For a linear-luminance input, finite values outside [0, 1] are an error (`invalidLuminance`).
+
+ If the call fails, `result` is reset to `.init`; the buffers of the last successful result stay unchanged. A successful call allocates nothing. Read or copy the result before the next call.
 
      Params:
-      input = Input values or callback; the operation reads it as described above.
-      core = Output pixel core inside the supplied halo window.
-      result = Output parameter receiving the result described above.
-      mask = Byte mask in the source grid; nonzero includes a sample, or mask/255 is mapping strength as described above.
+      input = Window of float or double samples, with the border already included. Borrowed during the call.
+      core = The tile to compute, in coordinates relative to the window; the border lies around it.
+      result = Output: the computed planes and masks; borrowed from the worker, valid until its next evaluation or preparation.
+      mask = Optional byte mask with the same size as the window; nonzero marks a valid pixel.
 
      Returns:
-     The named operation status; none denotes success. Inspect the error before using outputs.
-    +/
-    FeatureWorkerError tryEvaluate(T)(scope ref const RasterPlaneWindow!T input,
+ Success, or a `FeatureWorkerError` that names the failure.
++/
+    Result!(void, FeatureWorkerError) tryEvaluate(T)(scope ref const RasterPlaneWindow!T input,
         Region2D core,out FeaturePlanes32 result,
         scope const RasterPlaneWindow!ubyte mask=RasterPlaneWindow!ubyte.init) nothrow @nogc
     if(is(T==float) || is(T==double))
     {
-        if(!ready)return FeatureWorkerError.notPrepared;
+    alias R = Result!(void, FeatureWorkerError);
+        if(!ready)return R.failure(FeatureWorkerError.notPrepared);
         if(core.empty || core.width>maxWidth || core.height>maxHeight ||
             core.x>input.width || core.y>input.height || core.width>input.width-core.x || core.height>input.height-core.y ||
             core.x<requiredHalo || core.y<requiredHalo ||
             input.width-core.x-core.width<requiredHalo || input.height-core.y-core.height<requiredHalo)
-            return FeatureWorkerError.invalidRegion;
+            return R.failure(FeatureWorkerError.invalidRegion);
         if(mask.width || mask.height) {
-            if(mask.width!=input.width || mask.height!=input.height)return FeatureWorkerError.invalidMask;
+            if(mask.width!=input.width || mask.height!=input.height)return R.failure(FeatureWorkerError.invalidMask);
             return evaluateTile!(T,true)(input,core,result,mask);
         }
         return evaluateTile!(T,false)(input,core,result,mask);
@@ -576,23 +566,23 @@ struct Float32FeatureWorker
         import raster : RasterView,withPlane;
         static bool processTile(scope ref const RasterView!double view,
             ref Float32FeatureWorker worker,Region2D core,
-            out FeaturePlanes32 result,out FeatureWorkerError status) nothrow @nogc
+            out FeaturePlanes32 result,out Result!(void,FeatureWorkerError) status) nothrow @nogc
         {
-            status=FeatureWorkerError.notAttempted;
             return withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
                 status=worker.tryEvaluate(input,core,result);
             });
         }
         RasterView!double empty;
         Float32FeatureWorker worker;
-        FeaturePlanes32 result;FeatureWorkerError status;
+        FeaturePlanes32 result;Result!(void,FeatureWorkerError) status;
         assert(!processTile(empty,worker,Region2D(0,0,1,1),result,status));
-        assert(status==FeatureWorkerError.notAttempted && result.validity.length==0);
+        assert(status.isEmpty && result.validity.length==0);
     }
 
-    private FeatureWorkerError evaluateTile(T,bool masked)(scope ref const RasterPlaneWindow!T input,
+    private Result!(void, FeatureWorkerError) evaluateTile(T,bool masked)(scope ref const RasterPlaneWindow!T input,
         Region2D core,out FeaturePlanes32 result,scope const RasterPlaneWindow!ubyte mask) nothrow @nogc
     {
+    alias R = Result!(void, FeatureWorkerError);
         const h=requiredHalo,wide=core.width+2*h,tall=core.height+2*h;
         const left=core.x-h,top=core.y-h,count=core.width*core.height;
         const rowFeature=basicRowFeature(selected)||structuralRowFeature(selected);
@@ -609,7 +599,7 @@ struct Float32FeatureWorker
                     value=cast(double)row.load(left+x);
                     available=isFinite(value);
                     if(available && domain==FeaturePlaneDomain.linearLuminance && (value<0 || value>1))
-                        return FeatureWorkerError.invalidLuminance;
+                        return R.failure(FeatureWorkerError.invalidLuminance);
                 }
                 // Clean rows never consume the mask. Initialize its common
                 // all-valid state in bulk; only missing samples need stores.
@@ -666,7 +656,7 @@ struct Float32FeatureWorker
         result.width=core.width;result.height=core.height;result.inputSampleBytes=T.sizeof;
         foreach(c;0..3)result.channels[c]=planes[c][0..count];
         result.validity=valid[0..count];result.orientationValid=oriented[0..count];result.rangeFailure=range[0..count];
-        return FeatureWorkerError.none;
+        return R.success();
     }
 }
 

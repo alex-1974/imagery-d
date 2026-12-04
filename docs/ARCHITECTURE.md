@@ -13,7 +13,7 @@ that supports it. Caller-facing choices are documented in
 | `imagery/analysis/feature_regions.d` | Source/result contracts, region engine and feature descriptors |
 | `imagery/analysis/feature_parameters.d`, `feature_requests.d` | Typed settings and cooperative requests |
 | `imagery/analysis/feature_worker32.d` | Prepared scoped worker interface |
-| `imagery/analysis/{row_kernels,window_kernels,path_kernels,feature_structure,feature_output32}.d` | Shared implementation calculations and output policies |
+| `imagery/analysis/{row_kernels,window_kernels,path_kernels,feature_structure,feature_output32}.d` | Shared implementation calculations and output policies; not part of the published API documentation |
 | `imagery/analysis/{color_slic,feature_components,region_graph}.d` | Color clustering, connected labels, measurements and adjacency |
 | `imagery/analysis/{structure_tensor,hessian_lines,cost_path,lazy_cost_path}.d` | Specialized analysis with explicit workspaces |
 | `imagery/compositing/` | Alpha/validity-aware compositing |

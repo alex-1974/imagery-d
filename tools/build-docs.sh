@@ -38,11 +38,26 @@ fi
 python3 tools/check-ddoc.py build/ddox/raw.json --report build/ddox/coverage.json
 cp build/ddox/raw.json build/ddox/docs.json
 rm -f build/ddox/dummy.html
+# Implementation modules stay out of the published site (see docs/ARCHITECTURE.md).
+# Their types are not part of the public API; applications reach the operations
+# through `Engine`, `Float32FeatureWorker`, `Feature` and the parameter types.
+internal_modules=(
+    imagery.analysis.row_kernels
+    imagery.analysis.window_kernels
+    imagery.analysis.path_kernels
+    imagery.analysis.feature_structure
+    imagery.analysis.feature_output32
+)
+exclude_args=()
+for module in "${internal_modules[@]}"; do
+    exclude_args+=("--ex=$module")
+done
 dub run "ddox@0.16.24" -- filter --min-protection=Public --only-documented \
-    build/ddox/docs.json
+    "${exclude_args[@]}" build/ddox/docs.json
 python3 -c 'import shutil; shutil.rmtree("build/ddox/site", ignore_errors=True)'
 dub run "ddox@0.16.24" -- generate-html --navigation-type=ModuleTree \
     build/ddox/docs.json build/ddox/site
+python3 tools/group-doc-index.py build/ddox/site
 python3 tools/doc_static_assets.py --install build/ddox/site
 test -s build/ddox/site/index.html
 python3 tools/check-ddoc.py build/ddox/raw.json --site build/ddox/site \
@@ -89,9 +104,10 @@ test -s build/ddox/site/imagery/analysis/cost_path/CostPath.html
 test -s build/ddox/site/imagery/analysis/cost_path/CostPath.predecessorOf.html
 test -s build/ddox/site/imagery/analysis/quality/RegionQuality.html
 test -s build/ddox/site/imagery/analysis/quality/tryRegionQuality.html
-for symbol in QualityContributor tryQualityWeights ValidityPolicyError ValidityDecision tryResolveValidity; do
+for symbol in QualityContributor tryQualityWeights ValidityDecision tryResolveValidity; do
     test -s "build/ddox/site/imagery/mosaic/validity_policy/$symbol.html"
 done
+test ! -e build/ddox/site/imagery/mosaic/validity_policy/ValidityPolicyError.html
 grep -q "1e-160" build/ddox/site/imagery/mosaic/validity_policy/tryQualityWeights.html
 for symbol in MosaicSource MosaicRequest MosaicFrame MosaicMetrics MosaicFilter MosaicError MosaicTileStatus MosaicTileConsumer MosaicTileReader MosaicQualityReader MosaicSourceProvenance MosaicDisplayWorkspace MosaicDisplayInfo MosaicDisplayConsumer tryAssembleMosaicOwned; do
     test -s "build/ddox/site/imagery/mosaic/multiresolution/$symbol.html"
@@ -133,6 +149,13 @@ grep -Rq "XYZ-D65-Y" build/ddox/site/imagery/presentation/luminance_stretch --in
 # --only-documented otherwise silently drops public result fields.
 for field in bins includedPixels excludedPixels minimum maximum mean; do
     test -s "build/ddox/site/imagery/analysis/rgb_histogram/RgbHistogram256.$field.html"
+done
+# Internal modules must not appear in the rendered site.
+for module in row_kernels window_kernels path_kernels feature_structure feature_output32; do
+    if [ -e "build/ddox/site/imagery/analysis/$module" ] || [ -e "build/ddox/site/imagery/analysis/$module.html" ]; then
+        echo "Internal module $module appears in the published site" >&2
+        exit 1
+    fi
 done
 echo "M3_LEVELS_DDOX=PASS"
 

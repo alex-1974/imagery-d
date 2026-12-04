@@ -31,20 +31,17 @@ struct RgbIndices
 }
 
 /++
- Compute excess green and normalized red/green chromaticities from RGB8.
-
-   Use these as photographic color measurements, without inferring spectral
-   band roles or object classes. Excess green is 2G-R-B in [-2,2]. Chromaticities
-   are R/(R+G+B) and G/(R+G+B). Black has zero excess green and undefined
-   chromaticities, indicated by chromaticityValid=false. The required domain
-   chooses byte normalization alone or sRGB transfer decoding.
+ Compute three color measures for one pixel: how green it is, and the share of red and of green in its total brightness.
+ Excess green is 2G − R − B, in [−2, 2]; it is high for vegetation and negative for reddish or bluish pixels. The chromaticities are R/(R+G+B) and G/(R+G+B); they describe the hue and ignore how bright the pixel is. For a black pixel the excess green is 0 and the chromaticities are undefined, which `chromaticityValid` = false shows. These are plain color measurements; they do not assume that the channels are spectral bands or that the pixel belongs to a type of object. `domain` decides whether the formulas use the byte values divided by 255, or the physical light intensities after undoing the sRGB curve.
+ Throws an `Exception` if `domain` is not a declared value.
 
  Params:
-  rgb = Encoded sRGB8 input; no physical spectral-band roles are inferred.
-  domain = Explicit encoded versus linear formula domain.
+  rgb = Red, green and blue byte values in encoded sRGB.
+  domain = `encoded` to use the byte values divided by 255; `linear` to convert to linear light first.
 
  Returns:
- Excess green and red/green chromaticities with an independent black-pixel chromaticity flag.
+ Excess green and the two chromaticities, plus a flag that tells whether the chromaticities are defined.
+
 
  Throws:
  Exception if domain is not a declared RgbIndexDomain value.

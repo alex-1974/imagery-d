@@ -165,13 +165,13 @@ private void brightnessCase(T)(bool interleaved, bool reverseRows,
         need(source.view.trySample(c, x, y, originalSamples[(c * 6 + y) * 8 + x]), "snapshot source");
     const roi = Region2D(1, 1, 6, 4);
     enum size_t bytes = 6 * 4 * 4 * float.sizeof;
-    RasterLease!float result;
     auto status = masked ?
         tryBrightnessContrastOwned(source.view, roi, affected[], BrightnessContrast(0.125, 0.5),
-            mask.view, bytes, result) :
+            mask.view, bytes) :
         tryBrightnessContrastOwned(source.view, roi, affected[], BrightnessContrast(0.125, 0.5),
-            bytes, result);
-    need(status == BrightnessContrastError.none, "brightness status");
+            bytes);
+    need(status.hasValue, "brightness status");
+    RasterLease!float result = status.value();
     foreach (c; 0 .. 4) foreach (y; 0 .. roi.height) foreach (x; 0 .. roi.width)
     {
         const raw = originalSamples[(c * 6 + roi.y + y) * 8 + roi.x + x];
@@ -212,22 +212,24 @@ private void brightnessCase(T)(bool interleaved, bool reverseRows,
     }
     auto retained = snapshot(result);
     auto prior = result;
-    status = tryBrightnessContrastOwned(source.view, roi, affected[],
-        BrightnessContrast(0.125, 0.5), 0, result);
-    need(status == BrightnessContrastError.resultExceedsBudget, "output budget failure");
-    requireSnapshot(result, retained);
-    status = tryBrightnessContrastOwned(source.view, roi, affected[0 .. 3],
-        BrightnessContrast(0.125, 0.5), bytes, result);
-    need(status == BrightnessContrastError.invalidChannelSelection, "invalid selection");
-    requireSnapshot(result, retained);
-    status = tryBrightnessContrastOwned(source.view, roi, affected[],
-        BrightnessContrast(double.nan, 0), bytes, result);
-    need(status == BrightnessContrastError.invalidParameters, "invalid settings even for all-unselected");
-    requireSnapshot(result, retained);
+    auto failure = tryBrightnessContrastOwned(source.view, roi, affected[],
+        BrightnessContrast(0.125, 0.5), 0);
+    need(failure.hasError && failure.error() == BrightnessContrastError.resultExceedsBudget,
+        "output budget failure");
+    failure = tryBrightnessContrastOwned(source.view, roi, affected[0 .. 3],
+        BrightnessContrast(0.125, 0.5), bytes);
+    need(failure.hasError && failure.error() == BrightnessContrastError.invalidChannelSelection,
+        "invalid selection");
+    failure = tryBrightnessContrastOwned(source.view, roi, affected[],
+        BrightnessContrast(double.nan, 0), bytes);
+    need(failure.hasError && failure.error() == BrightnessContrastError.invalidParameters,
+        "invalid settings even for all-unselected");
     RasterLease!ubyte emptyMask;
-    status = tryBrightnessContrastOwned(source.view, roi, affected[],
-        BrightnessContrast(0.125, 0.5), emptyMask.view, bytes, result);
-    need(status == BrightnessContrastError.invalidMask, "invalid mask");
+    failure = tryBrightnessContrastOwned(source.view, roi, affected[],
+        BrightnessContrast(0.125, 0.5), emptyMask.view, bytes);
+    need(failure.hasError && failure.error() == BrightnessContrastError.invalidMask,
+        "invalid mask");
+    // Reported failures never touch an earlier result.
     requireSnapshot(result, retained);
     requireSnapshot(prior, retained);
 }

@@ -59,11 +59,12 @@ struct HessianLineParams
     double responseScale=1;
 
     /++
-     Validate this parameter value before allocating or evaluating image data.
+ Check that all settings are in their allowed ranges, before any image data is touched.
+ Throws an `Exception` for a setting outside its range or an unknown polarity or variant.
 
      Throws:
      Exception if a field lies outside its documented range or selects an unknown enum value.
-    +/
++/
     void validate() const
     {
         if(cast(uint)polarity>LinePolarity.max || cast(uint)variant>HessianLineVariant.max ||
@@ -92,14 +93,15 @@ struct HessianLineParams
 
 
 /++
- Validate a nonempty increasing list of pixel scales in [0.5,32]. Returns
-   the source halo. All validation occurs before output or scratch writes.
+ Tell how many extra pixels around a region are needed to calculate its line response correctly.
+ Line detection looks at the neighborhood of each pixel, and the neighborhood grows with the scale. If you process only a part of an image, include this many pixels on every side and crop them from the result. The list is checked completely before the result is returned. Throws an `Exception` if the scales are empty, not strictly increasing, or outside [0.5, 32].
 
  Params:
-  sigmas = Nonempty strictly increasing Gaussian sigmas in pixels, each in [0.5,32].
+  sigmas = Scales to look for, as Gaussian widths in pixels (the larger, the thicker the lines), in strictly increasing order and each in [0.5, 32].
 
  Returns:
- Required source halo in pixels, equal to ceil(4*largest sigma).
+ Number of extra pixels needed on each side: the largest scale times 4, rounded up.
+
 
  Throws:
  Exception for Hessian scales are empty; Hessian scales must increase in [0.5,32].
@@ -124,18 +126,15 @@ struct HessianLineWorkspace
     private size_t shapeWidth,shapeHeight,maximumRadius;
     private size_t rowBlock=128,columnBlock=128;
     /++
-     Reserve reusable Float64 working storage for Hessian line evaluation.
-
-               The one-argument form retains four full sample planes. Use the shape-aware
-               overload for bounded strips. A successful reservation must cover the shape
-               and scale envelope passed to hessianLineResponse.
+ Reserve working memory for line detection on whole images, up to a given number of pixels.
+ It keeps four full planes of doubles. For large images prefer the strip version of `reserve`, which needs much less. Throws an `Exception` if the size overflows; an allocation failure may also be thrown.
 
      Params:
-      samples = Maximum number of source pixels for the full-plane form.
+      samples = Largest number of source pixels (width times height) that later calls will process.
 
      Throws:
      Exception if the requested capacity overflows; allocation failures may propagate.
-    +/
++/
     void reserve(size_t samples)
     {
         if(samples>size_t.max/(4*double.sizeof))throw new Exception("Hessian scratch overflow");
@@ -144,21 +143,19 @@ struct HessianLineWorkspace
     }
 
 /++
-     Reserve three strip result values for this shape and scale envelope.
-               stripRows/stripWidth are in 1..256. The halo-inclusive owned payload is
-               at most 3 MiB; a fixed 6 KiB row result value is separate stack storage.
-               Allocation completes before replacing the previous workspace.
+ Reserve working memory for line detection that works strip by strip, which needs far less memory than the whole-image version.
+ The image is processed in blocks of at most 256 by 256 pixels plus the halo. The memory taken is at most 3 MiB, plus a small fixed buffer on the stack. The old reservation is replaced only after the new memory is allocated. It must cover the image size and the scales that you pass to `hessianLineResponse`. Throws an `Exception` for an invalid reservation.
 
      Params:
-      width = Image or grid width in pixels.
-      height = Image or grid height in pixels.
-      sigmas = Nonempty strictly increasing Gaussian sigmas in pixels, each in [0.5,32].
-      stripRows = Working block height in pixels, within the parameter type’s documented bound.
-      stripWidth = Working block width in pixels, within the parameter type’s documented bound.
+      width = Image width in pixels.
+      height = Image height in pixels.
+      sigmas = Scales that later calls will use: Gaussian widths in pixels, strictly increasing, each in [0.5, 32].
+      stripRows = Height of one block in pixels, from 1 to 256.
+      stripWidth = Width of one block in pixels, from 1 to 256.
 
      Throws:
      Exception for Invalid Hessian strip reservation.
-    +/
++/
     void reserve(size_t width,size_t height,scope const(double)[] sigmas,
         size_t stripRows=128,size_t stripWidth=128)
     {
@@ -173,11 +170,11 @@ struct HessianLineWorkspace
     }
 
 /++
-     Owned array payload, excluding caller input/output and stack/metadata.
+ Return how much memory the workspace holds, in bytes. Your input and output arrays and the stack buffer are not counted.
 
      Returns:
-     Logical reserved payload bytes, excluding allocator overhead and caller/provider storage.
-    +/
+ Memory in bytes.
++/
     size_t storageBytes() const nothrow @nogc
     {size_t result;foreach(p;planes)result+=p.length*double.sizeof;return result;}
 }
@@ -301,34 +298,26 @@ private void publishHessian(double a,double b,double c,double middle,double gap,
 }
 
 /++
- Find thin bright or dark lines at explicit Gaussian scales.
+ Find thin lines in an image, such as roads, rivers or hedges, and measure for each pixel how line-like it is, in which direction the line runs and at which width it fits best.
+ A line is a ridge of brightness: much brighter or darker along its length than on both sides. The function smooths the image at each of your chosen widths (scales) and looks at how the brightness curves around each pixel (the Hessian). A strong curve across, and little along, means a line. You choose whether to look for bright lines, dark lines or both, and one of three formulas (Sato, Frangi, Meijering) in `params`. A scale is a Gaussian width in pixels and is not a direct measure of the line width.
 
-  Use this for vessel-like or elongated image structures; scale is Gaussian
-  sigma in pixels, not a universal line-width estimate. Choose Sato, Frangi or
-  Meijering with params. The largest response wins; exact ties retain the first
-  scale/polarity at output precision, with bright before dark. Zero response
-  yields zero scale/angle and invalid orientation; isotropic positive responses
-  also have invalid orientation. Mathematical tangent angles are normalized
-  from zero inclusive to pi exclusive, then rounded to float32 radians.
-  Replicate image edges. To process an interior ROI, supply the
-  halo returned by hessianLineHalo and crop the result to the requested core.
+ For every pixel the strongest response over all scales wins. If responses tie, the first scale wins, and bright wins over dark. Where there is no response, the strength, scale and angle are zero and the direction is marked invalid; so is the direction where the response is the same in all directions. Angles run from 0 (inclusive) to pi (exclusive) radians. Pixels beyond the border repeat the border values. To process only a part of an image, add the border of `hessianLineHalo` pixels around it and crop the result.
 
-  Float64 arithmetic produces float32 outputs. A finite working result can
-  overflow float32; rescale large input units when needed. Source, output planes
-  and working storage must not overlap. Parameter, shape, source-finiteness and
-  reservation validation precede output writes. Evaluation allocates no storage.
+ The calculation runs in double precision and the results are stored as float32. Very large input values can overflow float32; rescale them first. Input, output arrays and working memory must not overlap. All checks happen before anything is written, and nothing is allocated during the calculation.
+
+ Throws an `Exception` for invalid settings or scales, non-finite input, output arrays that are too short, or a workspace that was not reserved for this size and these scales.
 
  Params:
-  src = Read-only input samples in row-major order; shape must match the supplied dimensions.
+  src = Brightness values in row-major order, `w * h` finite floats.
   w = Image width in pixels.
   h = Image height in pixels.
-  sigmas = Nonempty strictly increasing Gaussian sigmas in pixels, each in [0.5,32].
-  params = Numerical settings; see the parameter type for units and ranges.
-  scratch = Reusable working storage prepared for this shape and scale envelope; contents may be overwritten.
-  strength = Preallocated row-major float32 line response, at least w*h entries.
-  orientation = Preallocated row-major float32 axial angles in radians, meaningful only where orientationValid is one.
-  scale = Preallocated row-major float32 winning Gaussian sigma in pixels.
-  orientationValid = Preallocated one-byte-per-pixel direction mask; zero means direction is undefined.
+  sigmas = Scales to look for, as Gaussian widths in pixels, in strictly increasing order and each in [0.5, 32].
+  params = Polarity, formula and tuning values; see `HessianLineParams`.
+  scratch = Working memory reserved for this image size and these scales; its contents are overwritten.
+  strength = Output: how line-like each pixel is (0 means none); at least `w * h` entries.
+  orientation = Output: direction of the line in radians, from 0 up to but not including pi; meaningful only where `orientationValid` is 1.
+  scale = Output: the scale (in pixels) at which each pixel responded most strongly.
+  orientationValid = Output: 1 where `orientation` is defined, 0 where it is not.
 
  Throws:
  Exception for invalid parameters/scales, nonfinite input, insufficient

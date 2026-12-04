@@ -4,7 +4,7 @@ module app;
 import core.stdc.stdlib : malloc;
 import std.math : sqrt;
 import std.stdio : writeln;
-import imagery : Levels, LevelsError, tryLevelsOwned,
+import imagery : Result, Levels, LevelsError, tryLevelsOwned,
     RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbCumulativeCounts, tryRgbPercentile, tryRgbPercentileStretchLut,
     tryRgbEqualizationLut, LuminanceStretchError,
@@ -71,30 +71,28 @@ private RasterLease!ubyte makeMask()
 
 // Compile the actual advertised API under @safe and DIP1000, using only
 // the archived DUB dependency and separately installed raster-d package.
-@safe private LevelsError apply(
+@safe private Result!(RasterLease!float, LevelsError) apply(
     scope RasterView!ubyte image, scope RasterView!ubyte mask,
-    size_t budget, ref RasterLease!float published)
+    size_t budget)
 {
     bool[3] chosen = [true, true, false];
     return tryLevelsOwned!ubyte(image, Region2D(0, 0, 2, 1),
-        chosen[], Levels(0, 1, 2, 0, 1), mask, budget, published);
+        chosen[], Levels(0, 1, 2, 0, 1), mask, budget);
 }
 
-@safe private LevelsError applyWithoutMask(
-    scope RasterView!ubyte image,
-    size_t budget, ref RasterLease!float published)
+@safe private Result!(RasterLease!float, LevelsError) applyWithoutMask(
+    scope RasterView!ubyte image, size_t budget)
 {
     bool[3] chosen = [true, true, false];
     return tryLevelsOwned!ubyte(image, Region2D(0, 0, 2, 1),
-        chosen[], Levels(0, 1, 2, 0, 1), budget, published);
+        chosen[], Levels(0, 1, 2, 0, 1), budget);
 }
 
-@safe private LuminanceStretchError applyLuminance(
-    scope RasterView!ubyte image, size_t budget,
-    ref RasterLease!float published)
+@safe private Result!(RasterLease!float, LuminanceStretchError)
+applyLuminance(scope RasterView!ubyte image, size_t budget)
 {
     return tryRgbLuminanceStretchOwned!true(image,
-        Region2D(0, 0, 2, 1), 0, 100, budget, published);
+        Region2D(0, 0, 2, 1), 0, 100, budget);
 }
 
 private bool close(float observed, float expected)
@@ -105,45 +103,51 @@ private bool close(float observed, float expected)
 
 void main()
 {
-    static assert(LevelsError.init == LevelsError.notAttempted);
+    static assert(Result!(RasterLease!float, LevelsError).init.isEmpty);
     auto input = makeInput();
     auto selection = makeMask();
-    RgbHistogram256 histogram, selected;
-    verify(tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1), histogram)
-        == RgbHistogramError.none, "archived RGB histogram");
+    const histogramStatus = tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1));
+    verify(histogramStatus.hasValue, "archived RGB histogram");
+    const RgbHistogram256 histogram = histogramStatus.value();
     verify(histogram.includedPixels == 2 && histogram.excludedPixels == 0 &&
         histogram.bins[0][0] == 1 && histogram.bins[0][128] == 1 &&
         histogram.bins[1][64] == 1 && histogram.bins[1][192] == 1 &&
         histogram.bins[2][255] == 1 && histogram.bins[2][17] == 1 &&
         histogram.mean == [64.0, 128.0, 136.0],
         "archived independent RGB bins and means");
-    ulong[256][3] cumulative;
-    ubyte[3] percentile;
-    verify(tryRgbCumulativeCounts(histogram, cumulative) &&
-        cumulative[0][127] == 1 && cumulative[0][255] == 2 &&
-        tryRgbPercentile(histogram, 50, percentile) &&
-        percentile == [0, 64, 17],
+    const cumulativeResult = tryRgbCumulativeCounts(histogram);
+    const percentileResult = tryRgbPercentile(histogram, 50);
+    verify(cumulativeResult.hasValue &&
+        cumulativeResult.value()[0][127] == 1 &&
+        cumulativeResult.value()[0][255] == 2 &&
+        percentileResult.hasValue &&
+        percentileResult.value() == [0, 64, 17],
         "archived RGB cumulative and percentile API");
-    ubyte[256][3] lut;
-    verify(tryRgbPercentileStretchLut(histogram, 0, 100, lut) &&
-        lut[0][0] == 0 && lut[0][128] == 255 &&
+    const stretch = tryRgbPercentileStretchLut(histogram, 0, 100);
+    verify(stretch.hasValue, "archived RGB percentile stretch LUT built");
+    ubyte[256][3] lut = stretch.value();
+    verify(lut[0][0] == 0 && lut[0][128] == 255 &&
         lut[1][64] == 0 && lut[1][192] == 255 &&
         lut[2][17] == 0 && lut[2][255] == 255,
         "archived RGB percentile stretch LUT");
-    verify(tryRgbEqualizationLut(histogram, lut) &&
-        lut[0][0] == 0 && lut[0][127] == 0 && lut[0][128] == 255 &&
+    const equalized = tryRgbEqualizationLut(histogram);
+    verify(equalized.hasValue, "archived RGB equalization LUT built");
+    lut = equalized.value();
+    verify(lut[0][0] == 0 && lut[0][127] == 0 && lut[0][128] == 255 &&
         lut[1][64] == 0 && lut[1][192] == 255 &&
         lut[2][17] == 0 && lut[2][255] == 255,
         "archived RGB equalization LUT");
-    verify(tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1),
-        selection.view(), selected) == RgbHistogramError.none &&
-        selected.includedPixels == 1 && selected.excludedPixels == 1 &&
+    const selectedStatus = tryRgbHistogram256(input.view(), Region2D(0, 0, 2, 1),
+        selection.view());
+    verify(selectedStatus.hasValue, "archived selection histogram call");
+    const RgbHistogram256 selected = selectedStatus.value();
+    verify(selected.includedPixels == 1 && selected.excludedPixels == 1 &&
         selected.mean == [0.0, 64.0, 255.0],
         "archived binary selection histogram");
-    RasterLease!float output;
     enum size_t exact = 2 * 1 * 3 * float.sizeof;
-    verify(apply(input.view(), selection.view(), exact, output)
-        == LevelsError.none, "external full-budget masked call");
+    auto firstCall = apply(input.view(), selection.view(), exact);
+    verify(firstCall.hasValue, "external full-budget masked call");
+    RasterLease!float output = firstCall.value();
     {
         scope auto view = output.view();
         verify(view.width == 2 && view.height == 1 &&
@@ -161,9 +165,11 @@ void main()
             close(secondBlue, cast(float)(17.0 / 255.0)),
             "zero-weight second pixel passthrough");
     }
-    // Failed publication must not modify the previously owned result.
-    verify(apply(input.view(), selection.view(), exact - 1, output)
-        == LevelsError.resultExceedsBudget, "budget failure");
+    // A failed call must not disturb a result the caller already owns.
+    const overBudget = apply(input.view(), selection.view(), exact - 1);
+    verify(overBudget.hasError &&
+        overBudget.error() == LevelsError.resultExceedsBudget,
+        "budget failure");
     {
         scope auto view = output.view();
         float remain;
@@ -171,8 +177,9 @@ void main()
             close(remain, cast(float)sqrt(64.0/255.0)),
             "prior owner preserved");
     }
-    verify(applyWithoutMask(input.view(), exact, output) ==
-        LevelsError.none, "externally importable unmasked overload");
+    auto unmaskedCall = applyWithoutMask(input.view(), exact);
+    verify(unmaskedCall.hasValue, "externally importable unmasked overload");
+    output = unmaskedCall.value();
     {
         scope auto view = output.view();
         float second;
@@ -180,10 +187,10 @@ void main()
             close(second, cast(float)sqrt(128.0 / 255.0)),
             "nonmasked gamma2 on second pixel");
     }
-    RasterLease!float luminanceOutput;
-    verify(applyLuminance(input.view(), exact, luminanceOutput) ==
-        LuminanceStretchError.none,
+    auto luminanceStatus = applyLuminance(input.view(), exact);
+    verify(luminanceStatus.hasValue,
         "externally importable color-d luminance stretch");
+    RasterLease!float luminanceOutput = luminanceStatus.value();
     {
         scope auto view = luminanceOutput.view();
         verify(view.width == 2 && view.height == 1 && view.planeCount == 3,

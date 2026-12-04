@@ -39,6 +39,11 @@ oracle. Full DDox and paired LDC Release consumer runs are automated by
 workflow separately challenges declared compiler floors and nonblocking
 portability canaries.
 
+Positive API probes reject safety deprecations. DMD runs them with `-de`;
+LDC diagnostics are checked for unsafe calls while keeping its unrelated
+upstream notices visible. The [owner storage note](docs/result-ownership.md)
+records the scoped constructor bridge and its removal canary.
+
 New feature, bugfix, documentation and CI work normally uses short-lived
 branches from `develop` and PRs. A PR should contain a precise
 consumer requirement, semantic/failure/ownership contracts, independent
@@ -53,7 +58,9 @@ publication. Keep these release decisions separate and traceable.
 ## Public API documentation
 
 Follow [the Ddoc style guide](docs/DDOC-STYLE.md) for every public surface,
-including direct imports and members. Run `bash tools/build-docs.sh` to audit
+including direct imports and members. The generated homepage groups modules by
+namespace; `tools/group-doc-index.py` preserves DDox's rendered descriptions
+and function links. Run `bash tools/build-docs.sh` to audit
 unfiltered compiler JSON and the actual rendered site. Ddoc examples run in
 the normal DMD/LDC unittest suites.
 

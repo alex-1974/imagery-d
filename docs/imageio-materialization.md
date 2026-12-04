@@ -15,8 +15,8 @@ specified component mapping, geometry and output policies:
 alias Model = YCbCrModel!(Bt601Video, 0, 1, 2);
 alias Spec = ValidatedMaterializationSpec!(
     Model, BilinearUpsampling, LinearFloatOutput!float);
-OwnedRgbMaterialization!float published;
-auto status = tryMaterializeRgbOwned!Spec(region, maxResultBytes, published);
+auto status = tryMaterializeRgbOwned!Spec(region, maxResultBytes);
+// status.value() is the OwnedRgbMaterialization!float; status.error() says why not.
 ```
 
 This operation is `@safe`, synchronous and serial. It writes directly into one
@@ -138,20 +138,19 @@ provenance are separate. This is not a promise that an upstream JPEG decoder
 uses bounded ROI memory: the released decoder's full/fallback/indexed behavior
 remains observable and under its own contract.
 
-The typed owned operation publishes only a completed candidate. Every returned
-failure or thrown exception preserves the prior owner, metadata and retained
-aliases. Raster adoption/metadata failure releases the candidate normally.
+The typed owned operation returns only a completed candidate. A returned
+failure or thrown exception yields no result and leaves every previously
+returned owner, its metadata and its aliases untouched. Raster adoption/metadata failure releases the candidate normally.
 Allocator exhaustion can return `allocationFailure`; unhandled runtime Errors
 may propagate without replacing the prior result. There are no hidden workers,
 schedulers or shared mutable state. Keep descriptors/source bytes unchanged
 during a call; raster-d lease counts are non-atomic.
 
-`OwnedRgbMaterialization.init` is empty. Legacy materialization result fields
-now initialize to `notAttempted`, without renumbering historical error members;
-`.init.ok` is false. Array/result-wrapper failures return empty result storage.
-The historical byte wrapper preserves its coarse raster error and additionally
-records the detailed `sourceError`. New code should consume the structured
-typed-owned status directly.
+`OwnedRgbMaterialization.init` is empty. The materialization functions return
+`Result!(T, ImageMaterializationError)` (`RasterMaterializationError` for the raw
+copies); a default-constructed result is empty, never success. The byte wrapper
+`materializeRgbUbyteRaster` returns the detailed `ImageMaterializationError`
+directly, without a second status field.
 
 The owned result copies the original source description, reference-grid origin,
 Y/Cb/Cr plane mapping, sampling factors, center/crop offsets and source-plane

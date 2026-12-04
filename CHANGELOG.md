@@ -4,12 +4,90 @@
 
 ### Fixed
 
+- Restore the complete Ddoc gate after the Result migration and reattach the
+  `RegionQuality` example to its type. Align installation, examples and
+  tutorials with the unreleased development API; link v0.4.0 instructions
+  separately.
+- Qualify retained-owner Result construction through narrowly typed storage
+  bridges. Public operations remain `@safe`; strict API probes reject safety
+  deprecations and an upstream canary requires requalification when the bridge
+  becomes unnecessary. See [owner storage](docs/result-ownership.md).
+
 - Include DDox styles, scripts and symbol icons in rendered documentation.
   Restore the missing assets on stable and historical Pages and check local
   HTML/CSS resource references before publication.
   ([#230](https://github.com/alex-1974/imagery-d/issues/230))
 
 ### Changed
+
+- Group the generated API homepage by module namespace, with jump links to
+  each group and the original module descriptions and function links retained.
+
+- **Migration:** the image operations in `imagery.analysis.primitives`
+  (filters, gradients, Canny steps, morphology, flood fill, watershed, SLIC,
+  normalized difference and their `*Parallel` forms) now return
+  `Result!(void, ImageOpError)` from error-d instead of `void` or
+  `ParallelRowsResult`. A wrong size, a short output array or a parameter out of
+  range, or one that is not a finite number, is reported before anything is
+  written, so the output stays unchanged; before, nothing was reported. Only
+  `executionFailed`, from a `*Parallel` function whose worker thread fails, can
+  leave the output partly written. Check `result.hasValue`, or read the reason with `result.error()`.
+  `imagery` re-exports `ImageOpError`, `ImageOpResult` and `ImageOpValue`.
+  imagery-d now depends on error-d directly. See
+  [ADR 0028](docs/adr/0028-unified-error-reporting.md).
+- **Migration:** `connectedComponents` is deprecated. Use
+  `tryConnectedComponents`, which returns `Result!(size_t, ImageOpError)`, so
+  that an empty or mismatched mask is no longer reported as zero regions.
+- **Migration:** the RGB histogram helpers return a value instead of filling a
+  `ref` argument, as `Result!(T, RgbHistogramError)`. Old call:
+  `tryRgbPercentile(h, 50, values)` returned `bool`. New call:
+  `const r = tryRgbPercentile(h, 50);`, then `r.value()` on success. The same
+  holds for `tryRgbCumulativeCounts`, `tryRgbPercentileStretchLut`,
+  `tryRgbEqualizationLut` and `tryRgbHistogramMatchingLut`. A failure now says
+  why: `invalidHistogram` for an empty or inconsistent histogram,
+  `invalidPercentile` for a percentile above 100 or a lower percentile that is not
+  below the upper one.
+- **Migration:** `tryRegionQuality` returns
+  `Result!(RegionQuality, RegionQualityError)` and no longer takes the output as
+  an argument. The reasons are `invalidSize`, `scratchTooShort` and
+  `noUsableSamples`.
+- **Migration:** every remaining status enum lost its `notAttempted` and `none`
+  members, and every function that returned one now returns `Result`. Where a
+  function filled a `ref` or `out` output, the output is now the value:
+
+  | Before | After |
+  | --- | --- |
+  | `tryLevelsOwned(…, budget, ref published)` | `Result!(RasterLease!float, LevelsError)`, no `published` |
+  | `tryRgbLuminanceStretchOwned(…, ref published, workers)` | `Result!(RasterLease!float, LuminanceStretchError)` |
+  | `tryBrightnessContrastOwned`, `tryExposureOwned`, `tryCurvesOwned`, `tryRgbaSourceOverOwned…` | `Result!(RasterLease!T, …Error)` |
+  | `tryRgbHistogram256`, `…WithValidity` | `Result!(RgbHistogram256, RgbHistogramError)` |
+  | `trySelectOverviewLevel`, `trySelectSourceQuality` | `Result!(OverviewSelection, OverviewSelectionError)`, `Result!(size_t, SourceQualityError)` |
+  | `tryReadPlane`, `tryReadValidity` | `Result!(…, RasterAdapterError)` |
+  | `tryBuildRegionGraph`, `tryMergeRegionGraph` | `Result!(RegionGraph, RegionGraphError)` |
+  | `tryColorSlic(…, ref published)` | `Result!(ColorSlicSegmentation, ColorSlicError)`; the metrics stay an `out` argument |
+  | `Float32FeatureWorker.tryEvaluate`, `CannyWorker.tryRun`, `LazyCostPath.reset` | `Result!(void, …Error)` |
+  | `tryAssembleMosaicOwned(…, ref published, out metrics)` | `Result!(MosaicFrame, MosaicError)`; `tryVisit` returns `Result!(void, MosaicError)` |
+  | `tryMapNearestRgbaTilesOwned`, `tryBlendLinearSrgbOverlapOwned` | `Result!(RasterLease!ubyte, …Error)` |
+  | `tryMaterializeRgbOwned!Spec(image, budget, ref published)` | `Result!(OwnedRgbMaterialization!T, ImageMaterializationError)` |
+  | `visitNativePlanes` | `Result!(void, ImageMaterializationError)` |
+  | `materialize`, `materializeRgb`, `materializeUbyte`, `materializeUshort`, `materializeRgbFloatRaster` | `Result!(…, …Error)`; the `…Result` names are aliases |
+  | `materializeRgbUbyteRaster` | `Result!(RasterLease!ubyte, ImageMaterializationError)`; the `sourceError` field is gone, the failure carries the detailed reason |
+
+  A failed call no longer touches a previously published result, because there
+  is nothing to publish into: keep your old value until the new call succeeds.
+  Replace `status == X.none` by `result.hasValue`, read the reason with
+  `result.error()`, and the value with `result.value()`. `LazyCostPath.error()`
+  is now `status()`, and the metrics fields of `tryColorSlic` are called
+  `componentStatus` and `graphStatus`.
+- The per-pixel and per-sample helpers `tryResolveValidity`, `trySourceOver`,
+  `tryBlendSourceOver`, `tryValidityAwareSourceOver`, `tryCurve` and
+  `tryMapNormalized` return `bool`, like `tryExposure`. Invalid alpha and invalid
+  colour components in the compositing helpers now give one `false`, without a
+  reason.
+- `tryExposure` keeps returning `bool`. It runs once per sample inside the exposure
+  functions, so it follows the hot-path rule of ADR 0028.
+- `gradientMagnitude` now rejects a size that does not match `src`; before, it
+  wrote a plane of zeros.
 
 - Rewrite the README and module introductions around caller tasks. Document
   public fields individually and add installation, Levels and feature guides,

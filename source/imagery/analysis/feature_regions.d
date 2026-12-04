@@ -1007,16 +1007,16 @@ package FeatureDescriptor describeTileKernel(Feature feature)
 }
 
 /++
- Describe one tiled feature and reject dedicated analytical operations.
-
-   Use describeFeature to inspect the full catalog without requiring a tiled
-   implementation. The descriptor includes channels, units, halo and dependencies.
+ Describe a measurement that is computed tile by tile: its output channels, their units, the border it needs, and what it depends on.
+ Measurements with a dedicated operation (such as the histogram or CLAHE) are rejected here; use `describeFeature` for those.
+ Throws an `Exception` if the feature is unknown or has no tiled version.
 
  Params:
-  feature = Feature to resolve.
+  feature = Measurement to describe.
 
  Returns:
- The tiled feature descriptor.
+ The description of the tiled measurement.
+
 
  Throws:
  Exception if feature is unknown or requires a dedicated operation.
@@ -1042,15 +1042,15 @@ FeatureDescriptor describeTileFeature(Feature feature)
 }
 
 /++
- Describe the explicit planar publication policy for a tiled feature. Numeric
-    definitions/units remain those of the float64 kernel; final float32 rounding,
-    representability and three mask planes are separate output semantics.
+ Describe how a measurement is published as float32 planes: its channels and units are those of the double-precision calculation, but the values are rounded to float32 and come with three masks (valid, direction defined, range failure).
+ Throws an `Exception` for an unknown feature or one without planar tile support.
 
   Params:
-   feature = Analytical operation to evaluate.
+   feature = Measurement to describe.
 
   Returns:
-  The descriptor for a supported planar feature; dedicated analytical operations are rejected.
+ The description of the planar measurement.
+
 
  Throws:
  Exception for an unknown feature or an operation without planar-tile support.
@@ -1083,17 +1083,16 @@ FeatureDescriptor describePlanarFeature(Feature feature)
 }
 
 /++
- Inspect a feature’s input domain, channels, units, support and execution class.
-
-   Use this catalog before choosing a tiled kernel or a dedicated distribution,
-   fitted-profile or source-cell operation. It also supplies canonical defaults,
-   validity rules, dependencies and the implementation version.
+ Look up everything about a measurement: what it takes as input, which channels it outputs and in what units, how large a border it needs, when its result is invalid, what it depends on, and in which version it was implemented.
+ Use it before you choose a tiled kernel or a dedicated operation, such as a histogram, a fitted profile or a source-cell operation. It also covers measurements that are not tiled.
+ Throws an `Exception` if the feature is unknown.
 
  Params:
-  feature = Analytical operation to evaluate.
+  feature = Measurement to describe.
 
  Returns:
- Descriptor of the selected operation, including non-tiled analytical families.
+ The description of the measurement, including those that are not tiled.
+
 
  Throws:
  Exception if the feature identifier is unknown.
@@ -1177,18 +1176,16 @@ private FeatureDescriptor describeFeatureLinks(Feature feature)
 }
 
 /++
- Resolve requested features into dependency order without duplicates.
-
-   Use this to inspect the work shared by a feature view. The result describes
-   the supported fixed dependency catalog, including dedicated analytical
-   operations. It does not schedule threads or
-   create a freely extensible graph.
+ Sort the measurements you ask for into the order in which they must be computed, adding those they depend on, with no duplicates.
+ Use it to see which work several measurements share. It works from a fixed table of dependencies; it does not schedule threads and does not build a freely extensible graph.
+ Throws an `Exception` for an unknown feature or a cycle in the dependencies.
 
  Params:
-  requested = Requested analytical outputs; the slice is read during this call.
+  requested = Measurements to compute. The list is read during the call.
 
  Returns:
- Requested features and dependencies in evaluation order, without duplicates.
+ The requested measurements and their dependencies, in the order of computation.
+
 
  Throws:
  Exception for an unknown feature or a dependency cycle.
@@ -1223,17 +1220,17 @@ Feature[] resolveFeaturePlan(scope const Feature[] requested)
 }
 
 /++
- Borrowed selection of tiled analytical outputs for one consumer request.
-   Emit in tile order and then selection order. A cold tile shares the
-   largest required input window and one scalar preparation across outputs.
+ Compute several measurements of one image region in a single pass and deliver them tile by tile.
+ A tile is delivered for each selected measurement in turn, tile after tile. When a tile is not in the cache, all measurements share the largest input window that any of them needs, and one preparation of the scalar values. That is faster than running them one after another.
+ Throws an `Exception` for an invalid source, region, feature, tile size or setting. Exceptions from your reader and sink pass through; tiles that were already delivered stay delivered.
 
   Params:
-   engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
-   region = Source-pixel rectangle to process.
-   requested = Requested analytical outputs; the slice is read during this call.
-   edge = Maximum output tile edge in pixels.
-   sink = Synchronous result consumer; copy borrowed value slices to retain them.
+   engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+   region = Rectangle to process, in source pixels.
+   requested = Measurements to compute. The list is read during the call.
+   edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+   sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for an invalid source, region, selection, tile size or settings. Reader and sink exceptions propagate; earlier tiles may already have been delivered.
@@ -1245,20 +1242,17 @@ void runFeatureView(ref Engine engine, const Source source, Region2D region,
 }
 
 /++
- Customize one parameter family across a batched view, including its shared
-   dependencies. At least one selected feature must use that family; other
-   families retain defaults. Invalid settings/selection throw before reads.
-   CLAHE retains its dedicated interface. Use FeatureViewParams to configure
-   several families together while sharing the same Engine/cache.
+ Compute several measurements in a single pass, with your own settings for one group of features.
+ At least one of the selected measurements must use that group; the other groups keep their defaults. Invalid settings or an invalid selection throw an `Exception` before any pixel is read. CLAHE has its own interface. To set several groups at once, use `FeatureViewParams`.
 
  Params:
-  engine = Reusable engine whose cache and counters may change.
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
-  region = Source-pixel rectangle to process.
-  requested = Requested analytical outputs; the slice is read during this call.
-  edge = Maximum output tile edge in pixels.
-  parameters = Explicit typed feature settings; see their type for supported units and ranges.
-  sink = Synchronous result consumer; copy borrowed value slices to retain them.
+  engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+  region = Rectangle to process, in source pixels.
+  requested = Measurements to compute. The list is read during the call.
+  edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+  parameters = Settings for this feature; see their type for units and ranges.
+  sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for No selected feature uses these parameters.
@@ -1278,19 +1272,17 @@ if(isTileFeatureParameter!P)
 }
 
 /++
- Configure multiple independent families in the same shared-input view.
-   Local-moment features share parameters.statistics; other families use their
-   own fields. Complete validation precedes any work, including for unused
-   settings. Explicit defaults retain ordinary view identities and outputs.
+ Compute several measurements in a single pass, with your own settings for several groups of features at once.
+ The measurements that use local moments share the window in `parameters.statistics`; every other group uses its own field. All settings are checked before any work starts, including those that are not used. Settings that spell out the defaults give the same results and the same cache identity as the plain call.
 
   Params:
-   engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
-   region = Source-pixel rectangle to process.
-   requested = Requested analytical outputs; the slice is read during this call.
-   edge = Maximum output tile edge in pixels.
-   parameters = Explicit typed feature settings; see their type for supported units and ranges.
-   sink = Synchronous result consumer; copy borrowed value slices to retain them.
+   engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+   region = Rectangle to process, in source pixels.
+   requested = Measurements to compute. The list is read during the call.
+   edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+   parameters = Settings for all groups; see `FeatureViewParams`.
+   sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for an invalid source, region, selection, tile size or settings. Reader and sink exceptions propagate; earlier tiles may already have been delivered.
@@ -1694,20 +1686,17 @@ struct Engine
     private string[featureCount] planarValidityText;
     private size_t plannedExecutionEdge;
 /++
-     Reserve a private metadata index and clear cached tiles before work.
-               maxBytes includes every reserved index slot and cached backing capacity;
-               it is in 1..16 MiB, with 1..4096 metadata entries. Borrowed tiles must not
-               be retained across calls. Call only between serial requests. Allocation
-               failure preserves the old cache. Scratch and source-provider storage are
-               separately budgeted. Empty entries never conceal retained pixel buffers.
+ Set aside memory for the cache of finished tiles, and empty the cache.
+ The cache lets repeated requests for the same tile skip the calculation. The byte limit covers the index and the stored pixels together, and must lie between 1 and 16 MiB; the number of index entries between 1 and 4096. Do not keep tiles that the engine lent to you across this call. Call it only between requests. If allocation fails, the old cache stays. Working memory and the memory of your source are budgeted separately.
+ Throws an `Exception` for an invalid reservation.
 
      Params:
-      maxBytes = Logical cache byte budget.
-      maxEntries = Maximum retained cache-index entries.
+      maxBytes = Memory limit for the cache in bytes, from 1 byte to 16 MiB.
+      maxEntries = Largest number of tiles in the cache, from 1 to 4096.
 
      Throws:
      Exception for Invalid feature cache reservation.
-    +/
++/
     void reserveCache(size_t maxBytes=16*1024*1024,size_t maxEntries=512)
     {
         if(busy||planarBusy||!maxEntries||maxEntries>4096||!maxBytes||maxBytes>16*1024*1024||
@@ -1821,21 +1810,18 @@ struct Engine
     MemoryMetrics metrics() const { return memory; }
 
 /++
-     Configure pooled float32 delivery/cache and a separate full-precision
-               dependency cache. Their combined reservation is bounded by totalBytes
-               (at most 16 MiB). Defaults assign 6 MiB to full-precision dependencies;
-               intermediate rounding never changes downstream results. Existing run
-               remains float64; this selects explicit final float32 publication only.
-               Setup allocates metadata, pixels on first misses, and serial scratch.
+ Set aside memory for the float32 tile cache and a second cache that holds full-precision intermediate results.
+ Together they use at most `totalBytes` (at most 16 MiB), of which `dependencyBytes` go to the full-precision part (6 MiB by default). Rounding of intermediate results to float32 never changes results that depend on them. `run` stays in double precision; this only selects float32 for the final output. Setup allocates the index; pixel memory is allocated at the first cache misses.
+ Throws an `Exception` for an invalid split.
 
      Params:
-      totalBytes = Logical total cache budget in bytes.
-      dependencyBytes = Logical dependency-storage budget in bytes.
-      maxEntries = Maximum retained cache-index entries.
+      totalBytes = Memory limit for both caches together, in bytes; at most 16 MiB.
+      dependencyBytes = Part of it for full-precision intermediate results, in bytes.
+      maxEntries = Largest number of tiles in the cache.
 
      Throws:
      Exception for Invalid planar/dependency cache partition.
-    +/
++/
     void reservePlanar(size_t totalBytes=16*1024*1024,size_t dependencyBytes=6*1024*1024,
         size_t maxEntries=256)
     {
@@ -1847,53 +1833,49 @@ struct Engine
     }
 
 /++
-     Planar cache resource counters; intermediate float64 cache counters are
-          in metrics. Both current retained byte counts sum to the configured cap.
+ Report how the planar cache is used: storage and work counters. The counters of the double-precision cache are in `metrics`. The retained bytes of both caches add up to the configured limit.
 
      Returns:
-     Snapshot of the planar cache’s logical storage and work counters.
-    +/
+ A snapshot of the planar cache's counters.
++/
     PlanarCacheMetrics planarMetrics() const {return planarCache.metrics;}
 
 /++
-     Stream explicit float32 planes while keeping input preparation and
-               calculations at float64. Missing math uses validity=0/rangeFailure=0;
-               finite values lost at float32 publication use rangeFailure=1. Strength
-               underflow clears orientation validity. Final tiles occupy 15 bytes/pixel
-               (three channels plus three masks), versus 32-byte Value on x86-64.
-               Outputs are scoped borrows; .run retains the existing float64 contract.
-               Source identity and revision must be nonempty and stable for cached data.
+ Compute one measurement for an image region and deliver it as compact float32 planes.
+ The calculation itself stays in double precision. A pixel whose math has no result is marked invalid. A pixel whose valid result does not fit into float32 is marked as a range failure. When a strength rounds to zero, its direction is marked undefined. A finished tile takes 15 bytes per pixel (three channels and three masks) instead of the 32 bytes of a `Value`. The data is lent to the callback only. `run` keeps the double-precision form. Source identity and revision must be set and stable, because they identify cached data.
+ Throws an `Exception` for invalid input or settings. Exceptions from your reader and sink pass through. Do not keep the lent data after the callback returns.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           feature = Analytical operation to evaluate.
-           edge = Maximum output tile edge in pixels.
-           sink = Synchronous result consumer; copy borrowed value slices to retain them.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Rectangle to process, in source pixels.
+           feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+           edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+           sink = Callback that receives each finished tile as float32 planes. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for invalid input/settings. Reader and sink exceptions propagate. Borrowed outputs must not be retained or used after callback completion.
-    +/
++/
     void runPlanar(const Source source,Region2D region,Feature feature,size_t edge,scope PlanarSink sink)
     {
         Feature[1] selected=[feature];runPlanarConfigured(source,region,selected[],edge,FeatureConfiguration.init,sink);
     }
 
 /++
-     Typed family parameters have the same identity/halo as ordinary run.
-               Final representation is additionally recorded in provenance/cache keys.
+ Compute one measurement as float32 planes, with settings of your own for its group of features.
+ The settings have the same cache identity and border as in `run`; the float32 output form is recorded in addition.
+ Throws an `Exception` for invalid input or settings. Exceptions from your reader and sink pass through. Do not keep the lent data after the callback returns.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           feature = Analytical operation to evaluate.
-           edge = Maximum output tile edge in pixels.
-           parameters = Explicit typed feature settings; see their type for supported units and ranges.
-           sink = Synchronous result consumer; copy borrowed value slices to retain them.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Rectangle to process, in source pixels.
+           feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+           edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+           parameters = Settings for this feature; see their type for units and ranges.
+           sink = Callback that receives each finished tile as float32 planes. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for invalid input/settings. Reader and sink exceptions propagate. Borrowed outputs must not be retained or used after callback completion.
-    +/
++/
     void runPlanar(P)(const Source source,Region2D region,Feature feature,size_t edge,
         P parameters,scope PlanarSink sink) if(isTileFeatureParameter!P)
     {
@@ -1902,38 +1884,39 @@ struct Engine
     }
 
 /++
-     Mixed planar features share full-precision preparation/dependencies.
-               Repeated requests use compact final tiles without narrowing dependency
-               values. Dedicated fitted/source-cell/reduction operations keep their APIs.
+ Compute several measurements of one image region in one pass and deliver them as float32 planes.
+ The measurements share the full-precision preparation and intermediate results. Repeated requests use the compact float32 tiles without rounding the intermediate values. Operations with a dedicated interface (fitted profiles, source cells, reductions) keep it.
+ Throws an `Exception` for invalid input, selection or settings. Exceptions from your reader and sink pass through; callbacks that already ran are not taken back.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           requested = Requested analytical outputs; the slice is read during this call.
-           edge = Maximum output tile edge in pixels.
-           sink = Synchronous result consumer; copy borrowed value slices to retain them.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Rectangle to process, in source pixels.
+           requested = Measurements to compute. The list is read during the call.
+           edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+           sink = Callback that receives each finished tile as float32 planes. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for invalid input, selections/settings. Reader and sink exceptions propagate; earlier callback deliveries are not rolled back.
-    +/
++/
     void runPlanarView(const Source source,Region2D region,scope const(Feature)[] requested,
         size_t edge,scope PlanarSink sink)
     {runPlanarConfigured(source,region,requested,edge,FeatureConfiguration.init,sink);}
 
 /++
-     Configure mixed families, including the shared local-statistics window.
+ Compute several measurements as float32 planes, with settings for several groups of features, including the shared local-statistics window.
+ Throws an `Exception` for invalid input, selection or settings. Exceptions from your reader and sink pass through; callbacks that already ran are not taken back.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           requested = Requested analytical outputs; the slice is read during this call.
-           edge = Maximum output tile edge in pixels.
-           parameters = Explicit typed feature settings; see their type for supported units and ranges.
-           sink = Synchronous result consumer; copy borrowed value slices to retain them.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Rectangle to process, in source pixels.
+           requested = Measurements to compute. The list is read during the call.
+           edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+           parameters = Settings for all groups; see `FeatureViewParams`.
+           sink = Callback that receives each finished tile as float32 planes. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for invalid input, selections/settings. Reader and sink exceptions propagate; earlier callback deliveries are not rolled back.
-    +/
++/
     void runPlanarView(const Source source,Region2D region,scope const(Feature)[] requested,
         size_t edge,FeatureViewParams parameters,scope PlanarSink sink)
     {
@@ -2004,18 +1987,20 @@ struct Engine
     }
 
 /++
-     Process an output region with a tile edge in 1..256.
+ Compute one measurement for an image region and deliver it tile by tile.
+ The region is cut into tiles with an edge of 1 to 256 pixels. A tile that was computed before is taken from the cache. This is the basic call, with default settings; the other versions of `run` take settings of their own.
+ Throws an `Exception` for an invalid source, region, feature, tile size or setting. Exceptions from your reader and sink pass through; tiles that were already delivered are not taken back.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           feature = Analytical operation to evaluate.
-           edge = Maximum output tile edge in pixels.
-           sink = Synchronous result consumer; copy borrowed value slices to retain them.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Rectangle to process, in source pixels.
+           feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+           edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+           sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for an invalid source, region, feature, tile size or settings. Reader and sink exceptions propagate; previously delivered tiles are not rolled back.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature,
         size_t edge, scope Sink sink)
     {
@@ -2024,21 +2009,21 @@ struct Engine
     }
 
 /++
-     Request local statistics, standardization, range, darkness or shadow
-               with an explicit window. Parameters participate in cache identity and
-               provenance. Default parameters preserve the original fixed identity.
+ Compute a window-based measurement (local statistics, standardization, range, darkness or shadow) with a window of your own.
+ The settings are part of the cache identity and of the recorded provenance. The default settings give the same results as the call without settings.
+ Throws an `Exception` if the feature does not use window settings.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
-      region = Source-pixel rectangle to process.
-      feature = Analytical operation to evaluate.
-      edge = Maximum output tile edge in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      sink = Synchronous result consumer; copy borrowed value slices to retain them.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+      region = Rectangle to process, in source pixels.
+      feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+      edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+      parameters = Settings for this feature; see their type for units and ranges.
+      sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for Feature does not use local statistics parameters.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature, size_t edge,
         LocalStatisticsParams parameters, scope Sink sink)
     {
@@ -2051,19 +2036,20 @@ struct Engine
     }
 
 /++
-     Configurable path opening/closing. Halo follows length and lateral step.
+ Compute a path-based opening or closing with a path length and a sideways step of your own. The border follows from them.
+ Throws an `Exception` if the feature does not use path settings.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
-      region = Source-pixel rectangle to process.
-      feature = Analytical operation to evaluate.
-      edge = Maximum output tile edge in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      sink = Synchronous result consumer; copy borrowed value slices to retain them.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+      region = Rectangle to process, in source pixels.
+      feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+      edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+      parameters = Settings for this feature; see their type for units and ranges.
+      sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for Feature does not use path parameters.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature, size_t edge,
         PathMorphologyParams parameters, scope Sink sink)
     {
@@ -2075,19 +2061,20 @@ struct Engine
     }
 
 /++
-     Tunable ridge scales. All parameters are validated before source reads.
+ Compute a ridge measurement with a range of across-line radii of your own. All settings are checked before any pixel is read.
+ Throws an `Exception` if the feature does not use ridge settings.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
-      region = Source-pixel rectangle to process.
-      feature = Analytical operation to evaluate.
-      edge = Maximum output tile edge in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      sink = Synchronous result consumer; copy borrowed value slices to retain them.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+      region = Rectangle to process, in source pixels.
+      feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+      edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+      parameters = Settings for this feature; see their type for units and ranges.
+      sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for Feature does not use ridge parameters.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature, size_t edge,
         RidgeParams parameters, scope Sink sink)
     {
@@ -2099,19 +2086,20 @@ struct Engine
     }
 
 /++
-     Tunable opposite-side and along-line support; halo is their sum.
+ Compute a line measurement with your own radii across the line and along it. The border is their sum.
+ Throws an `Exception` if the feature does not use line settings.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
-      region = Source-pixel rectangle to process.
-      feature = Analytical operation to evaluate.
-      edge = Maximum output tile edge in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      sink = Synchronous result consumer; copy borrowed value slices to retain them.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+      region = Rectangle to process, in source pixels.
+      feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+      edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+      parameters = Settings for this feature; see their type for units and ranges.
+      sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for Feature does not use line parameters.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature, size_t edge,
         LineResponseParams parameters, scope Sink sink)
     {
@@ -2123,20 +2111,20 @@ struct Engine
     }
 
 /++
-     Tunable two-scale/four-angle Gabor bank or one positional bank member.
-               Nondefault weights are prepared once per cache-missing request.
+ Compute a Gabor texture measurement with your own wavelengths and angles, either as the maximum over the whole filter bank or as a single filter of it. Filter weights that differ from the default are calculated once for each request that is not in the cache.
+ Throws an `Exception` if the feature does not use Gabor settings.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
-      region = Source-pixel rectangle to process.
-      feature = Analytical operation to evaluate.
-      edge = Maximum output tile edge in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      sink = Synchronous result consumer; copy borrowed value slices to retain them.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+      region = Rectangle to process, in source pixels.
+      feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+      edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+      parameters = Settings for this feature; see their type for units and ranges.
+      sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for Feature does not use Gabor parameters.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature, size_t edge,
         GaborParams parameters, scope Sink sink)
     {
@@ -2148,20 +2136,20 @@ struct Engine
     }
 
 /++
-     Tunable shadow window and linear-luminance ceiling. Cacheable moments
-               share the window identity; the ceiling belongs only to the shadow output.
+ Compute shadow detection with a window and a brightness ceiling of your own. The moments that it uses are cached together with the window; the ceiling affects the shadow output only.
+ Throws an `Exception` if the feature does not use shadow settings.
 
      Params:
-      source = Input data; its sample model, units and lifetime follow the operation contract above.
-      region = Source-pixel rectangle to process.
-      feature = Analytical operation to evaluate.
-      edge = Maximum output tile edge in pixels.
-      parameters = Explicit typed feature settings; see their type for supported units and ranges.
-      sink = Synchronous result consumer; copy borrowed value slices to retain them.
+      source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+      region = Rectangle to process, in source pixels.
+      feature = Which measurement to compute, for example `gradient` or `ridge`. See `Feature`.
+      edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+      parameters = Settings for this feature; see their type for units and ranges.
+      sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
      Throws:
      Exception for Feature does not use shadow parameters.
-    +/
++/
     void run(const Source source, Region2D region, Feature feature, size_t edge,
         ShadowParams parameters, scope Sink sink)
     {
@@ -2784,14 +2772,14 @@ struct Distribution
 
     // Integral percentile in 1..100, with nearest-rank semantics.
     /++
-     Return the nearest-rank bin index for an integral percentile in [1,100].
+ Find the brightness class below which a given share of the pixels lies, counting by nearest rank.
 
      Params:
-      percent = Integral percentile from 1 through 100.
+      percent = Percentile from 1 to 100.
 
      Returns:
-     A bin index in 0..255, or -1 for an empty/inconsistent distribution or invalid percentile.
-    +/
+ Index of the class (bin) from 0 to 255, or −1 for an empty or inconsistent histogram or an invalid percentile.
++/
     int percentile(uint percent) const
     {
         if (percent == 0 || percent > 100 || count == 0)
@@ -2806,14 +2794,17 @@ struct Distribution
 }
 
 /++
- Measure valid RGB8 linear luminance over a region using bounded tiles.
+ Measure how the brightness of the valid pixels of an RGB8 image region is spread, in linear light, tile by tile.
+ The result holds a histogram of 256 classes, the count of pixels and the moments, together with where the data came from.
+ Throws an `Exception` for an invalid source, region or tile request, or when the reader fails.
 
  Params:
-  source = RGB8 source with a synchronous reader.
-  region = Nonempty source-pixel region to measure.
+  source = RGB8 source with a reader that works synchronously.
+  region = Nonempty rectangle to measure, in source pixels.
 
  Returns:
- Histogram, count and population moments with source provenance.
+ Histogram, count and moments of the brightness, with the source's identity.
+
 
  Throws:
  Exception for an invalid source, region or tile request, or from the reader.
@@ -2862,11 +2853,11 @@ struct LuminanceProfile
     private ImageSourceMetadata metadata;
 
     /++
-     True when this profile has finite, distinct percentile bounds and can normalize its recorded source.
+ Tell whether this profile can be used to normalize its source: it has a recorded source and a lower bound below the upper bound.
 
      Returns:
-     True when the fitted profile has a nonempty recorded source and usable finite bounds.
-    +/
+ `true` for a usable profile.
++/
     bool usable() const { return fitted && lowBin < highBin; }
     /++
      Source-pixel region over which the profile was fitted.
@@ -2876,11 +2867,11 @@ struct LuminanceProfile
     +/
     Region2D analysisExtent() const { return extent; }
     /++
-     Identity of the source used to fit this profile.
+ Tell from which source this profile was fitted.
 
      Returns:
-     Recorded fitting-source identity.
-    +/
+ Identity of the source used for fitting.
++/
     string sourceIdentity() const { return identity; }
     /++
      Revision of the source used to fit this profile.
@@ -2890,11 +2881,11 @@ struct LuminanceProfile
     +/
     string sourceRevision() const { return revision; }
     /++
-     Requested lower percentile in [0,100].
+ Tell which lower percentile was used for fitting.
 
      Returns:
-     Recorded lower fitting percentile.
-    +/
+ Lower percentile from 0 to 100.
++/
     uint lowerPercentile() const { return lowPercent; }
     /++
      Requested upper percentile in [0,100], above the lower percentile.
@@ -2904,11 +2895,11 @@ struct LuminanceProfile
     +/
     uint upperPercentile() const { return highPercent; }
     /++
-     Fitted lower linear-luminance bound, meaningful when usable is true.
+ Give the lower end of the brightness range that the profile maps to 0, as linear luminance. Meaningful only if the profile is usable.
 
      Returns:
-     Fitted lower linear-luminance boundary; meaningful when usable.
-    +/
+ Lower bound in linear luminance; NaN if the profile is not usable.
++/
     double lowerBound() const { return usable ? lowBin / 256.0 : double.nan; }
     /++
      Fitted upper linear-luminance bound, meaningful when usable is true.
@@ -2920,17 +2911,19 @@ struct LuminanceProfile
 }
 
 /++
- Fit nearest-rank bounds from valid linear luminance on the analysis extent.
-   Empty distributions and percentiles in the same bin yield an unusable profile.
+ Measure the typical dark and bright brightness of an image, as two percentile bounds, so that other regions can later be stretched to the same range.
+ The percentiles are taken from the valid linear luminance of the analysis extent, by nearest rank. If the histogram is empty, or both percentiles fall in the same class, the profile is unusable. The profile belongs to this source, revision and extent.
+ Throws an `Exception` if the source has no identity or revision, or the percentiles are out of order.
 
  Params:
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
-  analysisExtent = Source-pixel domain used to fit or analyze this result.
-  lowPercent = Integral lower fitting percentile in [1,100].
-  highPercent = Integral upper fitting percentile in [1,100], above lowPercent.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+  analysisExtent = Area from which the percentiles are measured, in source pixels.
+  lowPercent = Lower percentile from 1 to 100.
+  highPercent = Upper percentile from 1 to 100, above `lowPercent`.
 
  Returns:
- A profile tied to the source identity, revision, metadata and analysis region; inspect usable before application.
+ A profile tied to the source, its revision, metadata and the area; check `usable` before you apply it.
+
 
  Throws:
  Exception for Normalization requires source identity, revision and ordered percentiles.
@@ -2948,16 +2941,17 @@ LuminanceProfile fitLuminance(const Source source, Region2D analysisExtent,
 }
 
 /++
- Produce clipped analytical luminance in [0, 1], preserving validity.
-   The same profile may be applied to multiple regions of the fitted revision.
+ Stretch the brightness of an image region so that the fitted dark and bright bounds become 0 and 1, and deliver the result tile by tile.
+ Values are clipped to [0, 1], and missing pixels stay missing. You can apply the same profile to several regions of the revision for which it was fitted, so that they look alike.
+ Throws an `Exception` if the profile is unusable or does not match the source, or if the region or tile request is invalid. Exceptions from your reader and sink pass through.
 
   Params:
-   engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
-   region = Source-pixel rectangle to process.
-   profile = Previously fitted source luminance profile; must match the source identity/revision/grid.
-   edge = Maximum output tile edge in pixels.
-   sink = Synchronous result consumer; copy borrowed value slices to retain them.
+   engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+   region = Rectangle to process, in source pixels.
+   profile = Profile from `fitLuminance`; it must match the identity, revision and grid of the source.
+   edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+   sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception if the profile is unusable, does not match the source, or the region/tile request is invalid. Reader and sink exceptions propagate.
@@ -2970,16 +2964,18 @@ void normalizeLuminance(ref Engine engine, const Source source, Region2D region,
 }
 
 /++
- Map source percentile bounds to the corresponding bounds of a reference image.
+ Make the exposure of an image region match that of a reference image, and deliver the result tile by tile.
+ The dark and bright bounds that were fitted for the source are mapped onto those of the reference, so that both end up with a similar brightness range.
+ Throws an `Exception` if the profiles are not compatible (same percentiles).
 
  Params:
-  engine = Reusable engine whose cache and counters may change.
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
-  region = Source-pixel rectangle to process.
-  profile = Previously fitted source luminance profile; must match the source identity/revision/grid.
-  reference = Reference histogram or fitted profile for matching.
-  edge = Maximum output tile edge in pixels.
-  sink = Synchronous result consumer; copy borrowed value slices to retain them.
+  engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+  region = Rectangle to process, in source pixels.
+  profile = Profile of the source, from `fitLuminance`; it must match its identity, revision and grid.
+  reference = Profile or histogram of the reference image.
+  edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+  sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for Exposure matching requires compatible percentile profiles.
@@ -3118,15 +3114,16 @@ private CellAxis cellAxis(size_t pixel, size_t length, size_t cellEdge)
 }
 
 /++
- Fixed-grid CLAHE on RGB8 linear luminance. Cell centers are anchored
-   to the source, with bilinear interpolation across nonempty neighboring cells.
+ Improve the local contrast of an RGB image with CLAHE (contrast-limited adaptive histogram equalization) on the linear luminance.
+ The image is divided into square cells that are anchored at the source. Each cell has its own brightness curve, and the contrast of every cell is limited so that noise is not boosted. Between the cell centers the curves are blended bilinearly, so that no seams appear. This version uses default settings.
+ Throws an `Exception` for an unsupported source, region, tile size or setting. Exceptions from your reader and sink pass through.
 
   Params:
-   engine = Reusable engine whose cache and counters may change.
-   source = Input data; its sample model, units and lifetime follow the operation contract above.
-   region = Source-pixel rectangle to process.
-   edge = Maximum output tile edge in pixels.
-   sink = Synchronous result consumer; copy borrowed value slices to retain them.
+   engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+   source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+   region = Rectangle to process, in source pixels.
+   edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+   sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for unsupported source, region, tile size or CLAHE settings. Reader and sink exceptions propagate.
@@ -3138,18 +3135,17 @@ void equalizeLuminanceLocally(ref Engine engine, const Source source, Region2D r
 }
 
 /++
- CLAHE with explicit source-anchored cell geometry and histogram clip factor.
-   Parameters, source, region and tile edge are validated before any reads or
-   allocations. Throws Exception on invalid input. Reuses underlying luminance
-   tiles; CLAHE maps/output are not cached. Provenance records all settings.
+ Improve the local contrast like the call without settings, with a cell size and a contrast limit of your own.
+ Source, region, tile size and settings are checked before any pixel is read or memory allocated. The luminance tiles are reused; the CLAHE curves and the output are not cached. The provenance records all settings.
+ Throws an `Exception` for an RGB8 source without an output sink, or an unsupported tile edge.
 
  Params:
-  engine = Reusable engine whose cache and counters may change.
-  source = Input data; its sample model, units and lifetime follow the operation contract above.
-  region = Source-pixel rectangle to process.
-  edge = Maximum output tile edge in pixels.
-  parameters = Explicit typed feature settings; see their type for supported units and ranges.
-  sink = Synchronous result consumer; copy borrowed value slices to retain them.
+  engine = Engine that holds the cache and counters; it is reused from call to call and changes during it.
+  source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+  region = Rectangle to process, in source pixels.
+  edge = Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+  parameters = Cell edge in pixels and clip factor; see `ClaheParams`.
+  sink = Callback that receives each finished tile. The data is borrowed; copy it to keep it.
 
  Throws:
  Exception for CLAHE requires RGB8 and an output sink; Unsupported CLAHE tile edge.

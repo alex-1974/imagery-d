@@ -73,11 +73,11 @@ final class FeatureRequests
     private size_t executedCount;
 
     /++
-     Number of jobs executed by this queue, rather than the number of subscribers notified.
+ Count how many tile jobs have been computed. Two requests for the same tile share one job, so this can be smaller than the number of requests.
 
      Returns:
-     Number of distinct jobs executed, independently of subscriber count.
-    +/
+ Number of distinct jobs computed, regardless of how many subscribers each had.
++/
     size_t executed() const { return executedCount; }
     /++
      Snapshot of the queue’s underlying engine storage/work counters.
@@ -88,23 +88,25 @@ final class FeatureRequests
     MemoryMetrics metrics() const { return engine.metrics; }
 
 /++
-     Submit a single tile of up to 256×256 pixels. A zero token means
-                    queue capacity was reached and the caller may retry.
+ Ask for one image tile of up to 256 × 256 pixels to be analyzed, using default settings of the feature.
+ The tile is not computed now. It is queued and computed later by `pump`. Requests for the same tile and feature share one job, and each requester still gets its own callback. If the queue is full, the call returns 0 and you may try again later.
+ Throws an `Exception` for an invalid source, region, callback or feature, before anything is queued.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           feature = Analytical operation to evaluate.
-           priority = Visible or background request priority.
-           success = Synchronous callback receiving completed borrowed tiles.
-           failure = Synchronous callback receiving a request Exception.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Tile to compute, in source pixels; at most 256 × 256.
+           feature = Which measurement to compute, for example `gradient` or `ridge`.
+           priority = `visible` for tiles that the user is looking at, `background` for everything else. Visible requests are computed first.
+           success = Callback that receives the finished tile. The data is borrowed; copy it to keep it.
+           failure = Callback that receives the `Exception` if the tile cannot be computed.
 
           Returns:
-          A nonzero cancellable subscriber token, or zero when queue capacity is exhausted.
+ A cancellable token (not 0) for this request, or 0 when the queue is full.
+
 
      Throws:
      Exception for invalid source identity, region, callbacks, feature or parameters before queue mutation. A full queue is reported by token zero, not an exception.
-    +/
++/
     ulong submit(Source source, Region2D region, Feature feature,
         RequestPriority priority, Sink success, RequestFailure failure)
     {
@@ -112,28 +114,26 @@ final class FeatureRequests
     }
 
 /++
-     Queue typed local/path/ridge/line/Gabor/shadow settings. Parameters are
-                    copied at submit time and validated before queue mutation or reads.
-                    Equal canonical identities coalesce, including explicit defaults;
-                    different parameter identities do not share a job. Dedicated CLAHE is
-                    excluded. One complete requested tile is published per subscriber even
-                    when Engine subdivides it to preserve its scratch budget.
+ Ask for one image tile to be analyzed with settings of your own, such as a window radius or a line width.
+ It works like the version without parameters. The settings are copied and checked at once. Requests with equal settings, including settings that spell out the defaults, share one job; different settings never do. CLAHE has its own interface and cannot be requested here. The requester always gets the complete tile, even if the engine computes it in smaller pieces to save memory.
+ Throws an `Exception` for an invalid source, region, callback, feature or setting, before anything is queued.
 
           Params:
-           source = Input data; its sample model, units and lifetime follow the operation contract above.
-           region = Source-pixel rectangle to process.
-           feature = Analytical operation to evaluate.
-           parameters = Explicit typed feature settings; see their type for supported units and ranges.
-           priority = Visible or background request priority.
-           success = Synchronous callback receiving completed borrowed tiles.
-           failure = Synchronous callback receiving a request Exception.
+           source = Pixel provider of the image to process, with its identity and revision. See `Source`.
+           region = Tile to compute, in source pixels; at most 256 × 256.
+           feature = Which measurement to compute, for example `gradient` or `ridge`.
+           parameters = Settings for this feature, such as `LocalStatisticsParams` or `RidgeParams`; see their types for units and ranges.
+           priority = `visible` for tiles that the user is looking at, `background` for everything else. Visible requests are computed first.
+           success = Callback that receives the finished tile. The data is borrowed; copy it to keep it.
+           failure = Callback that receives the `Exception` if the tile cannot be computed.
 
           Returns:
-          A nonzero cancellable subscriber token, or zero when queue capacity is exhausted.
+ A cancellable token (not 0) for this request, or 0 when the queue is full.
+
 
      Throws:
      Exception for invalid source identity, region, callbacks, feature or parameters before queue mutation. A full queue is reported by token zero, not an exception.
-    +/
++/
     ulong submit(P)(Source source,Region2D region,Feature feature,P parameters,
         RequestPriority priority,Sink success,RequestFailure failure)
     if(isTileFeatureParameter!P)
@@ -191,14 +191,14 @@ final class FeatureRequests
     }
 
 /++
-     Drop one subscriber. Drop queued work if it has no remaining subscribers.
+ Withdraw a request that has not been answered yet. A tile that nobody waits for any more is removed from the queue.
 
      Params:
-      token = Subscriber token returned by submit; zero has no active subscription.
+      token = Token that `submit` returned. 0 never refers to a request.
 
      Returns:
-     True when an active subscriber was removed; false for zero or an unknown token.
-    +/
+ `true` if a waiting request was withdrawn; `false` for 0, an unknown token, or one that is already done.
++/
     bool cancel(ulong token)
     {
         if (token == 0)
@@ -221,14 +221,17 @@ final class FeatureRequests
     private size_t running;
 
 /++
-     Compute one tile. Visible subscribers take precedence, then FIFO.
+ Compute one queued tile and deliver it to everybody who asked for it. Visible requests go first, then the others in the order of arrival.
+ Call it again and again from your event loop, for example once per frame, so that the work stays in small steps. Reading the source and the callbacks run inside this call. Do not call `pump` from a callback.
+ Throws an `Exception` if the queue is already being pumped.
 
      Returns:
-     True when one queued job was processed; false when the queue has no runnable job.
+ `true` if a tile was computed; `false` if no job was waiting.
+
 
      Throws:
      Exception for The feature queue is already pumping.
-    +/
++/
     bool pump()
     {
         if (pumping)

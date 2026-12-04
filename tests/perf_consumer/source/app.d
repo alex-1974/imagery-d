@@ -16,7 +16,7 @@ import std.math : fabs, pow, sqrt;
 import std.stdio : stdout, writefln, writeln;
 import color : LinearSRgb, SRgb, toLinear, toSRgb, toXyzD65;
 import color.rgb : SRgb8Decoder, makeSRgb8Decoder;
-import imagery : Levels, LevelsError, tryLevelsOwned,
+import imagery : Result, Levels, LevelsError, tryLevelsOwned,
     RgbHistogram256, RgbHistogramError, tryRgbHistogram256,
     tryRgbPercentileStretchLut,
     LuminanceStretchError, tryRgbLuminanceStretchOwned;
@@ -460,9 +460,10 @@ private long oneTimed(
     RasterLease!float owned;
     if (candidate)
     {
-        need(tryLevelsOwned!ubyte(source, roi, selected, settings,
-            mask, budget, owned) == LevelsError.none,
-            "candidate Levels failed");
+        auto candidateStatus = tryLevelsOwned!ubyte(source, roi, selected,
+            settings, mask, budget);
+        need(candidateStatus.hasValue, "candidate Levels failed");
+        owned = candidateStatus.value();
     }
     else if (genericPow)
         owned = referenceLevels!true(source, mask, selected, roi, settings);
@@ -514,10 +515,10 @@ private void runShape(size_t width, size_t height)
     const roi = Region2D(0, 0, width, height);
     const size_t budget = width * height * 4 * float.sizeof;
 
-    RasterLease!float candidateOwned;
-    need(tryLevelsOwned!ubyte(sourceView,roi,affected[],
-        settings,maskView,budget,candidateOwned) == LevelsError.none,
-        "initial candidate oracle");
+    auto candidateStatus = tryLevelsOwned!ubyte(sourceView,roi,affected[],
+        settings,maskView,budget);
+    need(candidateStatus.hasValue, "initial candidate oracle");
+    RasterLease!float candidateOwned = candidateStatus.value();
     auto referenceOwned = referenceLevels!false(
         sourceView, maskView, affected[], roi, settings);
     auto oldPowOwned = referenceLevels!true(
@@ -592,21 +593,21 @@ private long oneLuminanceTimed(scope RasterView!ubyte source,
     RasterLease!float output;
     if (useMask)
     {
-        const status = tryRgbLuminanceStretchOwned!true(source, roi, 1, 99,
-            mask, budget, output, workerLimit);
-        if (status != LuminanceStretchError.none)
-            writefln("masked luminance operation failed: %s", status);
-        need(status == LuminanceStretchError.none,
-            "masked luminance stretch operation");
+        auto status = tryRgbLuminanceStretchOwned!true(source, roi, 1, 99,
+            mask, budget, workerLimit);
+        if (status.hasError)
+            writefln("masked luminance operation failed: %s", status.error());
+        need(status.hasValue, "masked luminance stretch operation");
+        output = status.value();
     }
     else
     {
-        const status = tryRgbLuminanceStretchOwned!true(source, roi, 1, 99,
-            budget, output, workerLimit);
-        if (status != LuminanceStretchError.none)
-            writefln("luminance operation failed: %s", status);
-        need(status == LuminanceStretchError.none,
-            "luminance stretch operation");
+        auto status = tryRgbLuminanceStretchOwned!true(source, roi, 1, 99,
+            budget, workerLimit);
+        if (status.hasError)
+            writefln("luminance operation failed: %s", status.error());
+        need(status.hasValue, "luminance stretch operation");
+        output = status.value();
     }
     const elapsed = (MonoTime.currTime - start).total!"usecs";
     scope auto result = output.view();
@@ -630,19 +631,18 @@ private TimedLuminanceCall oneMeasuredLuminanceTimed(
     scope RasterView!ubyte source, Region2D roi, size_t budget,
     scope RasterView!ubyte mask, bool useMask)
 {
-    RasterLease!float output;
     LuminanceStretchPhaseTimings phases;
     const start = MonoTime.currTime;
-    LuminanceStretchError status;
+    Result!(RasterLease!float, LuminanceStretchError) status;
     if (useMask)
         status = tryRgbLuminanceStretchOwnedMeasured!true(source, roi, 1, 99,
-            mask, budget, output, phases);
+            mask, budget, phases);
     else
         status = tryRgbLuminanceStretchOwnedMeasured!true(source, roi, 1, 99,
-            budget, output, phases);
+            budget, phases);
     const total = (MonoTime.currTime - start).total!"nsecs";
-    need(status == LuminanceStretchError.none,
-        "instrumented owned luminance operation");
+    need(status.hasValue, "instrumented owned luminance operation");
+    RasterLease!float output = status.value();
     scope auto result = output.view();
     float sample;
     need(result.trySample(0, roi.width / 2, roi.height / 2, sample),
@@ -717,13 +717,20 @@ private void runLuminanceShape(
 
     RasterLease!float preflight;
     if (useMask)
-        need(tryRgbLuminanceStretchOwned!true(view, roi, 1, 99,
-            maskView, budget, preflight) == LuminanceStretchError.none,
+    {
+        auto checked = tryRgbLuminanceStretchOwned!true(view, roi, 1, 99,
+            maskView, budget);
+        need(checked.hasValue,
             "masked luminance benchmark semantic preflight");
+        preflight = checked.value();
+    }
     else
-        need(tryRgbLuminanceStretchOwned!true(view, roi, 1, 99,
-            budget, preflight) == LuminanceStretchError.none,
-            "luminance benchmark semantic preflight");
+    {
+        auto checked = tryRgbLuminanceStretchOwned!true(view, roi, 1, 99,
+            budget);
+        need(checked.hasValue, "luminance benchmark semantic preflight");
+        preflight = checked.value();
+    }
     {
         scope auto output = preflight.view();
         // Keep large-image setup outside a second full raster traversal.
@@ -1630,15 +1637,13 @@ private ulong rgbChecksum(scope RasterView!ubyte image)
 private ubyte[256][3] preparedRgbLut(scope RasterView!ubyte source)
 {
     auto maskOwner = allocateMaskFixture(source.width, source.height);
-    RgbHistogram256 histogram;
-    need(tryRgbHistogram256(source,
-        Region2D(0, 0, source.width, source.height), maskOwner.view(),
-        histogram) == RgbHistogramError.none,
-        "masked RGB histogram for prepared LUT");
-    ubyte[256][3] lut;
-    need(tryRgbPercentileStretchLut(histogram, 1, 99, lut),
-        "prepared RGB percentile LUT");
-    return lut;
+    const counted = tryRgbHistogram256(source,
+        Region2D(0, 0, source.width, source.height), maskOwner.view());
+    need(counted.hasValue, "masked RGB histogram for prepared LUT");
+    const RgbHistogram256 histogram = counted.value();
+    const lut = tryRgbPercentileStretchLut(histogram, 1, 99);
+    need(lut.hasValue, "prepared RGB percentile LUT");
+    return lut.value();
 }
 
 private void validateFusedRgbLayouts()

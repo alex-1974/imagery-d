@@ -91,6 +91,16 @@ private MosaicRequest request(size_t w, size_t h, MosaicFilter filter) @safe
     return r;
 }
 
+// Assemble into an existing frame variable; a failed call leaves it untouched.
+private bool assembleInto(ref MosaicFrame target,scope const MosaicSource[] sources,
+    scope ref const MosaicRequest request,out MosaicMetrics metrics) @safe
+{
+    auto status=tryAssembleMosaicOwned(sources,request,metrics);
+    if(status.hasError)return false;
+    target=status.value();
+    return true;
+}
+
 private ubyte[] bytes(scope ref MosaicFrame frame) @safe
 {
     auto result = new ubyte[frame.region.width*frame.region.height*5];
@@ -116,7 +126,7 @@ private size_t integration(ref JSONValue root) @safe
         auto r = request(shape[0],shape[1],filter);
         MosaicFrame whole;
         MosaicMetrics metrics;
-        enforce(tryAssembleMosaicOwned(sources,r,whole,metrics)==MosaicError.none, "mosaic integration");
+        enforce(assembleInto(whole,sources,r,metrics), "mosaic integration");
         const expected=bytes(whole);
         enforce(whole.sources.length==3 && whole.recipe.length);
         enforce(metrics.resultBytes==r.maxResultBytes && metrics.workBytes<r.maxWorkBytes);
@@ -125,7 +135,7 @@ private size_t integration(ref JSONValue root) @safe
         {
             auto part=r; part.region=Region2D(x,y,min(4,r.targetWidth-x),min(3,r.targetHeight-y));
             MosaicFrame piece;
-            enforce(tryAssembleMosaicOwned(sources,part,piece,metrics)==MosaicError.none);
+            enforce(assembleInto(piece,sources,part,metrics));
             const actual=bytes(piece);
             foreach (yy; 0 .. part.region.height) foreach (xx; 0 .. part.region.width)
             {
@@ -136,7 +146,7 @@ private size_t integration(ref JSONValue root) @safe
         }
         foreach (i; 0 .. 3) sources[i]=fixture(i,false);
         MosaicFrame other;
-        enforce(tryAssembleMosaicOwned(sources,r,other,metrics)==MosaicError.none && bytes(other)==expected,
+        enforce(assembleInto(other,sources,r,metrics) && bytes(other)==expected,
             "mosaic signed-stride layout equivalence");
         JSONValue record;
         record["width"]=JSONValue(r.targetWidth); record["height"]=JSONValue(r.targetHeight);
@@ -162,12 +172,12 @@ private void laws() @safe
         return consume(p.view(), typeof(p.view()).init)?MosaicTileStatus.ready:MosaicTileStatus.failed;
     };
     auto r=request(1,1,MosaicFilter.area); MosaicFrame frame; MosaicMetrics metrics;
-    enforce(tryAssembleMosaicOwned([source],r,frame,metrics)==MosaicError.none);
+    enforce(assembleInto(frame,[source],r,metrics));
     enforce(bytes(frame)==[188,188,188,255,1],"linear-light midpoint");
     // Hidden red cannot contaminate an adjacent opaque blue pixel.
     p=owner([255,0,0,0,0,0,255,255],2,1,4,true);
     r.filter=MosaicFilter.bilinear;
-    enforce(tryAssembleMosaicOwned([source],r,frame,metrics)==MosaicError.none);
+    enforce(assembleInto(frame,[source],r,metrics));
     enforce(bytes(frame)==[0,0,255,128,1],"premultiplied filtering halo");
     // NoData on a zero bilinear tap must not exclude an exact center sample.
     p=owner([0,0,0,255,255,0,0,255],2,1,4,false);
@@ -176,15 +186,15 @@ private void laws() @safe
         return consume(p.view(),mask.view())?MosaicTileStatus.ready:MosaicTileStatus.failed;
     };
     r=request(2,1,MosaicFilter.bilinear);
-    enforce(tryAssembleMosaicOwned([source],r,frame,metrics)==MosaicError.none);
+    enforce(assembleInto(frame,[source],r,metrics));
     enforce(bytes(frame)==[0,0,0,255,1,0,0,0,0,0],"zero-tap validity and valid black");
     r=request(1,1,MosaicFilter.area);
-    enforce(tryAssembleMosaicOwned([source],r,frame,metrics)==MosaicError.none && bytes(frame)==[0,0,0,0,0]);
+    enforce(assembleInto(frame,[source],r,metrics) && bytes(frame)==[0,0,0,0,0]);
     source.read=(size_t level,size_t x,size_t y,scope MosaicTileConsumer consume) @safe {
         auto transparent=owner([255,1,93,0,17,255,1,0],2,1,4,false);
         return consume(transparent.view(),typeof(mask.view()).init)?MosaicTileStatus.ready:MosaicTileStatus.failed;
     };
-    enforce(tryAssembleMosaicOwned([source],r,frame,metrics)==MosaicError.none && bytes(frame)==[0,0,0,0,1]);
+    enforce(assembleInto(frame,[source],r,metrics) && bytes(frame)==[0,0,0,0,1]);
 }
 
 private size_t failures() @safe
@@ -192,20 +202,21 @@ private size_t failures() @safe
     MosaicSource[] sources=[fixture(0,false)];
     auto r=request(11,9,MosaicFilter.bilinear);
     MosaicFrame frame; MosaicMetrics metrics;
-    enforce(tryAssembleMosaicOwned(sources,r,frame,metrics)==MosaicError.none);
+    enforce(assembleInto(frame,sources,r,metrics));
     auto retained=frame;
     const before=bytes(frame), work=metrics.workBytes, reads=metrics.tileReads, taps=metrics.sourceSamples;
     size_t checks;
     void check(MosaicError expected) @safe
     {
-        enforce(tryAssembleMosaicOwned(sources,r,frame,metrics)==expected,"mosaic error classification");
+        const failed=tryAssembleMosaicOwned(sources,r,metrics);
+        enforce(failed.hasError && failed.error()==expected,"mosaic error classification");
         enforce(bytes(frame)==before && bytes(retained)==before && frame.region==retained.region,
             "mosaic atomic failure");
         ++checks;
     }
     --r.maxResultBytes; check(MosaicError.resultExceedsBudget); ++r.maxResultBytes;
     r.maxWorkBytes=work-1; check(MosaicError.workExceedsBudget); r.maxWorkBytes=work;
-    enforce(tryAssembleMosaicOwned(sources,r,frame,metrics)==MosaicError.none && bytes(frame)==before);
+    enforce(assembleInto(frame,sources,r,metrics) && bytes(frame)==before);
     r.maxSourceSamples=taps-1; check(MosaicError.sampleBudgetExceeded); r.maxSourceSamples=100_000_000;
     r.maxTileReads=reads-1; check(MosaicError.tileBudgetExceeded); r.maxTileReads=100_000;
     r.region=Region2D(10,0,2,1); check(MosaicError.invalidRequest); r.region=retained.region;
@@ -267,7 +278,7 @@ private size_t failures() @safe
     };
     r=request(1UL<<30,1UL<<30,MosaicFilter.nearest);
     r.region=Region2D((1UL<<30)-4,(1UL<<30)-4,2,2); r.maxResultBytes=20;
-    enforce(tryAssembleMosaicOwned(sources,r,frame,metrics)==MosaicError.none);
+    enforce(assembleInto(frame,sources,r,metrics));
     enforce(metrics.resultBytes==20 && metrics.tileReads==1 && metrics.copiedPixels==0 &&
         loaded==1 && active==0 && peak==1);
     enforce(bytes(retained)==before,"retained output survives successful replacement");
@@ -275,7 +286,8 @@ private size_t failures() @safe
     r=request(1,1,MosaicFilter.area); r.maxSourceSamples=1_000_000;
     loaded=0;
     const preserved=bytes(frame);
-    enforce(tryAssembleMosaicOwned(sources,r,frame,metrics)==MosaicError.sampleBudgetExceeded &&
+    const overBudget=tryAssembleMosaicOwned(sources,r,metrics);
+    enforce(overBudget.hasError && overBudget.error()==MosaicError.sampleBudgetExceeded &&
         loaded==0 && bytes(frame)==preserved);
     return checks+2;
 }
@@ -291,7 +303,7 @@ void checkMosaic(ref JSONValue root) @safe
     auto many=new MosaicSource[16]; many[]=source;
     auto r=request(256,16,MosaicFilter.nearest);
     MosaicFrame frame; MosaicMetrics metrics;
-    enforce(tryAssembleMosaicOwned(many,r,frame,metrics)==MosaicError.none && metrics.tileReads==0);
+    enforce(assembleInto(frame,many,r,metrics) && metrics.tileReads==0);
     enforce(metrics.workBytes==6_029_952 && metrics.workBytes<=8*1024*1024);
     root["mosaic_peak_work_bytes"]=JSONValue(metrics.workBytes);
 }
@@ -328,12 +340,12 @@ void benchmarkMosaic(bool fractional=false)
         auto r=request(512,512,filter);
         if (fractional) {r.targetWidth=513; r.targetHeight=517;}
         MosaicFrame frame; MosaicMetrics metrics;
-        enforce(tryAssembleMosaicOwned(sources[0..n],r,frame,metrics)==MosaicError.none);
+        enforce(assembleInto(frame,sources[0..n],r,metrics));
         double[] times; ulong checksum;
         foreach(repeat;0..5)
         {
             const start=MonoTime.currTime;
-            enforce(tryAssembleMosaicOwned(sources[0..n],r,frame,metrics)==MosaicError.none);
+            enforce(assembleInto(frame,sources[0..n],r,metrics));
             times~=(MonoTime.currTime-start).total!"nsecs"/1e6;
             const data=bytes(frame); foreach(value;data)checksum+=value;
         }

@@ -162,7 +162,7 @@ private void checkLazyWindows(ref JSONValue root)
             auto predecessor=new size_t[w*h];
             size_t[256] path;
             const before=GC.stats().allocatedInCurrentThread;
-            enforce(search.reset(seeds[],domain)==PathSearchError.none);
+            enforce(search.reset(seeds[],domain).hasValue);
             enforce(search.costEvaluations==2&&!search.epochCleared);
             foreach(yy;0..h)foreach(xx;0..w) {
                 const global=(y+yy)*width+x+xx,local=yy*w+xx;
@@ -178,7 +178,7 @@ private void checkLazyWindows(ref JSONValue root)
                 actual[local]=isFinite(a)?a:-1;predecessor[local]=p;
             }
             enforce(GC.stats().allocatedInCurrentThread==before,"Lazy/reset allocated");
-            enforce(search.error==PathSearchError.none&&search.costEvaluations==search.touchedCells&&search.touchedCells<=w*h);
+            enforce(search.status().hasValue&&search.costEvaluations==search.touchedCells&&search.touchedCells<=w*h);
             enforce(owned.storageBytes==costs.length*8+w*h*19&&search.storageBytes==256*27);
             JSONValue entry;entry["width"]=JSONValue(w);entry["height"]=JSONValue(h);
             entry["connectivity"]=JSONValue(connectivity==PathConnectivity.eight?8:4);

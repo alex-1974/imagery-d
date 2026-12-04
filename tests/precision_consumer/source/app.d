@@ -13,7 +13,7 @@ import std.string : split, strip;
 import raster :
     OwnedByteResource, PlaneByteLayout, RasterLease, Region2D,
     tryAdoptMallocResource, tryImportOwnedRaster;
-import imagery : Levels, LevelsError, tryLevelsOwned;
+import imagery : Result, Levels, LevelsError, tryLevelsOwned;
 
 private union Float32Bits
 {
@@ -55,18 +55,18 @@ private uint evaluate(T)(
     auto input = oneSample!T(value);
     bool[1] channels = [affected];
     const roi = Region2D(0, 0, 1, 1);
-    RasterLease!float output;
-    LevelsError result;
+    Result!(RasterLease!float, LevelsError) result;
     if (maskWeight >= 0)
     {
         auto mask = oneSample!ubyte(cast(ubyte)maskWeight);
         result = tryLevelsOwned!T(input.view(), roi, channels[],
-            settings, mask.view(), float.sizeof, output);
+            settings, mask.view(), float.sizeof);
     }
     else
         result = tryLevelsOwned!T(input.view(), roi, channels[],
-            settings, float.sizeof, output);
-    need(result == LevelsError.none, "one-sample status");
+            settings, float.sizeof);
+    need(result.hasValue, "one-sample status");
+    RasterLease!float output = result.value();
     scope auto view = output.view();
     float observed;
     need(view.trySample(0, 0, 0, observed), "read one-sample result");

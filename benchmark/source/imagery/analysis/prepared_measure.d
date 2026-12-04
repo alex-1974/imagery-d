@@ -15,7 +15,7 @@ void runCannyWorkspaceBench(size_t size,size_t repeats)
     auto input=new float[size*size];
     foreach(y;0..size)foreach(x;0..size)input[y*size+x]=cast(float)((x*37+y*17+x*y%97)&255)/255;
     auto expected=new ubyte[input.length],edges=new ubyte[input.length];
-    canny(input,size,size,.15f,.3f,expected);
+    enforce(canny(input,size,size,.15f,.3f,expected).hasValue);
     CannyWorkspace workspace;
     const begin=MonoTime.currTime;workspace.prepare(size,size);
     const setup=(MonoTime.currTime-begin).total!"nsecs";
@@ -24,8 +24,8 @@ void runCannyWorkspaceBench(size_t size,size_t repeats)
         long[] timings;ulong allocated,checksum;
         foreach(run;0..repeats+1) {
             const before=GC.stats().allocatedInCurrentThread,start=MonoTime.currTime;
-            if(prepared)enforce(workspace.tryRun(input,size,size,.15f,.3f,edges)==CannyWorkerError.none);
-            else canny(input,size,size,.15f,.3f,edges);
+            if(prepared)enforce(workspace.tryRun(input,size,size,.15f,.3f,edges).hasValue);
+            else enforce(canny(input,size,size,.15f,.3f,edges).hasValue);
             const elapsed=(MonoTime.currTime-start).total!"nsecs";
             const bytes=GC.stats().allocatedInCurrentThread-before;
             enforce(edges==expected,"Prepared Canny differs from finite scalar reference");
@@ -61,7 +61,7 @@ void runEpochBench(size_t size,size_t repeats)
             const resetStart=MonoTime.currTime;
             const error=search.reset(seed[],window);
             const elapsed=(MonoTime.currTime-resetStart).total!"nsecs";
-            enforce(error==PathSearchError.none);
+            enforce(error.hasValue);
             if(search.epochCleared){wrapTotal+=elapsed;++wraps;}else {normalTotal+=elapsed;++ordinary;}
         }
         const queryStart=MonoTime.currTime;
@@ -70,7 +70,7 @@ void runEpochBench(size_t size,size_t repeats)
             // The graph and seed move, so every request is actual new work.
             const shift=(size-edge)?i%(size-edge+1):0;
             seed[0]=shift*size+shift;
-            enforce(search.reset(seed[],Region2D(shift,shift,edge,edge))==PathSearchError.none);
+            enforce(search.reset(seed[],Region2D(shift,shift,edge,edge)).hasValue);
             const target=(shift+edge/4)*size+shift+edge/4;
             enforce(search.advance(target));checksum+=search.distanceTo(target);calls+=search.costEvaluations;
         }

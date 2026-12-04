@@ -84,8 +84,8 @@ still accepts two RGB8 sources and u8 weights; quantization/association and
 an owned multi-source RGBA result are not silently added by this policy.
 
 For the two-source validity helper, `bothInvalid` preserves the previous
-`ValidityDecision`, which may still be valid. Use the returned status before
-reading the decision; `.init` status is `notAttempted`.
+`ValidityDecision`, which may still be valid. Check the returned `bool` before
+reading the decision; a `false` return means no usable decision.
 
 ## Provenance to retain with a weight field
 

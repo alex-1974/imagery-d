@@ -28,7 +28,7 @@ shape checks; generic operations validate their actual input requirements.
 Geo/sensor-specific metadata and source pipelines remain optional extensions
 of the accepted M1/M2 architecture, not prerequisites for basic filters,
 levels/curves, histogram/analysis, transformations or layer compositing.
-See [the 2026-10-17 scope correction](docs/research/general-image-processing-scope-correction-2026-10-17.md)
+See [the 2026-10-17 scope correction](https://github.com/alex-1974/imagery-d-research/blob/master/docs/general-image-processing-scope-correction-2026-10-17.md)
 for the responsibility matrix and disposition of specialized R-IM-02d research.
 
 The architecture must support both interactive display workloads and later

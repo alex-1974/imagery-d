@@ -5,6 +5,7 @@ segmentation. Import the feature engine, color SLIC and region-graph modules
 directly when those operations are needed.
 +/
 module imagery;
+public import imagery.result;
 public import imagery.presentation.levels;
 public import imagery.presentation.brightness_contrast;
 public import imagery.presentation.exposure_curves;

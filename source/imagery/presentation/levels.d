@@ -12,6 +12,7 @@ import raster :
     Region2D, WritableRasterView, tryAdoptMallocResource,
     tryImportOwnedRaster;
 import std.math : pow, sqrt;
+import imagery.result : Result, rasterSuccess;
 
 /++
  Settings for a scalar normalized-channel Levels adjustment.
@@ -68,21 +69,15 @@ struct Levels
 /++
  Outcome for owned-result Levels processing.
 
- `.init` is `notAttempted`: default-initialized statuses never mean
- success. A call succeeds only when it returns `none`. No public method
- returns `notAttempted`. Callers must inspect the returned status, not
- infer success from the current value of their destination owner.
- `resultExceedsBudget` means the new float pixel payload alone would
+ `tryLevelsOwned` returns `Result!(RasterLease!float, LevelsError)`. A call
+ succeeds only when the result holds a value; a default-initialized result
+ is empty, never success. `resultExceedsBudget` means the new float pixel payload alone would
  exceed the caller limit. `allocationFailure` includes detected
  length/stride overflow, malloc failure or failed raster import.
  Ordinary runtime allocation exceptions and OOM errors are not caught.
 +/
 enum LevelsError : ubyte
 {
-    /// Default status, not returned by the operation.
-    notAttempted,
-    /// Full, successful publication of the independently owned result.
-    none,
     /// Borrowed source is empty or structurally invalid.
     invalidSource,
     /// Requested nonempty ROI is outside the source.
@@ -158,7 +153,7 @@ private bool tryCreateOwnedMallocBytes(
 // owned-result publisher. Error precedence: source, ROI, selected channels,
 // Levels parameters, then optional editing-selection mask.
 
-private LevelsError validateLevels(T)(
+private Result!(void, LevelsError) validateLevels(T)(
     scope RasterView!T pixels,
     Region2D roi,
     scope const(bool)[] affected,
@@ -168,15 +163,16 @@ private LevelsError validateLevels(T)(
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(void, LevelsError);
     if (pixels.planeCount == 0 || pixels.width == 0 ||
         pixels.height == 0)
-        return LevelsError.invalidSource;
+        return R.failure(LevelsError.invalidSource);
 
     if (!contains(roi, pixels.width, pixels.height))
-        return LevelsError.invalidRegion;
+        return R.failure(LevelsError.invalidRegion);
 
     if (affected.length != pixels.planeCount)
-        return LevelsError.invalidChannelSelection;
+        return R.failure(LevelsError.invalidChannelSelection);
 
     if (!finite(settings.inputBlack) ||
         !finite(settings.inputWhite) ||
@@ -188,20 +184,20 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
         settings.outputBlack < 0.0 ||
         settings.outputWhite > 1.0 ||
         !(settings.outputBlack <= settings.outputWhite))
-        return LevelsError.invalidParameters;
+        return R.failure(LevelsError.invalidParameters);
 
     if (hasSelection && (selection.planeCount != 1 ||
         selection.width != pixels.width ||
         selection.height != pixels.height))
-        return LevelsError.invalidMask;
+        return R.failure(LevelsError.invalidMask);
 
-    return LevelsError.none;
+    return R.success();
 }
 
 // Private destination execution. The owned public API guarantees a newly
 // allocated, non-aliasing output; this loop is never exported as a public
 // caller-destination operation. Returned late errors discard the temporary.
-private LevelsError executeLevelsInto(T)(
+private Result!(void, LevelsError) executeLevelsInto(T)(
     scope RasterView!T pixels,
     Region2D roi,
     scope const(bool)[] affected,
@@ -212,9 +208,10 @@ private LevelsError executeLevelsInto(T)(
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(void, LevelsError);
     const preflight = validateLevels!T(
         pixels, roi, affected, settings, selection, hasSelection);
-    if (preflight != LevelsError.none)
+    if (preflight.hasError)
         return preflight;
 
     // Only our private owner factory supplies this destination. An
@@ -223,7 +220,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
     if (destination.planeCount != pixels.planeCount ||
         destination.width != roi.width ||
         destination.height != roi.height)
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
 
     // Both thresholds are finite, but their *difference* may overflow
     // double (for example [-double.max, +double.max]). Preserve the
@@ -248,14 +245,14 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
         {
             ubyte coverage;
             if (!selection.trySample(0, x, y, coverage))
-                return LevelsError.sampleFailure;
+                return R.failure(LevelsError.sampleFailure);
             strength = cast(double)coverage / 255.0;
         }
         foreach (channel; 0 .. pixels.planeCount)
         {
             T raw;
             if (!pixels.trySample(channel, x, y, raw))
-                return LevelsError.sampleFailure;
+                return R.failure(LevelsError.sampleFailure);
 
             const original = normalized(raw);
             double result = original;
@@ -290,25 +287,24 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
             }
             if (!destination.trySetSample(
                     channel, x - roi.x, y - roi.y, cast(float)result))
-                return LevelsError.sampleFailure;
+                return R.failure(LevelsError.sampleFailure);
         }
     }
 
-    return LevelsError.none;
+    return R.success();
 }
 
 /++
  Internal owner/payload publisher, called by the two documented public
  overloads. Produce one independently owned ROI-sized float Levels
- raster, preserving the prior published result on every returned failure.
+ raster, or classify why none was produced.
 
  The source and selection may be borrowed from any already retained raster-d
  owner. New result storage is always a separate malloc-backed resource imported
  into a raster-d RasterLease. Neither source nor selection storage is written.
 
- On success, published receives the new complete lease, replacing its previous
- owner through raster-d's reference-counted assignment. On failure, published
- is untouched. Late source/write failures discard the temporary result.
+ The result carries the new complete lease. Late source/write failures
+ discard the temporary result.
 
  `maxResultBytes` must be supplied by the consumer. It is a strict limit on
  the NEW ROI result's pixel payload only: roi.width * roi.height *
@@ -316,58 +312,57 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
  a result exactly equal to the limit succeeds. A smaller limit returns
  resultExceedsBudget before any allocation. The limit is NOT a bound on
  total process RSS, GC allocations, raster backing/metadata, source/mask
- residency, an already published owner or application I/O buffers. During a
- replacement call both old and new result payloads may be alive at once.
+ residency or application I/O buffers.
 
  Output is intentionally interleaved float samples with the same number of
  channels as source. Caller-chosen selection flags are forwarded without
  changing the mathematical model. No colour-space/alpha metadata is inferred.
 
  This operation may allocate or throw on runtime allocation failure.
- It is `@safe` through one reviewed malloc/adoption trust boundary but
+ It is `@safe` through reviewed malloc/adoption and Result-storage boundaries but
  promises neither `@nogc` nor `nothrow`. A returned allocationFailure
  applies to detected overflows, malloc failure and failed raster adoption.
 +/
-private LevelsError tryLevelsOwned(T)(
+private Result!(RasterLease!float, LevelsError) tryLevelsOwned(T)(
     scope RasterView!T pixels,
     Region2D roi,
     scope const(bool)[] affected,
     Levels settings,
     scope RasterView!ubyte selection,
     bool hasSelection,
-    size_t maxResultBytes,
-    ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
+    alias R = Result!(RasterLease!float, LevelsError);
     // All ordinary structural/semantic errors are classified without
     // allocating. An invalid source, ROI, gamma or mask cannot provoke an
     // unnecessary or huge output allocation first.
     const preflight = validateLevels!T(
         pixels, roi, affected, settings, selection, hasSelection);
-    if (preflight != LevelsError.none)
-        return preflight;
+    if (preflight.hasError)
+        return R.failure(preflight.error());
 
     const bands = pixels.planeCount;
 
     // Independently bound requested payload and signed raster strides.
     // After successful ROI validation, neither dimension can be zero.
     if (roi.width > size_t.max / roi.height)
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
     const count = roi.width * roi.height;
     if (bands > size_t.max / count / float.sizeof)
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
     const bytes = count * bands * float.sizeof;
     if (bytes > cast(size_t)ptrdiff_t.max)
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
     // Enforce the consumer's result payload budget before malloc or
     // allocating any plane-descriptor metadata.
     if (bytes > maxResultBytes)
-        return LevelsError.resultExceedsBudget;
+        return R.failure(LevelsError.resultExceedsBudget);
 
     OwnedByteResource owned;
     if (!tryCreateOwnedMallocBytes(bytes, owned))
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
 
     auto layouts = new PlaneByteLayout[](bands);
     foreach (c; 0 .. bands)
@@ -380,21 +375,19 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
     const imported = tryImportOwnedRaster!float(
         owned, layouts[], Region2D(0, 0, roi.width, roi.height), temporary);
     if (!imported.ok)
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
 
     bool writable;
     scope auto output = temporary.tryWritableView(writable);
     if (!writable)
-        return LevelsError.allocationFailure;
+        return R.failure(LevelsError.allocationFailure);
 
     const status = executeLevelsInto!T(
         pixels, roi, affected, settings, selection, hasSelection, output);
-    if (status != LevelsError.none)
-        return status;
+    if (status.hasError)
+        return R.failure(status.error());
 
-    // The old owner is replaced ONLY after the entire operation succeeds.
-    published = temporary;
-    return LevelsError.none;
+    return rasterSuccess!LevelsError(temporary);
 }
 
 /++
@@ -419,9 +412,9 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
 
     The output is an interleaved `RasterLease!float`, sized exactly to the ROI,
     with the same channel count as the input. Source and mask (if any) are borrowed;
-    `published` is replaced only after full success. Previously published
-    ownership is unchanged on **returned** failures, including late sample
-    failures; no guarantee is made for exceptions or OOM Errors.
+    The result holds the new lease only after full success; a **returned**
+    failure, including a late sample failure, yields no lease. No guarantee
+    is made for exceptions or OOM Errors.
 
     `maxResultBytes` caps **only new pixel payload**, exactly
     ROI width * height * channel count * float.sizeof; it does not cover
@@ -435,21 +428,19 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
    affected = One Boolean per source channel; true applies Levels.
    settings = Finite Levels settings; `Levels.init` is invalid.
    maxResultBytes = Maximum new float output pixel payload, in bytes.
-   published = Existing or empty `RasterLease!float`, replaced only on
-   successful completion. Must remain live throughout the call.
 
   Returns:
-  `LevelsError.none` on success. Structural/parameter/ROI errors and a
-        too-small budget are classified before allocation; allocation/import
-        failure returns `allocationFailure` when it is returned normally.
-        No status implies success except `none`. In particular,
-        `LevelsError.init == LevelsError.notAttempted` is NOT a success.
+  `Result!(RasterLease!float, LevelsError)`: the new lease on success.
+        Structural/parameter/ROI errors and a too-small budget are classified
+        before allocation; allocation/import failure returns
+        `allocationFailure` when it is returned normally. A default-
+        initialized result is empty, not success.
 
   Complexity:
-  O(ROI pixels * input channels), O(ROI pixels * channels)
-    new owned float payload plus descriptor metadata.
+  O(ROI pixels * channels) time. The result is a new owned float payload
+    plus descriptor metadata.
 
-  Examples:
+  Example:
   ---
     import core.stdc.stdlib : malloc;
     import raster : OwnedByteResource, PlaneByteLayout, RasterLease,
@@ -468,11 +459,11 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
         assert(writable && writer.trySetSample(0, 0, 0, 128));
     }
     bool[1] chosen = [true];
-    RasterLease!float output;
     auto status = tryLevelsOwned!ubyte(
         input.view(), Region2D(0, 0, 1, 1), chosen[],
-        Levels(0, 1, 1, 0, 1), float.sizeof, output);
-    assert(status == LevelsError.none);
+        Levels(0, 1, 1, 0, 1), float.sizeof);
+    assert(status.hasValue);
+    RasterLease!float output = status.value();
     scope auto view = output.view();
     float result;
     assert(view.trySample(0, 0, 0, result));
@@ -482,19 +473,18 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
  Throws:
  Runtime allocation exceptions and Errors are not caught. Preservation on returned failures does not promise recovery from fatal allocation failures.
 +/
-LevelsError tryLevelsOwned(T)(
+Result!(RasterLease!float, LevelsError) tryLevelsOwned(T)(
     scope RasterView!T pixels,
     Region2D roi,
     scope const(bool)[] affected,
     Levels settings,
-    size_t maxResultBytes,
-    ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
     return tryLevelsOwned!T(
         pixels, roi, affected, settings, RasterView!ubyte.init,
-        false, maxResultBytes, published);
+        false, maxResultBytes);
 }
 
 /++
@@ -515,36 +505,75 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
    settings = Valid finite Levels parameters.
    selection = Explicit single-plane, full-source-sized byte edit mask.
    maxResultBytes = Maximum new result float pixel payload in bytes.
-   published = Live previous/empty output owner; replaced only on success.
 
   Returns:
-  `LevelsError.none` on success; other returned errors preserve
-        `published`. Same ownership, resource, nonfinite and exception
+  The new lease on success, otherwise a `LevelsError`. Same ownership, resource, nonfinite and exception
         limitations as the unmasked overload.
 
  Throws:
  Runtime allocation exceptions and Errors are not caught. Preservation on returned failures does not promise recovery from fatal allocation failures.
 +/
-LevelsError tryLevelsOwned(T)(
+Result!(RasterLease!float, LevelsError) tryLevelsOwned(T)(
     scope RasterView!T pixels,
     Region2D roi,
     scope const(bool)[] affected,
     Levels settings,
     scope RasterView!ubyte selection,
-    size_t maxResultBytes,
-    ref RasterLease!float published)
+    size_t maxResultBytes)
 @safe
 if (is(T == ubyte) || is(T == ushort) || is(T == float))
 {
     return tryLevelsOwned!T(
         pixels, roi, affected, settings, selection,
-        true, maxResultBytes, published);
+        true, maxResultBytes);
+}
+
+/// Adjust only the second pixel: mask byte 0 keeps a pixel, 255 applies Levels.
+unittest
+{
+    // Build a 2x1 single-plane ubyte raster that holds `first` and `second`.
+    RasterLease!ubyte makePair(ubyte first, ubyte second)
+    {
+        auto memory = cast(ubyte*)malloc(2);
+        assert(memory !is null);
+        OwnedByteResource backing;
+        assert(tryAdoptMallocResource(memory, 2, backing));
+        PlaneByteLayout[] layout = [PlaneByteLayout(0, 2, 1)];
+        RasterLease!ubyte lease;
+        assert(tryImportOwnedRaster!ubyte(
+            backing, layout, Region2D(0, 0, 2, 1), lease).ok);
+        bool writable;
+        {
+            scope auto writer = lease.tryWritableView(writable);
+            assert(writable);
+            assert(writer.trySetSample(0, 0, 0, first));
+            assert(writer.trySetSample(0, 1, 0, second));
+        }
+        return lease;
+    }
+
+    auto input = makePair(64, 64);
+    auto mask = makePair(0, 255);
+    bool[1] chosen = [true];
+    // gamma 2 changes every pixel the mask selects.
+    auto status = tryLevelsOwned!ubyte(
+        input.view(), Region2D(0, 0, 2, 1), chosen[],
+        Levels(0, 1, 2, 0, 1), mask.view(), 2 * float.sizeof);
+    assert(status.hasValue);
+    RasterLease!float output = status.value();
+
+    scope auto view = output.view();
+    float kept, adjusted;
+    assert(view.trySample(0, 0, 0, kept));
+    assert(view.trySample(0, 1, 0, adjusted));
+    assert(kept > 0.2509f && kept < 0.2511f); // 64 / 255, unchanged
+    assert(adjusted > kept);                   // gamma 2 brightens the pixel
 }
 
 
 // Executable copy of the unmasked Ddoc consumer example above. The larger
 // independent DUB consumer covers layouts, masks, source types and ROI laws.
-/// Exercise the public operation and its explicit result status.
+// Exercise the public operation and its explicit result status.
 unittest
 {
     auto memory = cast(ubyte*)malloc(1);
@@ -561,11 +590,11 @@ unittest
         assert(writable && writer.trySetSample(0, 0, 0, 128));
     }
     bool[1] chosen = [true];
-    RasterLease!float output;
     auto status = tryLevelsOwned!ubyte(
         input.view(), Region2D(0, 0, 1, 1), chosen[],
-        Levels(0, 1, 1, 0, 1), float.sizeof, output);
-    assert(status == LevelsError.none);
+        Levels(0, 1, 1, 0, 1), float.sizeof);
+    assert(status.hasValue);
+    RasterLease!float output = status.value();
     scope auto view = output.view();
     float result;
     assert(view.trySample(0, 0, 0, result));

@@ -142,7 +142,7 @@ provenance, as does a thrown exception. Callback `Exception`s map to
 malloc/raster adoption can report it. An immutable metadata allocation can throw
 an allocation Error without replacing the prior frame.
 
-`MosaicError.init` is `notAttempted`; `MosaicFilter.init` is unspecified, source
+A default `Result!(MosaicFrame, MosaicError)` is empty, not success; `MosaicFilter.init` is unspecified, source
 and request defaults are incomplete, and `MosaicFrame.init` is empty. A metrics
 default is a zero receipt, not proof of success. The `out` metrics parameter
 resets on entry and reports attempted work even on failure. Source provenance
