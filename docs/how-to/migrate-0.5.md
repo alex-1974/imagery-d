@@ -1,7 +1,7 @@
 # Move from v0.4.0 to the 0.5.0 API
 
-The 0.5.0 interface is an unreleased pre-1.0 compatibility change. Use a
-consistent 0.5.0 candidate/develop checkout for the library and examples;
+The 0.5.0 interface is a pre-1.0 compatibility change. Use the same
+v0.5.0 source checkout for the library and examples;
 v0.4.0 retains its original interface and versioned reference.
 
 ## Check an operation's Result

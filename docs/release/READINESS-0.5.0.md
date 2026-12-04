@@ -3,6 +3,13 @@
 This record describes qualification, not an actual release. The source
 baseline and stabilization sequence are in [the plan](PLAN-0.5.0.md).
 
+The `6692b08` technical candidate passed all seven exact-head PR workflows
+and twelve clean cells; both initial and isolated validation runs are recorded
+in #233. The annotated freeze/api-0.5.0 checkpoint retains that API. The
+[publication procedure](PUBLISH-0.5.0.md) now defines final metadata/workflow
+qualification and post-publication acceptance. Every final publication head
+must pass again; the checkpoint's results do not waive those checks.
+
 | Gate | Required candidate evidence |
 | --- | --- |
 | Integration | PR #232 merged into GitHub develop; release/0.5 starts at that integrated state. |

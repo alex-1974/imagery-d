@@ -14,10 +14,10 @@ result can use your existing buffers or needs an independently owned raster.
 | What does a term mean here? | [Glossary](glossary.md) |
 | What are the numerical and performance limits? | [Accuracy and validation](accuracy-and-validation.md) |
 
-These guides follow the unreleased development API (0.5.0). The
+These guides describe v0.5.0. The
 [migration guide](how-to/migrate-0.5.md) explains the changes from v0.4.0. The
-[v0.4.0 reference](https://alex-1974.github.io/imagery-d/v0.4.0/) describes the
-earlier released interface. For this checkout's complete contracts, run
+[v0.5.0 reference](https://alex-1974.github.io/imagery-d/v0.5.0/) contains the
+complete contracts for that release. To build this checkout's reference, run
 `bash tools/build-docs.sh` from the repository root
 and open `build/ddox/site/index.html`.
 

@@ -1,5 +1,9 @@
 # v0.5.0 source release plan
 
+Publication preparation follows the maintainer's 2026-12-04 continuation
+request; see [the version-specific procedure](PUBLISH-0.5.0.md). The candidate
+history below remains distinct from actual publication and its later record.
+
 ## Scope and identity
 
 This is an unreleased pre-1.0 minor candidate after v0.4.0. It changes source

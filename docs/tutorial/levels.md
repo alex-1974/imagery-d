@@ -7,8 +7,8 @@ blue numerically.
 
 ## Run the example
 
-This program uses the development API (0.5.0, unreleased). Follow
-[installation](../how-to/install.md) to select `develop`, then replace the application's
+This program uses v0.5.0. Follow
+[installation](../how-to/install.md) to select that version, then replace the application's
 `source/app.d` with this program. Run it with `dub run` so the assertions execute.
 The small `makeRgb` function creates test pixels through raster-d; a decoder
 would normally supply the input owner.
