@@ -56,6 +56,23 @@ Release materialization reference. Both older DMD default unit suites pass
 locally with the non-inlined extraction boundary; the current hosted head
 must be requalified rather than inheriting the failed candidate's status.
 
+## Consumer JSON projection
+
+At `bb42a9c`, eleven of twelve clean cells pass, including the corrected
+older-DMD default unit suites. DMD 2.112.1 still fails the Release
+materialization consumer while its JSON-producing functions extract full
+Result payloads through inlined getters. GDB reproduces the failure locally
+in the caller's array-append path. The same complete-value boundary is now
+used in the consumer before projecting payloads into JSON. RGB array and
+native-plane payloads are extracted once before iteration; all sample,
+metadata and rollback assertions remain unchanged.
+
+The corrected local DMD 2.112.1 Release reference passes all 193 cases /
+20,991 pixels, four real JPEG regions, 34 failure/rollback checks and GDAL
+handoff. This is a consumer use of the documented boundary, not a change to
+the numerical oracle or a claim that arbitrary upstream Result composition
+is repaired. The final hosted candidate must pass all twelve cells again.
+
 This is separate from the constructor safety-inference limit and the
 [chained temporary cleanup case](result-temporary-cleanup-2026-12-04.md).
 Review/removal requires the reduced direct form and actual convenience
