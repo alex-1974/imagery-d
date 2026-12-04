@@ -58,4 +58,7 @@ own ImageOpenResult and decoder errors.
 On the qualified newer frontend, copying a whole Result containing an owner
 still has an upstream SumType safety-inference limitation. Extract the owner
 with `value()` and copy that retained owner when another reference is needed.
+Keep owning Results in named local variables before checking them; the
+qualified DMD 2.111 Release consumer uses an explicit scope to avoid an
+observed temporary-cleanup crash in a chained predicate expression.
 See [the exact construction boundary and compiler probes](../result-ownership.md).

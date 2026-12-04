@@ -101,6 +101,22 @@ jobs:
             bash tools/verify-archived-consumer.sh release "${{ matrix.configuration }}" \
               2>&1 | tee build/release-qualification/archive.log
           fi
+      - uses: actions/setup-python@v6
+        if: matrix.configuration == 'default'
+        with:
+          python-version: '3.14'
+      - name: Materialization and Result lifetime reference in Release
+        if: matrix.configuration == 'default'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gdal-bin
+          python -m pip install -r tests/materialization/requirements.txt
+          dub build --root=tests/materialization --compiler="$DC" --build=release --force \
+            2>&1 | tee build/release-qualification/materialization-build.log
+          python tools/verify-materialization.py tests/materialization/materialization-consumer \
+            2>&1 | tee build/release-qualification/materialization.log
       - name: Retain exact dependency and failure evidence
         if: always()
         uses: actions/upload-artifact@v4
