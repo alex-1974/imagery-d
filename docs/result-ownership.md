@@ -68,6 +68,17 @@ The retained [integration reproducer and workaround](https://github.com/alex-197
 describe the exact boundary; a small standalone probe did not reproduce it.
 This is not a blanket qualification of arbitrary temporary expressions.
 
+Older DMD versions also need a separate complete-value boundary when a large
+composite Result is projected into a smaller owner Result. A named payload
+alone is insufficient on DMD 2.111.0/2.112.1: forced inlining of the getter can
+overwrite the smaller return buffer. The float/byte materialization wrappers
+therefore use a private, non-inlined, safe complete-payload copy before
+extracting the raster. No new trusted code or global compiler flag is added.
+The retained `tests/api_contract/result_projection_runtime.d` reproduces the
+boundary and checks the working form across the release matrix. Custom
+consumer projections on those compilers require the same care; this does not
+repair arbitrary error-d composition upstream.
+
 ## Regression and removal checks
 
 `tools/verify-api-probes.sh` compiles the existing public positive controls and

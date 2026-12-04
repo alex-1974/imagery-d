@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Keep full composite Result copies separate from smaller raster returns to
+  avoid stack corruption in the older supported DMD versions. Qualify float
+  and byte materialization convenience wrappers explicitly, including owner
+  retention after Result destruction.
+
 - Restore the complete Ddoc gate after the Result migration and reattach the
   `RegionQuality` example to its type. Align installation, examples and
   tutorials with the unreleased development API; link v0.4.0 instructions
