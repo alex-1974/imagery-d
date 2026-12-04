@@ -6,10 +6,11 @@ This is an unreleased pre-1.0 minor candidate after v0.4.0. It changes source
 compatibility through the public Result migration. It establishes neither a
 stable ABI nor v1 compatibility. The feature source is integration PR
 [#232](https://github.com/alex-1974/imagery-d/pull/232), head
-`850650748ca33a40d4824d722ac8ad37a1bc3369`.
+`288cb31f99263fcda45398459668c801a6cb62da`.
+The qualified merge `c582c7f561de73dcaa8139080767aff8045658a4` is the
+feature baseline and annotated freeze/feature-0.5.0 checkpoint.
 
-After that PR is qualified and merged, start `release/0.5` at its integrated
-develop commit and annotate `freeze/feature-0.5.0` there. Stabilization may
+`release/0.5` starts at that integrated develop commit. Stabilization may
 correct contracts, tests, documentation, packaging and CI. New features stay
 on develop. Do not move an existing checkpoint.
 
