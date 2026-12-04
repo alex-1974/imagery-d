@@ -1,18 +1,17 @@
 # Add imagery-d to a DUB application
 
-These instructions and the linked examples use the unreleased development API
-(0.5.0). Until imagery-d is registered on DUB, use a source checkout. The
+These instructions and the linked examples use v0.5.0. Until imagery-d is registered on DUB, use a source checkout. The
 commands below place the library and application next to each other:
 
 ```sh
-git clone --branch develop --depth 1 https://github.com/alex-1974/imagery-d.git
+git clone --branch v0.5.0 --depth 1 https://github.com/alex-1974/imagery-d.git
 mkdir -p image-example/source
 cd image-example
 ```
 
 For the released v0.4.0 interface, follow its
 [tagged README](https://github.com/alex-1974/imagery-d/blob/v0.4.0/README.md).
-Its output-parameter APIs differ from the development `Result` APIs.
+Its output-parameter APIs differ from the v0.5.0 `Result` APIs.
 
 Create `dub.sdl` in the application directory:
 

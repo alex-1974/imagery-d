@@ -9,7 +9,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULTS = ("README.md", "docs/tutorial/levels.md", "docs/how-to/features.md")
+DEFAULTS = ("README.md", "docs/tutorial/levels.md", "docs/how-to/features.md",
+            "docs/how-to/migrate-0.5.md")
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("documents", nargs="*", default=list(DEFAULTS))
 parser.add_argument("--compiler", default=os.environ.get("DC", "dmd"))

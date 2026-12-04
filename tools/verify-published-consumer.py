@@ -17,13 +17,16 @@ def main():
     parser.add_argument("--checksums", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--compiler", required=True)
+    parser.add_argument("--baseline", type=Path,
+                        help="Dependency snapshot; defaults to the requested version")
     args = parser.parse_args()
     if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
         raise ValueError("expected exact release version")
     verify_checksum(args.archive, args.checksums)
     fixture = Path(__file__).resolve().parent.parent / "tests/archive_consumer/source/app.d"
-    baseline = json.loads((Path(__file__).resolve().parent.parent /
-                           "docs/release/DEPENDENCIES-0.4.0.json").read_text())
+    baseline_path = args.baseline or (Path(__file__).resolve().parent.parent /
+                                     f"docs/release/DEPENDENCIES-{args.version}.json")
+    baseline = json.loads(baseline_path.read_text())
     with tempfile.TemporaryDirectory(prefix="imagery-published-consumer-") as directory:
         scratch = Path(directory)
         sources = scratch / "extracted"

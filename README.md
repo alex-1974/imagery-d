@@ -8,7 +8,7 @@ applications. The processing core works on the decoded pixels you supply.
 
 ## Status
 
-The current release is [v0.4.0](https://github.com/alex-1974/imagery-d/releases/tag/v0.4.0).
+The current release is [v0.5.0](https://github.com/alex-1974/imagery-d/releases/tag/v0.5.0).
 The library is pre-1.0: source compatibility may change between minor releases;
 no stable ABI is promised. The package is not registered on DUB yet.
 
@@ -19,11 +19,10 @@ See the [changelog](CHANGELOG.md) for versioned changes.
 
 ## Install
 
-These examples describe the development API (0.5.0, unreleased). Clone that
-source alongside your DUB application:
+These examples use v0.5.0. Clone that source alongside your DUB application:
 
 ```sh
-git clone --branch develop --depth 1 https://github.com/alex-1974/imagery-d.git
+git clone --branch v0.5.0 --depth 1 https://github.com/alex-1974/imagery-d.git
 ```
 
 For the released v0.4.0 API, use the
@@ -41,8 +40,7 @@ working only with decoded pixels; see [installation and configurations](docs/how
 ## A first example
 
 Blur a 2-by-2 grayscale image with a Gaussian standard deviation of one pixel.
-This example uses the interface of the development branch (0.5.0, not yet
-released), where every image operation returns a result. In v0.4.0 the same call
+Gaussian blur returns a Result in v0.5.0. In v0.4.0 the same call
 is `gaussianBlur(image, 2, 2, 1.0f, softened);` and returns nothing, so leave out
 the two lines that use `status`.
 
@@ -62,7 +60,7 @@ void main() @safe
 ```
 
 Supply a separate destination with room for every sample and a finite positive
-sigma. In the development branch every operation returns a result. `hasValue`
+sigma. For these buffer-writing primitives, `hasValue`
 means it ran; otherwise `error()` tells you why (`ImageOpError`: a wrong size, a
 short output array, a parameter out of range or not finite). These errors are
 found before anything is written, so the output stays untouched. Only
@@ -97,7 +95,7 @@ File-format and layout limits are described in the [I/O guide](docs/how-to/image
   [Levels tutorial](docs/tutorial/levels.md), [installation](docs/how-to/install.md).
 - **Understand the data:** [pixels, masks and ownership](docs/concepts/image-data.md),
   [glossary](docs/glossary.md).
-- **Look up a released contract:** [v0.4.0 API reference](https://alex-1974.github.io/imagery-d/v0.4.0/).
+- **Look up a contract:** [v0.5.0 API reference](https://alex-1974.github.io/imagery-d/v0.5.0/).
   In a Git checkout, run `bash tools/build-docs.sh` and open `build/ddox/site/index.html`.
 - **Check numerical and performance limits:** [accuracy and validation](docs/accuracy-and-validation.md),
   [released benchmark evidence](https://github.com/alex-1974/imagery-d/tree/v0.4.0/docs/benchmarks).
