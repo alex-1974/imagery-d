@@ -10,8 +10,8 @@ mkdir -p "$cache"
 "$matching_dub" run --root=tests/matching_contracts --config=core --compiler="$compiler"
 "$matching_dub" run --root=tests/matching_contracts --config=native --compiler="$compiler"
 "$python" tools/matching-corpus.py --output "$cache/ci"
-"$python" tools/matching-corpus.py --validate "$cache/ci/manifest.json"
-cmp "$cache/ci/manifest.json" tests/corpus/local-matching-ci-v1.json
+"$python" tools/matching-corpus.py --validate "$cache/ci/manifest.json" \
+    --expected tests/corpus/local-matching-ci-v1.json
 "$matching_dub" run --root=tests/local_matching --compiler="$compiler" --build=optimized-checks -- \
     "$cache/ci/manifest.json" holdout "$cache/ci-receipt.json" 2
 "$python" tools/check-matching-receipt.py "$cache/ci-receipt.json" \

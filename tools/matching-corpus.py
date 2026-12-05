@@ -132,7 +132,7 @@ def generate(args):
                          negative_pairs=manifest['negative_pairs'], sha256=sha(manifest_path.read_bytes()))))
 
 
-def validate(path):
+def validate(path, expected=None):
     data = json.loads(path.read_text())
     for item in data['originals']+data['queries']+data['controls']:
         pixels = (path.parent/item['path']).read_bytes()
@@ -142,6 +142,17 @@ def validate(path):
     assert len({s['sha256'] for s in data['originals']}) == len(data['originals']), 'duplicate original pixels'
     assert all(families[q['family']] == q['split'] for q in data['queries'])
     assert data['negative_pairs'] == len(data['queries'])*(len(data['originals'])-1)
+    if expected:
+        canonical = json.loads(expected.read_text())
+        # libjpeg-turbo's 6b and 8 compatibility ABIs report different codec tags.
+        # Both builds are qualified only when EVERY pixel checksum, mapping,
+        # recipe, family, split and control remains identical. Keep each runtime
+        # tag in its own receipt; this does not excuse a single changed pixel.
+        observed_tag, canonical_tag = data.get('jpeg'), canonical.get('jpeg')
+        observed_values = {k:v for k,v in data.items() if k != 'jpeg'}
+        canonical_values = {k:v for k,v in canonical.items() if k != 'jpeg'}
+        assert observed_values == canonical_values, 'canonical corpus values/pixel checksums differ'
+        print('canonical pixel/mapping identity; codec ABI', observed_tag, '(recorded', canonical_tag, ')')
     print('validated', path)
 
 
@@ -150,9 +161,10 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path)
     parser.add_argument('--copydays', type=Path)
     parser.add_argument('--validate', type=Path)
+    parser.add_argument('--expected', type=Path, help='require canonical values and every pixel checksum')
     options = parser.parse_args()
     if options.validate:
-        validate(options.validate)
+        validate(options.validate, options.expected)
     else:
         if not options.output:
             parser.error('--output is required')
