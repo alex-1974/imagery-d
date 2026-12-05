@@ -92,7 +92,8 @@ File-format and layout limits are described in the [I/O guide](docs/how-to/image
 The current development checkout also offers opt-in image-channel sample, row
 and tile ranges through `import imagery.ranges;`. See [UFCS and ranges](docs/how-to/ufcs-and-ranges.md)
 for scoped borrowing, retained iteration and Phobos composition. These additions
-are not included in the v0.5.0 tag.
+are not included in the v0.5.0 tag. Direct owned Gaussian/nearest raster adapters
+are also available in development; see [raster composition](docs/how-to/raster-operators.md).
 
 ## Documentation
 

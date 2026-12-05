@@ -215,6 +215,9 @@ def check_example_pages(site):
         'ranges/ImageSamples': 'range categories',
         'ranges/ImageRows': 'Default traversals',
         'ranges/ImageTiles': 'Default traversals',
+        'raster_ops/ImageOperationLimits': 'explicit pixel and scratch budgets',
+        'raster_ops/tryGaussianBlurOwned': 'Compose blur, Levels and nearest',
+        'raster_ops/tryResizeNearestOwned': 'Select raw samples with UFCS',
     }
     failures = []
     for name, marker in families.items():
@@ -262,6 +265,8 @@ def check_ufcs_example_pages(site, examples=None):
             'mosaic/multiresolution/tryAssembleMosaicOwned': ['[source].tryAssembleMosaicOwned('],
             'ranges/tryRetainImageSamples': ['view.withImageSamples(', 'view.withImageRows(', 'view.withImageTiles(', 'image.tryRetainImageSamples(', 'image.tryRetainImageRows(', 'image.tryRetainImageTiles('],
             'ranges/tryCopyImageSamples': ['values.tryCopyImageSamples('],
+            'raster_ops/tryGaussianBlurOwned': ['input.view().tryGaussianBlurOwned(', 'toned.view().tryResizeNearestOwned('],
+            'raster_ops/tryResizeNearestOwned': ['input.view().tryResizeNearestOwned('],
         }
     failures = []
     for name, calls in examples.items():

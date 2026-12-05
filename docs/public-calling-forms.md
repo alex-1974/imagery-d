@@ -57,6 +57,7 @@ API reference; the compile probes below provide additional coverage.
 | `imagery.presentation.luminance_stretch` | RGB raster first | Clipped/unclipped and selected overloads in `ufcs_positive`; strict DIP1000 bundle regression |
 | `imagery.pyramid.overview_selection` | Overview slice first | `levels.trySelectOverviewLevel`; scoped const slices |
 | `imagery.pyramid.source_quality` | Candidate slice first | `candidates.trySelectSourceQuality`; result is an index |
+| `imagery.raster_ops` | Raster view first | Owned Gaussian and exact nearest UFCS; explicit ROI/channels/domain/budgets; `raster_ops_positive` and external composition consumer |
 | `imagery.ranges` | View/lease/input range first | Borrow callbacks, retained factories and finite input copy; `ranges_positive` plus runtime consumer |
 | `imagery.result` | Result/type aliases | Member checks `hasValue/hasError/value/error`; no image-range promise |
 

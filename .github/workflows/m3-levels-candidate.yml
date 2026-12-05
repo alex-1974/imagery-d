@@ -84,6 +84,11 @@ jobs:
         run: |
           bash tools/verify-image-ranges.sh
           RANGE_BUILD=optimized-checks bash tools/verify-image-ranges.sh
+      - name: Typed raster operators and composition contracts
+        if: matrix.build == 'debug'
+        run: |
+          bash tools/verify-raster-ops.sh
+          RASTER_OPS_BUILD=optimized-checks bash tools/verify-raster-ops.sh
       - name: End-to-end image-file consumer and independent byte oracle
         run: |
           set -euo pipefail
