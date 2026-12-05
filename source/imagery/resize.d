@@ -150,7 +150,7 @@ public:
     size_t payloadBytes() const scope pure nothrow @nogc
     {return (xt.length+yt.length)*Tap.sizeof+(xo.length+yo.length)*size_t.sizeof;}
 }
-/// Reusable gathered-row and horizontal-row-ring storage; one active operation at a time.
+/// Reusable gather/output-row and horizontal-row-ring storage; one active operation at a time.
 struct ResizeWorkspace
 {
 private:
@@ -366,6 +366,55 @@ private bool decode(T,ResizePixels pixels)(scope double[] values) pure nothrow @
     return true;
 }
 
+// Axis taps are consecutive by checked plan construction. Equal slice
+// lengths expose the bounds proof to the optimizer without unsafe pointers.
+private double dot(scope const(double)[] values,scope const(Tap)[] taps) pure nothrow @nogc
+{
+    if(values.length!=taps.length)return double.nan;
+    double sum=0;
+    foreach(i,t;taps)if(t.weight!=0)sum+=values[i]*t.weight;
+    return sum;
+}
+
+private bool dotLanes(size_t C)(scope const(double)[] input,scope const(Tap)[] taps,
+    scope double[] output) pure nothrow @nogc
+{
+    if(input.length/C!=taps.length||input.length%C||output.length!=C)return false;
+    double[C] sums;sums[]=0;
+    foreach(i,t;taps)
+    {
+        if(t.weight==0)continue;
+        static foreach(c;0..C)sums[c]+=input[i*C+c]*t.weight;
+    }
+    output[]=sums[];
+    return true;
+}
+
+private void addRow(scope double[] output,scope const(double)[] input,double weight,size_t channels)
+pure nothrow @nogc
+{
+    // Fixed channel counts expose short independent lanes to the optimizer.
+    switch(channels)
+    {
+        static foreach(C;[1,3,4])
+        {
+        case C:
+            foreach(x;0..output.length/(C+1))
+            {
+                const pos=x*(C+1);
+                static foreach(c;0..C)output[pos+c]+=input[pos+c]*weight;
+            }
+            return;
+        }
+        default:
+            foreach(x;0..output.length/(channels+1))
+            {
+                const pos=x*(channels+1);
+                foreach(c;0..channels)output[pos+c]+=input[pos+c]*weight;
+            }
+    }
+}
+
 private bool reserve(ref ResizeWorkspace w,size_t gathered,size_t cache,size_t pixel,
     size_t flags,size_t cacheFlags,size_t keys,size_t budget)
 {
@@ -397,6 +446,11 @@ private Result!(RasterLease!T,RasterImageError) render(T,ResizePixels pixels)(sc
 if(supported!T)
 {
     alias R=Result!(RasterLease!T,RasterImageError);
+    version(ImageryResizeProfile)
+    {
+        import core.time : MonoTime;
+        long gatherNs=0,horizontalNs=0,verticalNs=0,writeNs=0;
+    }
     const checked=preflight(source,roi,validity);
     if(checked.hasError)return R.failure(checked.error());
     if(!plan.ready||roi.width!=plan.sw||roi.height!=plan.sh||!optionsValid(options,plan.kind,source.planeCount))
@@ -425,6 +479,12 @@ if(supported!T)
     {
         if(!payload(span,1,channels,8,gatherBytes)||!payload(window.width,plan.rows,channels+1,8,cacheBytes)||
             !payload(window.width,plan.rows,1,1,flagBytes))return R.failure(RasterImageError.budgetExceeded);
+        static if(!(is(T==double)&&pixels==ResizePixels.numeric))
+        {
+            size_t verticalBytes;
+            if(!payload(window.width,1,channels+1,8,verticalBytes))return R.failure(RasterImageError.budgetExceeded);
+            gatherBytes=max(gatherBytes,verticalBytes);
+        }
         if(!reserve(workspace,gatherBytes/8,cacheBytes/8,channels,span,flagBytes,plan.rows,limits.maxWorkBytes))
             return R.failure(RasterImageError.budgetExceeded);
     }
@@ -490,11 +550,12 @@ if(supported!T)
         {
             if(cancelled(limits))return Status.failure(RasterImageError.cancelled);
             const slot=sy%plan.rows;if(workspace.keys[slot]==sy)return Status.success();
-            foreach(x;lo..hi+1)
+            version(ImageryResizeProfile)auto gatherStart=MonoTime.currTime;
+            if(!validity.planeCount)workspace.flags[0..span]=1;
+            else foreach(x;lo..hi+1)
             {
                 const index=x-lo;
-                if(!validAt(validity,roi.x+x,roi.y+sy)){workspace.flags[index]=0;continue;}
-                workspace.flags[index]=1;
+                workspace.flags[index]=cast(ubyte)validAt(validity,roi.x+x,roi.y+sy);
             }
             // Raster-d validates this affine borrow once per plane/row. No
             // pointer or window escapes; all load coordinates are within the
@@ -522,6 +583,9 @@ if(supported!T)
                 static if(pixels!=ResizePixels.numeric)if(source.planeCount==3)v[3]=1;
                 if(!decode!(T,pixels)(v)){workspace.flags[index]=2;complete=false;}
             }
+            version(ImageryResizeProfile)
+            {gatherNs+=(MonoTime.currTime-gatherStart).total!"nsecs";}
+            version(ImageryResizeProfile)auto horizontalStart=MonoTime.currTime;
             foreach(x;0..window.width)
             {
                 const tx=window.x+x;const taps=plan.xt[plan.xo[tx]..plan.xo[tx+1]];
@@ -531,14 +595,44 @@ if(supported!T)
                     // Common finite/full-support rows need neither per-tap
                     // availability branches nor missing-support normalization.
                     double denominator=0;foreach(t;taps)denominator+=t.weight;
+                    if(!isFinite(denominator)||denominator<=0)return Status.failure(RasterImageError.invalidSample);
                     workspace.cacheFlags[slot*window.width+x]=1;
-                    foreach(c;0..channels)
+                    static if(is(T==double)&&pixels==ResizePixels.numeric)
                     {
-                        Accumulator sum;
-                        foreach(t;taps)if(t.weight!=0)sum.add(workspace.gathered[(t.index-lo)*channels+c],t.weight);
-                        const value=sum.value(denominator);
-                        if(!isFinite(value))return Status.failure(RasterImageError.invalidSample);
-                        workspace.cache[pos+c]=value;
+                        foreach(c;0..channels)
+                        {
+                            Accumulator sum;
+                            foreach(t;taps)if(t.weight!=0)sum.add(workspace.gathered[(t.index-lo)*channels+c],t.weight);
+                            const value=sum.value(denominator);
+                            if(!isFinite(value))return Status.failure(RasterImageError.invalidSample);
+                            workspace.cache[pos+c]=value;
+                        }
+                    }
+                    else
+                    {
+                        auto values=workspace.cache[pos..pos+channels];values[]=0;
+                        if(channels==1)
+                        {
+                            const first=taps[0].index-lo;
+                            values[0]=dot(workspace.gathered[first..first+taps.length],taps);
+                        }
+                        else if(channels==3||channels==4)
+                        {
+                            const first=(taps[0].index-lo)*channels;
+                            auto input=workspace.gathered[first..first+taps.length*channels];
+                            const ok=channels==3?dotLanes!3(input,taps,values):dotLanes!4(input,taps,values);
+                            if(!ok)return Status.failure(RasterImageError.invalidSample);
+                        }
+                        else foreach(t;taps)if(t.weight!=0)
+                        {
+                            const at=(t.index-lo)*channels;
+                            foreach(c;0..channels)values[c]+=workspace.gathered[at+c]*t.weight;
+                        }
+                        foreach(ref value;values)
+                        {
+                            value/=denominator;
+                            if(!isFinite(value))return Status.failure(RasterImageError.invalidSample);
+                        }
                     }
                     workspace.cache[pos+channels]=options.validity==ResizeValidity.strict?1:denominator;
                     continue;
@@ -551,6 +645,8 @@ if(supported!T)
                     if(flag==2||(!flag&&options.validity==ResizeValidity.strict))return Status.failure(RasterImageError.invalidSample);
                     if(flag)denominator+=t.weight;
                 }
+                if(options.validity==ResizeValidity.strict&&(!isFinite(denominator)||denominator<=0))
+                    return Status.failure(RasterImageError.invalidSample);
                 workspace.cacheFlags[slot*window.width+x]=cast(ubyte)(denominator>0);
                 foreach(c;0..channels)
                 {
@@ -563,6 +659,7 @@ if(supported!T)
                 }
                 workspace.cache[pos+channels]=options.validity==ResizeValidity.strict?1:denominator;
             }
+            version(ImageryResizeProfile)horizontalNs+=(MonoTime.currTime-horizontalStart).total!"nsecs";
             workspace.keys[slot]=sy;return Status.success();
         }
         foreach(y;0..window.height)
@@ -570,7 +667,45 @@ if(supported!T)
             if(cancelled(limits))return R.failure(RasterImageError.cancelled);
             const ty=window.y+y, taps=plan.yt[plan.yo[ty]..plan.yo[ty+1]];
             foreach(t;taps)if(t.weight!=0){const status=fill(t.index);if(status.hasError)return R.failure(status.error());}
-            foreach(x;0..window.width)
+            version(ImageryResizeProfile)auto verticalStart=MonoTime.currTime;
+            static if(!(is(T==double)&&pixels==ResizePixels.numeric))
+            {
+                // All source-row gathers have finished. Reuse their storage
+                // for one output row (sums plus support), never a full frame.
+                auto output=workspace.gathered[0..rowStride];output[]=0;
+                const dense=options.validity==ResizeValidity.strict;
+                double fullSupport=0;
+                foreach(t;taps)if(t.weight!=0)
+                {
+                    const slot=t.index%plan.rows,base=slot*rowStride;
+                    if(dense)
+                    {
+                        // Successful strict horizontal rows have full support.
+                        // Their support weight is exactly one for every pixel.
+                        fullSupport+=t.weight;
+                        addRow(output,workspace.cache[base..base+rowStride],t.weight,channels);
+                    }
+                    else foreach(x;0..window.width)
+                    {
+                        if(!workspace.cacheFlags[slot*window.width+x])continue;
+                        const pos=x*(channels+1),weight=t.weight*workspace.cache[base+pos+channels];
+                        output[pos+channels]+=weight;
+                        foreach(c;0..channels)output[pos+c]+=workspace.cache[base+pos+c]*weight;
+                    }
+                }
+                foreach(x;0..window.width)
+                {
+                    const pos=x*(channels+1),denominator=dense?fullSupport:output[pos+channels];
+                    if(!isFinite(denominator)||denominator<=0)return R.failure(RasterImageError.invalidSample);
+                    auto v=workspace.pixel[0..channels];
+                    foreach(c;0..channels)v[c]=output[pos+c]/denominator;
+                    version(ImageryResizeProfile)auto writeStart=MonoTime.currTime;
+                    if(!writePixel!(T,pixels)(v,options,destination,x+offsetX,y+offsetY))
+                        return R.failure(RasterImageError.invalidSample);
+                    version(ImageryResizeProfile)writeNs+=(MonoTime.currTime-writeStart).total!"nsecs";
+                }
+            }
+            else foreach(x;0..window.width)
             {
                 double denominator=0;
                 foreach(t;taps)if(t.weight!=0)
@@ -589,10 +724,23 @@ if(supported!T)
                     }
                     v[c]=sum.value(denominator);
                 }
+                version(ImageryResizeProfile)auto writeStart=MonoTime.currTime;
                 if(!writePixel!(T,pixels)(v,options,destination,x+offsetX,y+offsetY))
                     return R.failure(RasterImageError.invalidSample);
+                version(ImageryResizeProfile)writeNs+=(MonoTime.currTime-writeStart).total!"nsecs";
             }
+            version(ImageryResizeProfile)verticalNs+=(MonoTime.currTime-verticalStart).total!"nsecs";
         }
+    }
+    version(ImageryResizeProfile)
+    {
+        import std.stdio : writeln;import std.json : JSONValue;
+        JSONValue record;
+        record["sample"]=JSONValue(T.stringof);record["pixels"]=JSONValue(cast(int)pixels);
+        record["grid"]=JSONValue([roi.width,roi.height,window.width,window.height]);
+        record["gather_ns"]=JSONValue(gatherNs);record["horizontal_ns"]=JSONValue(horizontalNs);
+        record["vertical_exclusive_ns"]=JSONValue(verticalNs-writeNs);record["write_ns"]=JSONValue(writeNs);
+        writeln("RESIZE_PROFILE="~record.toString);
     }
     if(cancelled(limits))return R.failure(RasterImageError.cancelled);
     return rasterSuccess!RasterImageError(candidate);

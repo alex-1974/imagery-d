@@ -45,30 +45,31 @@ private ImageOperationLimits limits() @safe{return ImageOperationLimits(64_000_0
 private void basic(T)() @safe
 {
     auto image=fixture!T(9,7,3);
+    foreach(mode;[ResizePixels.numeric,ResizePixels.srgbRgb,ResizePixels.linearRgb])
     foreach(filter;[ResizeFilter.nearest,ResizeFilter.bilinear,ResizeFilter.area,ResizeFilter.bicubic,ResizeFilter.lanczos3])
     {
         const roi=Region2D(1,1,7,5);
-        auto status=image.view.tryResizeOwned(roi,4,3,filter,ResizeOptions.init,limits());enforce(status.hasValue);
+        auto status=image.view.tryResizeOwned(roi,4,3,filter,ResizeOptions(mode),limits());enforce(status.hasValue);
         auto output=status.value();enforce(output.view.width==4&&output.view.height==3);
         ResizePlan plan;
         auto request=ResizePlanRequest(7,5,4,3,filter,true,1_000_000,2_000_000);
         enforce(request.tryPrepareResize(plan).hasValue);ResizeWorkspace workspace;
         foreach(y;0..3)
         {
-            auto partStatus=image.view.tryResizeOwned(roi,plan,ResizeOptions.init,limits(),workspace,Region2D(0,y,4,1));
+            auto partStatus=image.view.tryResizeOwned(roi,plan,ResizeOptions(mode),limits(),workspace,Region2D(0,y,4,1));
             enforce(partStatus.hasValue);auto part=partStatus.value();
             foreach(c;0..3)foreach(x;0..4)enforce(get(part.view,c,x,0)==get(output.view,c,x,y));
         }
         foreach(y;0..3)foreach(x;0..4)
         {
-            auto partStatus=image.view.tryResizeOwned(roi,plan,ResizeOptions.init,limits(),workspace,Region2D(x,y,1,1));
+            auto partStatus=image.view.tryResizeOwned(roi,plan,ResizeOptions(mode),limits(),workspace,Region2D(x,y,1,1));
             enforce(partStatus.hasValue);auto part=partStatus.value();
-            foreach(c;0..3)enforce(get(part.view,c,0,0)==get(output.view,c,x,y));
+            foreach(c;0..3)enforce(get(part.view,c,0,0)==get(output.view,c,x,y),T.stringof~" filter="~to!string(filter)~" channel="~to!string(c)~" x="~to!string(x)~" y="~to!string(y)~" part="~to!string(get(part.view,c,0,0))~" full="~to!string(get(output.view,c,x,y)));
         }
         foreach(interleaved;[false,true])foreach(rx;[false,true])foreach(ry;[false,true])
         {
             auto variant=fixture!T(9,7,3,interleaved,rx,ry);
-            auto sameStatus=variant.view.tryResizeOwned(roi,plan,ResizeOptions.init,limits(),workspace);
+            auto sameStatus=variant.view.tryResizeOwned(roi,plan,ResizeOptions(mode),limits(),workspace);
             enforce(sameStatus.hasValue);auto same=sameStatus.value();
             foreach(c;0..3)foreach(y;0..3)foreach(x;0..4)enforce(get(same.view,c,x,y)==get(output.view,c,x,y));
         }
@@ -225,10 +226,37 @@ private void overviewContracts() @safe
     source=RasterLease!ubyte.init;enforce(first.view.height==3&&get(first.view,0,0,0)>0);
 }
 
+private void rowWorkspaceContracts() @safe
+{
+    foreach(channels;[1,2,3,4,5])
+    {
+        auto source=fixture!float(3,2,channels);ResizePlan plan;ResizeWorkspace workspace;
+        enforce(ResizePlanRequest(3,2,31,9,ResizeFilter.lanczos3,true,65536,131072).tryPrepareResize(plan).hasValue);
+        foreach(value;[.25f,.75f])
+        {
+            foreach(c;0..channels)foreach(y;0..2)foreach(x;0..3)set(source,c,x,y,value);
+            auto status=source.view.tryResizeOwned(Region2D(0,0,3,2),plan,ResizeOptions.init,limits(),workspace);
+            enforce(status.hasValue);auto output=status.value();
+            foreach(c;0..channels)foreach(y;0..9)foreach(x;0..31)enforce(abs(get(output.view,c,x,y)-value)<1e-6);
+            foreach(x;0..31)
+            {
+                auto partStatus=source.view.tryResizeOwned(Region2D(0,0,3,2),plan,ResizeOptions.init,limits(),workspace,Region2D(x,4,1,1));
+                enforce(partStatus.hasValue);auto part=partStatus.value();
+                foreach(c;0..channels)enforce(get(part.view,c,0,0)==get(output.view,c,x,4));
+            }
+        }
+        auto cap=limits();cap.maxWorkBytes=workspace.payloadBytes-1;
+        enforce(source.view.tryResizeOwned(Region2D(0,0,3,2),plan,ResizeOptions.init,cap,workspace).error()==RasterImageError.budgetExceeded);
+    }
+}
+
 private JSONValue benchmark(T)(string name,size_t w,size_t h,size_t tw,size_t th,size_t channels,ResizePixels mode) @safe
 {
     import core.time : MonoTime;import core.memory : GC;import std.algorithm : sort;
     auto image=fixture!T(w,h,channels);auto cap=ImageOperationLimits(256_000_000,256_000_000);
+    if(mode==ResizePixels.linearPremultipliedRgba)
+        foreach(y;0..h)foreach(x;0..w)foreach(c;0..3)
+            set(image,c,x,y,cast(T)(cast(double)get(image.view,c,x,y)*get(image.view,3,x,y)));
     const roi=Region2D(0,0,w,h);auto options=ResizeOptions(mode);ResizePlan plan;ResizeWorkspace workspace;
     auto req=ResizePlanRequest(w,h,tw,th,ResizeFilter.lanczos3,true,128_000_000,256_000_000);
     auto start=MonoTime.currTime;enforce(req.tryPrepareResize(plan).hasValue);
@@ -249,7 +277,9 @@ private JSONValue benchmark(T)(string name,size_t w,size_t h,size_t tw,size_t th
         const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;if(round>=2)once~=elapsed;
         checksum+=get(output.view,0,tw/2,th/2);
     }
-    prepared.sort;once.sort;JSONValue r;
+    JSONValue r;
+    r["prepared_rounds_ms"]=JSONValue(prepared);r["one_shot_rounds_ms"]=JSONValue(once);
+    prepared.sort;once.sort;
     r["name"]=JSONValue(name);r["source"]=JSONValue([w,h,channels]);r["target"]=JSONValue([tw,th]);
     r["prepare_ms"]=JSONValue(prep);r["prepared_median_ms"]=JSONValue(prepared[prepared.length/2]);
     r["one_shot_median_ms"]=JSONValue(once[once.length/2]);r["plan_bytes"]=JSONValue(plan.payloadBytes);
@@ -263,6 +293,7 @@ private void benchmarks() @safe
     r~=benchmark!float("scalar-f32-up",256,192,768,576,1,ResizePixels.numeric);
     r~=benchmark!ubyte("numeric-rgba8-down",1024,768,256,192,4,ResizePixels.numeric);
     r~=benchmark!ubyte("srgb-rgba8-down",1024,768,256,192,4,ResizePixels.srgbRgba);
+    r~=benchmark!float("linear-premultiplied-rgba32-down",1024,768,256,192,4,ResizePixels.linearPremultipliedRgba);
     writeln(JSONValue(r).toString);
 }
 
@@ -314,6 +345,6 @@ void main(string[] args) @system
     if(args.length==2&&args[1]=="--benchmark"){benchmarks();return;}
     if(args.length==2){jsonFile(args[1]);return;}
     static foreach(T;AliasSeq!(ubyte,ushort,float,double))basic!T();
-    failureContracts();thumbnailContracts();overviewContracts();
+    failureContracts();thumbnailContracts();overviewContracts();rowWorkspaceContracts();
     alpha();writeln("RESIZE_CONSUMER=PASS");
 }
