@@ -79,6 +79,11 @@ jobs:
           python3 tools/verify-levels-precision.py tests/precision_consumer/m3-levels-precision
       - name: Isolated API and DIP1000 compile contracts
         run: bash tools/verify-api-probes.sh
+      - name: Image range layout, retention and UFCS consumer
+        if: matrix.build == 'debug'
+        run: |
+          bash tools/verify-image-ranges.sh
+          RANGE_BUILD=optimized-checks bash tools/verify-image-ranges.sh
       - name: End-to-end image-file consumer and independent byte oracle
         run: |
           set -euo pipefail

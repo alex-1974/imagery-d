@@ -211,6 +211,9 @@ def check_example_pages(site):
         'analysis/region_graph/RegionGraph': 'Build, query and merge',
         'analysis/color_slic/ColorSlicSegmentation': 'complete segmentation',
         'presentation/levels/Levels': 'Construct identity settings',
+        'ranges/ImageSamples': 'range categories',
+        'ranges/ImageRows': 'Default traversals',
+        'ranges/ImageTiles': 'Default traversals',
     }
     failures = []
     for name, marker in families.items():

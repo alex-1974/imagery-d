@@ -8,13 +8,14 @@ result can use your existing buffers or needs an independently owned raster.
 | How do I add the library to a project? | [Installation and configurations](how-to/install.md) |
 | How do I adjust a decoded RGB image? | [Levels tutorial](tutorial/levels.md) |
 | Which entry point should I use? | [Choose an API](how-to/choose-an-api.md) |
+| How do UFCS and Phobos ranges compose? | [UFCS and ranges (develop additions)](how-to/ufcs-and-ranges.md) |
 | How do I read or write an image? | [Image I/O](how-to/image-io.md) |
 | How do I request reusable image features? | [Feature requests](how-to/features.md) |
 | What do masks, regions and borrowed outputs mean? | [Image data](concepts/image-data.md) |
 | What does a term mean here? | [Glossary](glossary.md) |
 | What are the numerical and performance limits? | [Accuracy and validation](accuracy-and-validation.md) |
 
-These guides describe v0.5.0. The
+The UFCS/range guide includes additions after v0.5.0; the other guides describe v0.5.0. The
 [migration guide](how-to/migrate-0.5.md) explains the changes from v0.4.0. The
 [v0.5.0 reference](https://alex-1974.github.io/imagery-d/v0.5.0/) contains the
 complete contracts for that release. To build this checkout's reference, run

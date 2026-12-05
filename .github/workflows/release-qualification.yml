@@ -85,6 +85,13 @@ jobs:
           dub run --single tests/api_contract/result_projection_runtime.d \
             --compiler="$DC" --build=release --force \
             2>&1 | tee build/release-qualification/result-projection.log
+      - name: Image range layout and retention consumer
+        if: matrix.configuration == 'no-io'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/verify-image-ranges.sh 2>&1 | tee build/release-qualification/ranges.log
+          RANGE_BUILD=optimized-checks bash tools/verify-image-ranges.sh 2>&1 | tee build/release-qualification/ranges-optimized.log
       - name: Separate source-archive consumer
         shell: bash
         run: |

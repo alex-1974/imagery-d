@@ -2,20 +2,25 @@
 
 ## Current state
 
-The v0.4.0 source set extends the v0.3.3 foundation with the integrated
-analysis/feature Engine, color SLIC, region graphs, bounded execution and
-public documentation work. Its stabilization baseline is develop
-`2495c16c1fc9ed4ab1c3fc383989eba0d01c04dc` on `release/0.4`.
-See [the release plan](docs/release/PLAN-0.4.0.md),
-[qualification record](docs/release/READINESS-0.4.0.md) and
-[tracker #226](https://github.com/alex-1974/imagery-d/issues/226).
+The current source release is v0.5.0, published on 2026-12-04 with the
+integrated analysis/feature Engine, color SLIC, region graphs, bounded execution,
+consumer-facing documentation and Result-based fallible APIs. See the
+[publication record](docs/release/RECORD-0.5.0.md) and
+[migration guide](docs/how-to/migrate-0.5.md).
 
-v0.4.0 remains pre-1.0. The maintainer explicitly waived the independent
+Development additions after that release qualify UFCS forms and add opt-in
+read-only sample/row/tile ranges with scoped or retained lifetimes (#251/#252).
+The [composition decision](docs/adr/0029-image-ranges-and-composition.md)
+defers a custom lazy spatial pipeline (#253) while admitting Phobos pointwise
+composition. The remaining general-purpose extensions are tracked by #237;
+their release assignment is still open.
+
+v0.5.0 remains pre-1.0. The maintainer explicitly waived the independent
 readability review for 0.x; #220 is deferred to v1.0.0. The technical API audit,
 candidate API freeze and full exact-candidate release gates still apply.
 Real Dunia/decoder integration #145/#146, reviewed multi-tool acceptance
 #187, retained-subscriber research #74 and workspace rollout #16 remain
-separate; their open status does not expand v0.4.0's claimed capabilities.
+separate; their open status does not expand v0.5.0's claimed capabilities.
 
 M1 — Image Semantic Core is complete and accepted by
 `docs/adr/0002-image-semantic-core.md`.

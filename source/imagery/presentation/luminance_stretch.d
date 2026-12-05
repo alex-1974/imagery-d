@@ -438,23 +438,9 @@ private Result!(RasterLease!float, LuminanceStretchError) stretchImpl(bool Clip,
             return R.failure(LuminanceStretchError.invalidMask);
     }
     ulong selectedPixels;
-    RasterView!ubyte[2] analysisViews;
-    const(size_t)[][] analysisPlanes;
-    RasterPlaneWindow!ubyte[][] analysisWindows;
-    if (hasSelection)
-    {
-        analysisViews = [sourceRoi, selectionRoi];
-        analysisPlanes = [[0, 1, 2], [0]];
-        analysisWindows = [new RasterPlaneWindow!ubyte[3],
-            new RasterPlaneWindow!ubyte[1]];
-    }
-    else
-    {
-        analysisViews = [sourceRoi, sourceRoi];
-        analysisPlanes = [[0, 1, 2], [0]];
-        analysisWindows = [new RasterPlaneWindow!ubyte[3],
-            new RasterPlaneWindow!ubyte[1]];
-    }
+    const(size_t)[][] analysisPlanes = [[0, 1, 2], [0]];
+    RasterPlaneWindow!ubyte[][] analysisWindows = [
+        new RasterPlaneWindow!ubyte[3], new RasterPlaneWindow!ubyte[1]];
     // Accumulate worker-private histograms through raster-d's validated
     // multi-view phase executor. A second read-only view aliases RGB plane 0
     // when there is no selection mask.
@@ -463,8 +449,11 @@ private Result!(RasterLease!float, LuminanceStretchError) stretchImpl(bool Clip,
         MonoTime histogramStarted;
     version (ImageryPerfAttribution)
         if (timings !is null) histogramStarted = MonoTime.currTime;
+    // Pass the scoped view bundle directly. Taking a slice of a local
+    // pointer-containing static array is rejected by strict DIP1000 callers.
+    // The executor's scope parameter keeps this literal and its borrows local.
     const histogramReady = withViewsParallelPhases(
-        analysisViews[], analysisPlanes, analysisWindows,
+        [sourceRoi, hasSelection ? selectionRoi : sourceRoi], analysisPlanes, analysisWindows,
         workerLimit, minimumChunk,
         delegate(scope RasterPlaneWindow!ubyte[][] sources,
             scope ParallelRowsOperation operation) @safe nothrow

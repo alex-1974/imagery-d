@@ -11,6 +11,8 @@ import imagery : Result, Levels, LevelsError, tryLevelsOwned,
     tryRgbLuminanceStretchOwned;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease,
     RasterView, Region2D, tryAdoptMallocResource, tryImportOwnedRaster;
+import imagery.ranges;
+import std.algorithm : fold;
 
 private void verify(bool ok, string message)
 {
@@ -201,6 +203,15 @@ void main()
             second <= 1.0f,
             "archived XYZ-D65-Y lower endpoint and normalized output");
     }
-    writeln("M3_LEVELS_ARCHIVED_EXTERNAL=PASS; archived-package DUB, " ~
+    ulong rangeSum;
+    auto borrowed = input.view().withImageSamples(0, Region2D(0,0,2,1),
+        (scope ImageSamples!ubyte values) @safe { rangeSum=values.fold!"a+b"(0UL); });
+    verify(borrowed.hasValue && rangeSum==128,"archived image-range import and UFCS");
+    ImageSamples!(ubyte,ImageRangeLifetime.retained) kept;
+    verify(input.tryRetainImageSamples(0,Region2D(0,0,2,1),kept).hasValue,"archived retained range");
+    ubyte[2] collected;
+    auto copied=kept.tryCopyImageSamples(collected[]);
+    verify(copied.hasValue && copied.value()==2 && collected[]==[0,128],"archived range collection");
+    writeln("M3_LEVELS_ARCHIVED_EXTERNAL=PASS; archived-package DUB, image ranges, " ~
         "@safe masked/unmasked, RGB histogram/LUTs and color-d luminance stretch");
 }
