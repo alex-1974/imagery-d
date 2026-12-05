@@ -89,6 +89,11 @@ For raster views and independently owned results, follow the [Levels tutorial](d
 region-graph modules use direct imports; see [choosing an API](docs/how-to/choose-an-api.md).
 File-format and layout limits are described in the [I/O guide](docs/how-to/image-io.md).
 
+The current development checkout also offers opt-in image-channel sample, row
+and tile ranges through `import imagery.ranges;`. See [UFCS and ranges](docs/how-to/ufcs-and-ranges.md)
+for scoped borrowing, retained iteration and Phobos composition. These additions
+are not included in the v0.5.0 tag.
+
 ## Documentation
 
 - **Start using the library:** [documentation index](docs/README.md),

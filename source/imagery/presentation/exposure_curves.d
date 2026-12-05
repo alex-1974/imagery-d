@@ -6,7 +6,7 @@ numeric domain; no color transfer is inferred.
 +/
 module imagery.presentation.exposure_curves;
 
-import imagery.result : Result;
+import imagery.result : Result, rasterSuccess;
 import std.math : isFinite, pow;
 import core.stdc.stdlib : malloc, free;
 import raster : OwnedByteResource, PlaneByteLayout, RasterLease, RasterView,
@@ -122,7 +122,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
         if (affected[c] && !tryExposure(value, settings, value)) return R.failure(ExposureCurvesError.nonFiniteSample);
         if (!output.trySetSample(c, x - roi.x, y - roi.y, cast(float)value)) return R.failure(ExposureCurvesError.nonFiniteSample);
     }
-    return R.success(result);
+    return rasterSuccess!ExposureCurvesError(result);
 }
 
 /++
@@ -177,7 +177,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
             if (!output.trySetSample(c, x - roi.x, y - roi.y, mapped)) return R.failure(ExposureCurvesError.nonFiniteSample);
         }
     }
-    return R.success(adjusted);
+    return rasterSuccess!ExposureCurvesError(adjusted);
 }
 
 /++
@@ -236,7 +236,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
             return R.failure(ExposureCurvesError.invalidParameters);
         if (!output.trySetSample(c, x - roi.x, y - roi.y, cast(float)value)) return R.failure(ExposureCurvesError.nonFiniteSample);
     }
-    return R.success(result);
+    return rasterSuccess!ExposureCurvesError(result);
 }
 
 /++
@@ -291,7 +291,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
             if (!output.trySetSample(c, x - roi.x, y - roi.y, mapped)) return R.failure(ExposureCurvesError.nonFiniteSample);
         }
     }
-    return R.success(adjusted);
+    return rasterSuccess!ExposureCurvesError(adjusted);
 }
 
 /++

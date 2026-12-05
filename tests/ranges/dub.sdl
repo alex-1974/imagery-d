@@ -1,0 +1,9 @@
+name "imagery-ranges-consumer"
+targetType "executable"
+dependency "imagery-d" path="../.."
+subConfiguration "imagery-d" "no-io"
+
+// Exercise optimizer/owner paths while keeping semantic assertions active.
+buildType "optimized-checks" {
+    buildOptions "optimize" "inline" "debugInfo"
+}

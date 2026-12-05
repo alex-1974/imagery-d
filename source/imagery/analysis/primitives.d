@@ -68,6 +68,9 @@ ImageOpResult gaussianBlur(scope const(float)[] src, size_t width, size_t height
     float[9] source=1;
     float[] output=new float[9];
     assert(gaussianBlur(source[],3,3,1,output).hasValue);
+    float[] ufcsOutput=new float[9];
+    assert(source[].gaussianBlur(3,3,1,ufcsOutput).hasValue);
+    assert(output==ufcsOutput);
     foreach(value;output) assert(abs(value-1)<1e-6f);
     float[] shortOutput=[42.0f];
     assert(gaussianBlur(source[],3,3,1,shortOutput).error()==ImageOpError.outputTooShort);

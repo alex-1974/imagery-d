@@ -27,6 +27,7 @@ configuration "default" {
 }
 
 configuration "no-io" {
+    sourceFiles "source/imagery/ranges.d"
     sourceFiles "source/imagery/package.d"
     sourceFiles "source/imagery/presentation/levels.d"
     sourceFiles "source/imagery/presentation/luminance_stretch.d"

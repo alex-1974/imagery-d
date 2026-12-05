@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add opt-in read-only sample, row and tile ranges, with callback-scoped borrows
+  or retained raster-d ownership. Support Phobos traversal and finite lazy
+  sample input copied into caller storage without implicit pixel conversion.
+- Qualify intended UFCS calling forms across root and direct-import families,
+  with calling/range documentation and positive/negative lifetime consumers.
+  Record the bounded lazy-composition decision and reproducible cost evidence.
+
+### Fixed
+
+- Keep Luminance Stretch's source-view bundle inside its scoped executor call
+  so strict DIP1000 consumers compile. Preserve the existing filtering policy.
+- Use the existing typed retained-raster Result constructor for owned exposure
+  and curves as well, avoiding unsafe-inference deprecations on newer frontends.
+
 ## [0.5.0] - 2026-12-04
 
 ### Fixed
