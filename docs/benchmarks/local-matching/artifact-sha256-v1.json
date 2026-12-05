@@ -12,7 +12,7 @@
   "tests/api_contract/matching_scope_escape.d": "90c9fe2c55d13586044a57c902e0241afa9a8b750faf6bccb7b13adc51fb9cd4",
   "tests/api_contract/matching_positive.d": "4ce41f33272b55c05364d950fab80dec365266228db43b36643ef2f2579f37ac",
   "tests/matching_contracts/source/app.d": "5dfff6f018217910c4dfb06c13135bb0836758929e8fde6aa98f611229883968",
-  "tests/local_matching/source/app.d": "7dfdacdc2fe46ac4c86104eb2a79baac5a76a1948e62ce413777e4b8b881c7f2",
+  "tests/local_matching/source/app.d": "c8805a25a3b305e93445f8cdb2a0c6bce676da62e53614cca494f1014e731f22",
   "tools/matching-corpus.py": "d4e743f6f43154c30d564cfd903bb7b042917d847c83648f1e242e76d94941d5",
   "tools/matching-reference.py": "affebb15627ec112033a5a40af3e7fb9a553db3475fc83b923bcec6551a1cb8f",
   "tools/verify-local-matching.sh": "2f43223ab08480d912c9c10961d134059349cad4ba8617b14c0199d96652c085",
@@ -28,5 +28,7 @@
   "docs/benchmarks/local-matching/environment-v1.json": "fe3167e05aef43f4e5caf68731e65ac7b6514edbe833705dc329a13259d1a373",
   "docs/benchmarks/local-matching/holdout-summary-v1.json": "3659c0fd96e125785035ec4b4cef4580bc9b7a6fe0079638f279fd91ad68792e",
   "docs/benchmarks/local-matching/calibration-v1.json": "b630147b121fc0ecbab7465705ca768f58a666d711cfbad31b8a6e976077b38e",
-  "docs/benchmarks/local-matching/ci-dmd-v1.json": "9111d9950318e84558fd2be5efc7c95fd70166011cf84cccab70d45fdb18e3cd"
+  "docs/benchmarks/local-matching/ci-dmd-v1.json": "9111d9950318e84558fd2be5efc7c95fd70166011cf84cccab70d45fdb18e3cd",
+  "tools/verify-matching-archive.sh": "4aa8aeebc7f6f595a51b713587a0b582db28c2dc7fd8d636f37dc772370d953c",
+  "tools/build-sift-bridge.sh": "7698affd66387806faf2c40b21857a632c51207a1c16df916b3a37605ef521ab"
 }

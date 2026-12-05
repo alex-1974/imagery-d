@@ -14,10 +14,11 @@ import std.file : read, readText, write;
 import std.json;
 import std.math : sqrt, abs;
 import std.path : dirName, buildPath;
-import std.stdio : writeln;
+import std.stdio : writeln, stderr;
 import std.parallelism : TaskPool;
 import core.stdc.stdlib : malloc, free;
 import core.memory : GC;
+import core.atomic : atomicOp;
 
 // Consumer explicitly selects serial OpenCV before starting its own query pool.
 extern(C) void cvSetNumThreads(int);
@@ -159,16 +160,24 @@ int main(string[] args)
     foreach(item;manifest["queries"].array)if(item["split"].str==split)queries~=item;
     queries~=manifest["controls"].array;
     auto results=new JSONValue[queries.length];
+    shared size_t completed;
+    void progress()
+    {
+        const done=atomicOp!"+="(completed,1);
+        if(done%64==0||done==queries.length)
+            stderr.writeln("verified ",done,"/",queries.length," queries");
+    }
     if(threads==1)
     {
-        foreach(i,item;queries)results[i]=evaluate(item,base,originals,families,ids,workspace);
+        foreach(i,item;queries)
+        {results[i]=evaluate(item,base,originals,families,ids,workspace);progress();}
     }
     else
     {
         auto pool=new TaskPool(threads);scope(exit)pool.finish();
         // Each task owns its scratch. Immutable descriptors are shared read-only.
         foreach(i,item;pool.parallel(queries,1))
-        {SiftWorkspace local;results[i]=evaluate(item,base,originals,families,ids,local);}
+        {SiftWorkspace local;results[i]=evaluate(item,base,originals,families,ids,local);progress();}
     }
     // Identical catalog records must survive pair verification as two candidates.
     string[] duplicateIds;
