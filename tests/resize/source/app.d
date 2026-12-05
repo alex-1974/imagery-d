@@ -196,6 +196,16 @@ private void overviewContracts() @safe
     auto cap=limits();cap.maxResultBytes=17;
     bool delegate(size_t,RasterLease!ubyte) @safe count=(size_t i,RasterLease!ubyte level) @safe{enforce(false);return true;};
     enforce(source.view.tryGenerateOverviews(roi,grids[],ResizeFilter.area,ResizeOptions.init,cap,count,delivered).error()==RasterImageError.budgetExceeded&&delivered==0);
+    // A cancellation query is also a user callback: freeze before it can
+    // change the grids between aggregate admission and level rendering.
+    grids=[OverviewSize(1,1),OverviewSize(1,1)];cap=limits();cap.maxResultBytes=3;bool changed=false;
+    cap.cancelled=() @safe {
+        if(!changed){grids=[OverviewSize(2,1),OverviewSize(2,1)];changed=true;}return false;
+    };
+    auto frozen=source.view.tryGenerateOverviews(roi,grids[],ResizeFilter.area,ResizeOptions.init,cap,
+        (size_t i,RasterLease!ubyte level) @safe {enforce(level.view.width==1&&level.view.height==1,"Cancellation changed frozen overview grid");return true;},delivered);
+    enforce(frozen.hasValue&&changed&&delivered==2);
+    grids=[OverviewSize(5,3),OverviewSize(3,1)];
     // Freeze grid admission before the sink may mutate the caller's request list.
     auto status=source.view.tryGenerateOverviews(roi,grids[],ResizeFilter.area,ResizeOptions.init,limits(),
         (size_t i,RasterLease!ubyte level) @safe {

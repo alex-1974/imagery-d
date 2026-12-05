@@ -942,8 +942,12 @@ if(supported!T)
     if(sink is null||cast(uint)filter>ResizeFilter.max||!optionsValid(options,filter,source.planeCount))
         return Status.failure(RasterImageError.invalidParameter);
     if(levels.length>limits.maxWorkBytes/OverviewSize.sizeof)return Status.failure(RasterImageError.budgetExceeded);
+    // Freeze before *any* user callback, including cancellation queries.
+    // Admission and delivery must inspect the same grids even if a callback
+    // changes the caller's original array.
+    auto frozen=levels.idup;const metadata=frozen.length*OverviewSize.sizeof;
     size_t total;
-    foreach(level;levels)
+    foreach(level;frozen)
     {
         size_t bytes;
         if(!extent(level.width)||!extent(level.height)||!payload(level.width,level.height,source.planeCount,T.sizeof,bytes))
@@ -952,7 +956,6 @@ if(supported!T)
         total+=bytes;
     }
     if(cancelled(limits))return Status.failure(RasterImageError.cancelled);
-    auto frozen=levels.idup;const metadata=frozen.length*OverviewSize.sizeof;
     ResizeWorkspace workspace;
     foreach(index,level;frozen)
     {
