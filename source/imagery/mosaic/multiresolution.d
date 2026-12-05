@@ -928,7 +928,7 @@ private Result!(void, MosaicError) renderCandidate(bool privateDisplayBuffer,boo
     request.maxResultBytes=5; request.maxWorkBytes=4096;
     request.maxSourceSamples=request.maxTileReads=1;
     MosaicMetrics metrics;
-    auto assembled=tryAssembleMosaicOwned([source],request,metrics);
+    auto assembled=[source].tryAssembleMosaicOwned(request,metrics);
     assert(assembled.hasValue);
     MosaicFrame frame=assembled.value();
     ubyte validity=255;

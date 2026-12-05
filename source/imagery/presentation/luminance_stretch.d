@@ -791,7 +791,7 @@ Result!(RasterLease!float, LuminanceStretchError) tryRgbLuminanceStretchOwned(bo
     foreach(c;0..3) layouts[c]=PlaneByteLayout(c,9,3);
     RasterLease!ubyte input;
     assert(tryImportOwnedRaster!ubyte(owner,layouts[],Region2D(0,0,3,1),input).ok);
-    auto status=tryRgbLuminanceStretchOwned(input.view,Region2D(0,0,3,1),0,100,36);
+    auto status=input.view.tryRgbLuminanceStretchOwned(Region2D(0,0,3,1),0,100,36);
     assert(status.hasValue);
     RasterLease!float result=status.value();
     assert(result.view.width==3 && result.view.height==1 && result.view.planeCount==3);

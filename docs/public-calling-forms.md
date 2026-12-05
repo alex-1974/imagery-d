@@ -8,6 +8,11 @@ UFCS is the alternate spelling of an imported free function using its first
 argument as receiver. It does not duplicate that function, change its return
 value, or imply deferred evaluation. Native stateful members remain members.
 
+The source Ddoc includes executable UFCS examples on the operation or family
+pages, including `gaussianBlur`, `tryLevelsOwned`, histogram helpers,
+`runFeatureView` and the range factories. These examples appear in the generated
+API reference; the compile probes below provide additional coverage.
+
 | Module | Subject/calling family | Supported form and evidence |
 | --- | --- | --- |
 | `imagery.analysis.canny_worker` | Workspace member methods | Prepare/tryRun; existing `planar_positive` and forbidden-copy probe |

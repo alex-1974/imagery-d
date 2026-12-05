@@ -88,7 +88,7 @@ struct FeatureChannel
 @safe unittest
 {
     import imagery.analysis.feature_regions : describeFeature;
-    auto channels=describeFeature(Feature.gradient).channels;
+    auto channels=Feature.gradient.describeFeature().channels;
     assert(channels.length==2);
     assert(channels[0].unit==FeatureUnit.sourcePerPixel && channels[1].unit==FeatureUnit.radians);
 }

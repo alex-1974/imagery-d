@@ -1074,7 +1074,7 @@ FeatureDescriptor describePlanarFeature(Feature feature)
         (Region2D tile,scope FeaturePlanes32 planes,Provenance origin) @safe {
             assert(planes.channels[0][0]==273.25f&&planes.validity[0]&&origin.unit=="K");count+=planes.width*planes.height;
         });
-    assert(count==16&&describePlanarFeature(Feature.luminance).storage==FeatureStorage.float32Planes);
+    assert(count==16&&Feature.luminance.describePlanarFeature().storage==FeatureStorage.float32Planes);
     const reads=engine.metrics.sourceTileReads;
     engine.runPlanar(source,Region2D(0,0,4,4),Feature.luminance,4,
         (Region2D tile,scope FeaturePlanes32 planes,Provenance origin) @safe {assert(planes.channels[0][0]==273.25f);});
@@ -1199,9 +1199,9 @@ Feature[] resolveFeaturePlan(scope const Feature[] requested)
 /// Inspect dependencies and channel units before requesting a feature view.
 @safe unittest
 {
-    auto descriptor=describeFeature(Feature.gradient);
+    auto descriptor=Feature.gradient.describeFeature();
     assert(descriptor.channels[0].unit==FeatureUnit.sourcePerPixel);
-    auto plan=resolveFeaturePlan([Feature.gradient,Feature.gradient]);
+    auto plan=[Feature.gradient,Feature.gradient].resolveFeaturePlan();
     assert(plan.length!=0);
 }
 
@@ -1308,7 +1308,7 @@ void runFeatureView(ref Engine engine,const Source source,Region2D region,
     FeatureViewParams parameters;
     parameters.ridge=RidgeParams(2,5);parameters.paths=PathMorphologyParams(5,2);
     Engine engine;
-    runFeatureView(engine,source,Region2D(0,0,8,8),[Feature.ridge,Feature.pathOpening],8,parameters,
+    engine.runFeatureView(source,Region2D(0,0,8,8),[Feature.ridge,Feature.pathOpening],8,parameters,
         (Region2D r,scope const(Value)[] values,Provenance origin){samples+=values.length;});
     assert(reads==1 && samples==128);
 }
@@ -1322,7 +1322,7 @@ void runFeatureView(ref Engine engine,const Source source,Region2D region,
         foreach(i,ref value;values)value=Sample(273+cast(double)(r.x+i%r.width),[0,0,0],true);
     };
     Engine engine;size_t samples;
-    runFeatureView(engine,source,Region2D(0,0,8,8),
+    engine.runFeatureView(source,Region2D(0,0,8,8),
         [Feature.localStatistics,Feature.localNormalization],8,LocalStatisticsParams(1,5),
         (Region2D r,scope const(Value)[] values,Provenance origin){samples+=values.length;});
     assert(samples==128);

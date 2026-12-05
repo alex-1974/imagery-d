@@ -23,10 +23,10 @@ struct SourceQuality
 @safe unittest
 {
     SourceQuality[3] choices=[SourceQuality(0.5,true),SourceQuality(1,true),SourceQuality(1,true)];
-    const selected=trySelectSourceQuality(choices[]);
+    const selected=choices[].trySelectSourceQuality();
     assert(selected.hasValue && selected.value()==1);
     choices[]=SourceQuality(0,false);
-    const none=trySelectSourceQuality(choices[]);
+    const none=choices[].trySelectSourceQuality();
     assert(none.hasError && none.error()==SourceQualityError.noEligibleCandidate);
 }
 

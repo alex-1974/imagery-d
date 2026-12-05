@@ -122,11 +122,11 @@ private bool logarithmicWeights(scope const(QualityContributor)[] contributors,
     QualityContributor[2] contributors=[QualityContributor(true,1e-160,1e-160,1e308),
         QualityContributor(true,1e-12,1,1)];
     double[2] weights;
-    assert(tryQualityWeights(contributors[],weights[]));
+    assert(contributors[].tryQualityWeights(weights[]));
     assert(weights[0]>.499999999999 && weights[0]<.500000000001);
     auto many=new QualityContributor[257];many[]=QualityContributor(true,1,1,1e-16);
     many[0].preference=1;auto result=new double[many.length];
-    assert(tryQualityWeights(many,result));
+    assert(many.tryQualityWeights(result));
     assert(result[0]<1 && (1-result[0])>2.5e-14 && (1-result[0])<2.6e-14);
 }
 
@@ -136,13 +136,13 @@ unittest
     QualityContributor[3] sources=[QualityContributor(true,1,1,1),
         QualityContributor(true,1,0.5,1),QualityContributor(false,1,1,1)];
     double[3] weights;
-    assert(tryQualityWeights(sources[],weights[]));
+    assert(sources[].tryQualityWeights(weights[]));
     assert(weights[0]==2.0/3 && weights[1]==1.0/3 && weights[2]==0);
     const before=weights;
     sources[1].coverage=double.nan;
-    assert(!tryQualityWeights(sources[],weights[]) && weights==before);
+    assert(!sources[].tryQualityWeights(weights[]) && weights==before);
     sources[] = QualityContributor(true,1e-300,1e-300,1);
-    assert(tryQualityWeights(sources[],weights[]));
+    assert(sources[].tryQualityWeights(weights[]));
     assert(weights[0]==1.0/3 && weights[1]==1.0/3 && weights[2]==1.0/3);
 }
 

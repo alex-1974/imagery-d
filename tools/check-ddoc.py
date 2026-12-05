@@ -3,6 +3,7 @@
 import argparse
 import bisect
 import collections
+from html import unescape
 import json
 from pathlib import Path
 import re
@@ -226,6 +227,55 @@ def check_example_pages(site):
     return failures
 
 
+def check_ufcs_example_pages(site, examples=None):
+    """Require UFCS calls inside rendered code examples, rather than only prose."""
+    if examples is None:
+        examples = {
+            'analysis/primitives/gaussianBlur': ['source[].gaussianBlur('],
+            'analysis/primitives/medianBlur': ['source[].medianBlur('],
+            'analysis/primitives/sobel': ['source[].sobel('],
+            'analysis/primitives/floodFill': ['source[].floodFill('],
+            'analysis/primitives/opening': ['source[].opening('],
+            'analysis/primitives/tryConnectedComponents': ['mask[].tryConnectedComponents('],
+            'analysis/primitives/normalizedDifferenceValid': ['first[].normalizedDifferenceValid('],
+            'presentation/levels/tryLevelsOwned': ['input.view().tryLevelsOwned!ubyte('],
+            'presentation/brightness_contrast/BrightnessContrast': ['source.view.tryBrightnessContrastOwned('],
+            'presentation/brightness_contrast/tryMapNormalized': ['0.25.tryMapNormalized('],
+            'presentation/exposure_curves/tryExposure': ['0.25.tryExposure('],
+            'presentation/exposure_curves/tryCurve': ['0.25.tryCurve('],
+            'presentation/luminance_stretch/tryRgbLuminanceStretchOwned': ['input.view.tryRgbLuminanceStretchOwned('],
+            'analysis/rgb_histogram/tryRgbHistogram256': ['image.view().tryRgbHistogram256('],
+            'analysis/rgb_histogram/tryRgbHistogramMatchingLut': ['a.tryRgbHistogramMatchingLut('],
+            'analysis/rgb_histogram/tryRgbEqualizationLut': ['h.tryRgbCumulativeCounts(', 'h.tryRgbPercentile(', 'h.tryRgbEqualizationLut('],
+            'analysis/colour_indices/rgbIndices': ['.rgbIndices('],
+            'analysis/raster_adapters/tryReadPlane': ['input.view.tryReadPlane!ubyte('],
+            'analysis/feature_regions/runFeatureView': ['engine.runFeatureView('],
+            'analysis/feature_overviews/FeatureOverview': ['levels[].selectFeatureOverview('],
+            'analysis/feature_overviews/resampleFeatureSource': ['input.resampleFeatureSource('],
+            'analysis/region_graph/RegionGraph': ['q.tryBuildRegionGraph(', 'graph.tryMergeRegionGraph('],
+            'analysis/color_slic/ColorSlicSegmentation': ['q.tryColorSlic('],
+            'pyramid/overview_selection/OverviewLevel': ['levels[].trySelectOverviewLevel('],
+            'pyramid/source_quality/SourceQuality': ['choices[].trySelectSourceQuality('],
+            'compositing/source_over/RgbaNormalized': ['.sourceOver('],
+            'mosaic/overlap_blend/tryBlendLinearSrgbOverlapOwned': ['.tryBlendLinearSrgbOverlapOwned('],
+            'mosaic/decoded_tile_mosaic/DecodedRgbaTile': ['tiles[].tryMapNearestRgbaTilesOwned('],
+            'mosaic/multiresolution/tryAssembleMosaicOwned': ['[source].tryAssembleMosaicOwned('],
+            'ranges/tryRetainImageSamples': ['view.withImageSamples(', 'view.withImageRows(', 'view.withImageTiles(', 'image.tryRetainImageSamples(', 'image.tryRetainImageRows(', 'image.tryRetainImageTiles('],
+            'ranges/tryCopyImageSamples': ['values.tryCopyImageSamples('],
+        }
+    failures = []
+    for name, calls in examples.items():
+        page = site / 'imagery' / (name + '.html')
+        text = page.read_text() if page.is_file() else ''
+        blocks = re.findall(r'<pre\b[^>]*>(.*?)</pre>', text, re.S)
+        code = '\n'.join(re.sub(r'\s+', '', unescape(re.sub(r'<[^>]+>', '', b)))
+                         for b in blocks)
+        for call in calls:
+            if not re.search(r'<h[23]>Example</h[23]>', text) or call not in code:
+                failures.append(f'{page}: missing rendered UFCS example {call}')
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('json', type=Path)
@@ -236,6 +286,7 @@ def main():
     rows, failures = audit(json.loads(args.json.read_text()), args.root, args.site)
     if args.site:
         failures.extend(check_example_pages(args.site))
+        failures.extend(check_ufcs_example_pages(args.site))
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps({'modules': rows, 'failures': failures}, indent=2) + '\n')

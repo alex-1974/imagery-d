@@ -27,7 +27,7 @@ struct OverviewLevel
 @safe unittest
 {
     OverviewLevel[3] levels=[OverviewLevel(1024,1024),OverviewLevel(512,512),OverviewLevel(256,256)];
-    const selection=trySelectOverviewLevel(levels[],400,400);
+    const selection=levels[].trySelectOverviewLevel(400,400);
     assert(selection.hasValue);
     assert(selection.value().index==1 && selection.value().avoidsUndersampling);
 }

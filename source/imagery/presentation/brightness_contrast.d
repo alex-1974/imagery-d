@@ -44,8 +44,8 @@ struct BrightnessContrast
     auto identity=BrightnessContrast(0,0);
     assert(valid(identity) && !valid(BrightnessContrast.init));
     double output;
-    assert(tryMapNormalized(0.25,identity,output) && output==0.25);
-    assert(!tryMapNormalized(double.nan,identity,output));
+    assert(0.25.tryMapNormalized(identity,output) && output==0.25);
+    assert(!double.nan.tryMapNormalized(identity,output));
     assert(isNaN(output));
 }
 
@@ -65,7 +65,7 @@ struct BrightnessContrast
     RasterLease!float source;
     assert(tryImportOwnedRaster!float(owner, layouts[], Region2D(0, 0, 1, 1), source).ok);
     bool[4] affected = [true, false, true, false];
-    auto mapped = tryBrightnessContrastOwned(source.view, Region2D(0, 0, 1, 1), affected[],
+    auto mapped = source.view.tryBrightnessContrastOwned(Region2D(0, 0, 1, 1), affected[],
         BrightnessContrast(0.125, 0), 16);
     assert(mapped.hasValue);
     RasterLease!float result = mapped.value();
@@ -330,10 +330,11 @@ bool tryMapNormalized(
     return true;
 }
 
-unittest
+/// Adjust a scalar with UFCS while keeping its output separate from the success flag.
+@safe pure nothrow @nogc unittest
 {
     double output;
-    assert(tryMapNormalized(0.25, BrightnessContrast(0, 0), output));
+    assert(0.25.tryMapNormalized(BrightnessContrast(0, 0), output));
     assert(output == 0.25);
     assert(tryMapNormalized(0.25, BrightnessContrast(0.1, 0), output));
     assert(output == 0.35);

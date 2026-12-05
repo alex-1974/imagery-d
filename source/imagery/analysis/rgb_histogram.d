@@ -123,15 +123,15 @@ unittest
     a.includedPixels = b.includedPixels = 2;
     foreach (c; 0 .. 3) { a.bins[c][10]=1; a.bins[c][20]=1;
         b.bins[c][30]=1; b.bins[c][40]=1; }
-    const same = tryRgbHistogramMatchingLut(a,a);
+    const same = a.tryRgbHistogramMatchingLut(a);
     assert(same.hasValue);
     foreach (c; 0 .. 3) foreach (i; 0 .. 256) assert(same.value()[c][i] == i);
-    const shifted = tryRgbHistogramMatchingLut(a,b);
+    const shifted = a.tryRgbHistogramMatchingLut(b);
     assert(shifted.hasValue);
     foreach (c; 0 .. 3)
         assert(shifted.value()[c][10] == 30 && shifted.value()[c][20] == 40);
     b.bins[2][0] = 1;
-    const broken = tryRgbHistogramMatchingLut(a,b);
+    const broken = a.tryRgbHistogramMatchingLut(b);
     assert(broken.hasError && broken.error() == RgbHistogramError.invalidHistogram);
     assert(!fractionLess(ulong.max-1,ulong.max,ulong.max-2,ulong.max-1));
     assert(fractionLess(ulong.max-2,ulong.max-1,ulong.max-1,ulong.max));
@@ -335,18 +335,18 @@ Result!(ubyte[256][3], RgbHistogramError) tryRgbEqualizationLut(
     h.bins[0][200] = 1;
     h.bins[1][0] = 2;
     h.bins[2][255] = 2;
-    const cumulativeResult = tryRgbCumulativeCounts(h);
+    const cumulativeResult = h.tryRgbCumulativeCounts();
     assert(cumulativeResult.hasValue);
     const cumulative = cumulativeResult.value();
     assert(cumulative[0][9] == 0 && cumulative[0][10] == 1 &&
         cumulative[0][199] == 1 && cumulative[0][200] == 2);
     foreach (channel; 0 .. 3)
         assert(cumulative[channel][255] == h.includedPixels);
-    assert(tryRgbPercentile(h, 0).value() == [10, 0, 255]);
-    assert(tryRgbPercentile(h, 50).value() == [10, 0, 255]);
-    assert(tryRgbPercentile(h, 51).value() == [200, 0, 255]);
-    assert(tryRgbPercentile(h, 100).value() == [200, 0, 255]);
-    auto stretch = tryRgbPercentileStretchLut(h, 0, 100);
+    assert(h.tryRgbPercentile(0).value() == [10, 0, 255]);
+    assert(h.tryRgbPercentile(50).value() == [10, 0, 255]);
+    assert(h.tryRgbPercentile(51).value() == [200, 0, 255]);
+    assert(h.tryRgbPercentile(100).value() == [200, 0, 255]);
+    auto stretch = h.tryRgbPercentileStretchLut(0, 100);
     assert(stretch.hasValue);
     auto lut = stretch.value();
     assert(lut[0][9] == 0 && lut[0][10] == 0 &&
@@ -355,7 +355,7 @@ Result!(ubyte[256][3], RgbHistogramError) tryRgbEqualizationLut(
     // Both constant channels have identity lookup tables.
     foreach (value; 0 .. 256)
         assert(lut[1][value] == value && lut[2][value] == value);
-    auto equalized = tryRgbEqualizationLut(h);
+    auto equalized = h.tryRgbEqualizationLut();
     assert(equalized.hasValue);
     lut = equalized.value();
     assert(lut[0][9] == 0 && lut[0][10] == 0 &&
@@ -560,6 +560,56 @@ Result!(RgbHistogram256, RgbHistogramError) tryRgbHistogram256(
     return calculate(rgb, roi, RasterView!ubyte.init, false);
 }
 
+/// Count two stored RGB pixels, then include only the first using a
+/// binary mask. Allocation here belongs to the consumer, not the histogram.
+@system unittest
+{
+    import core.stdc.stdlib : malloc;
+    import raster : OwnedByteResource, PlaneByteLayout, RasterLease,
+        tryAdoptMallocResource, tryImportOwnedRaster;
+
+    // The consumer creates a retained, interleaved two-pixel RGB raster.
+    auto bytes = cast(ubyte*)malloc(6);
+    assert(bytes !is null);
+    bytes[0 .. 6] = [cast(ubyte)0, 64, 255, 128, 192, 17];
+    OwnedByteResource owned;
+    assert(tryAdoptMallocResource(bytes, 6, owned));
+    const PlaneByteLayout[3] channels = [
+        PlaneByteLayout(0, 6, 3), PlaneByteLayout(1, 6, 3),
+        PlaneByteLayout(2, 6, 3)
+    ];
+    RasterLease!ubyte image;
+    assert(tryImportOwnedRaster!ubyte(owned, channels[],
+        Region2D(0, 0, 2, 1), image).ok);
+
+    const roi = Region2D(0, 0, 2, 1);
+    const counted = image.view().tryRgbHistogram256(roi);
+    assert(counted.hasValue);
+    RgbHistogram256 result = counted.value();
+    assert(result.includedPixels == 2 && result.excludedPixels == 0);
+    assert(result.bins[0][0] == 1 && result.bins[0][128] == 1);
+    assert(result.minimum == [0, 64, 17]);
+    assert(result.maximum == [128, 192, 255]);
+    assert(result.mean == [64.0, 128.0, 136.0]);
+
+    auto maskBytes = cast(ubyte*)malloc(2);
+    assert(maskBytes !is null);
+    maskBytes[0 .. 2] = [cast(ubyte)1, 0];
+    OwnedByteResource maskOwned;
+    assert(tryAdoptMallocResource(maskBytes, 2, maskOwned));
+    const PlaneByteLayout[1] maskPlane = [PlaneByteLayout(0, 2, 1)];
+    RasterLease!ubyte mask;
+    assert(tryImportOwnedRaster!ubyte(maskOwned, maskPlane[], roi, mask).ok);
+    const masked = image.view().tryRgbHistogram256(roi, mask.view());
+    assert(masked.hasValue);
+    result = masked.value();
+    assert(result.includedPixels == 1 && result.excludedPixels == 1);
+    assert(result.mean == [0.0, 64.0, 255.0]); // mask byte 1 includes once
+
+    assert(image.view().tryRgbHistogram256(Region2D(2, 0, 1, 1)).error()
+        == RgbHistogramError.invalidRegion);
+}
+
 /++
  Build the red, green and blue histograms, leaving out pixels that a validity mask marks as invalid.
  Unlike the selection-mask overload, zero means that the source sample is not valid and must not contribute to statistics; nonzero means valid. The mask does not alter pixels and is not an editing-selection or alpha policy. The caller is responsible for constructing it from source-specific NoData rules.
@@ -592,55 +642,7 @@ unittest
         RgbHistogramError.invalidSource);
 }
 
-/// Count two stored RGB pixels, then include only the first using a
-/// binary mask. Allocation here belongs to the consumer, not the histogram.
-@system unittest
-{
-    import core.stdc.stdlib : malloc;
-    import raster : OwnedByteResource, PlaneByteLayout, RasterLease,
-        tryAdoptMallocResource, tryImportOwnedRaster;
 
-    // The consumer creates a retained, interleaved two-pixel RGB raster.
-    auto bytes = cast(ubyte*)malloc(6);
-    assert(bytes !is null);
-    bytes[0 .. 6] = [cast(ubyte)0, 64, 255, 128, 192, 17];
-    OwnedByteResource owned;
-    assert(tryAdoptMallocResource(bytes, 6, owned));
-    const PlaneByteLayout[3] channels = [
-        PlaneByteLayout(0, 6, 3), PlaneByteLayout(1, 6, 3),
-        PlaneByteLayout(2, 6, 3)
-    ];
-    RasterLease!ubyte image;
-    assert(tryImportOwnedRaster!ubyte(owned, channels[],
-        Region2D(0, 0, 2, 1), image).ok);
-
-    const roi = Region2D(0, 0, 2, 1);
-    const counted = tryRgbHistogram256(image.view(), roi);
-    assert(counted.hasValue);
-    RgbHistogram256 result = counted.value();
-    assert(result.includedPixels == 2 && result.excludedPixels == 0);
-    assert(result.bins[0][0] == 1 && result.bins[0][128] == 1);
-    assert(result.minimum == [0, 64, 17]);
-    assert(result.maximum == [128, 192, 255]);
-    assert(result.mean == [64.0, 128.0, 136.0]);
-
-    auto maskBytes = cast(ubyte*)malloc(2);
-    assert(maskBytes !is null);
-    maskBytes[0 .. 2] = [cast(ubyte)1, 0];
-    OwnedByteResource maskOwned;
-    assert(tryAdoptMallocResource(maskBytes, 2, maskOwned));
-    const PlaneByteLayout[1] maskPlane = [PlaneByteLayout(0, 2, 1)];
-    RasterLease!ubyte mask;
-    assert(tryImportOwnedRaster!ubyte(maskOwned, maskPlane[], roi, mask).ok);
-    const masked = tryRgbHistogram256(image.view(), roi, mask.view());
-    assert(masked.hasValue);
-    result = masked.value();
-    assert(result.includedPixels == 1 && result.excludedPixels == 1);
-    assert(result.mean == [0.0, 64.0, 255.0]); // mask byte 1 includes once
-
-    assert(tryRgbHistogram256(image.view(), Region2D(2, 0, 1, 1)).error()
-        == RgbHistogramError.invalidRegion);
-}
 
 /++
  Build the red, green and blue histograms for the selected pixels only.

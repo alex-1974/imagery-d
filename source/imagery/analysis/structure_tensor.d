@@ -61,7 +61,7 @@ struct StructureTensorParams
     workspace.reserve(9,9,parameters);
     float[81] angles,coherence,energy;
     ubyte[81] directionValid;
-    structureTensor(image[],9,9,parameters,workspace,
+    image[].structureTensor(9,9,parameters,workspace,
         angles[],coherence[],energy[],directionValid[]);
     assert(directionValid[40]==1 && energy[40]>0 && coherence[40]>0.99f);
 }
@@ -486,7 +486,7 @@ unittest
     TensorWorkspace workspace;workspace.reserve(image.length);
     float[225] angle,coherence,energy;
     ubyte[225] valid;
-    structureTensor(image[],15,15,StructureTensorParams.init,workspace,angle[],coherence[],energy[],valid[]);
+    image[].structureTensor(15,15,StructureTensorParams.init,workspace,angle[],coherence[],energy[],valid[]);
     assert(valid[112] && angle[112]==0 && coherence[112]>0.99999 && energy[112]>0);
 }
 

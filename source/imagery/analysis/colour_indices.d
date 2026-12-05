@@ -66,13 +66,13 @@ unittest
 {
     foreach (domain; [RgbIndexDomain.encoded, RgbIndexDomain.linear])
     {
-        const green = rgbIndices([0,255,0],domain);
+        const green = [0,255,0].rgbIndices(domain);
         assert(green.excessGreen == 2 && green.r == 0 && green.g == 1);
-        const neutral = rgbIndices([128,128,128],domain);
+        const neutral = [128,128,128].rgbIndices(domain);
         assert(neutral.excessGreen == 0 && neutral.r == neutral.g);
-        const black = rgbIndices([0,0,0],domain);
+        const black = [0,0,0].rgbIndices(domain);
         assert(black.excessGreen == 0 && !black.chromaticityValid);
     }
-    assert(rgbIndices([64,128,32],RgbIndexDomain.linear).g !=
-        rgbIndices([64,128,32],RgbIndexDomain.encoded).g);
+    assert([64,128,32].rgbIndices(RgbIndexDomain.linear).g !=
+        [64,128,32].rgbIndices(RgbIndexDomain.encoded).g);
 }
