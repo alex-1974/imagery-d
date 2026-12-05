@@ -16,7 +16,7 @@ import raster : RasterView, RasterLease, Region2D, OwnedByteResource,
     PlaneByteLayout, tryAdoptMallocResource, tryImportOwnedRaster;
 import std.math : isFinite;
 import std.algorithm : min;
-import core.int128 : Cent, mul, udivmod;
+import imagery.sampling : nearest = nearestAxis;
 
 /// Choose the numerical interpretation of samples, independently of color encoding.
 enum ImageSampleDomain : ubyte
@@ -75,7 +75,7 @@ enum RasterImageError : ubyte
 private enum supported(T) = is(T == ubyte) || is(T == ushort) || is(T == float) || is(T == double);
 private alias Status = Result!(void, RasterImageError);
 
-private bool payload(size_t w, size_t h, size_t channels, size_t bytes, out size_t result)
+package(imagery) bool payload(size_t w, size_t h, size_t channels, size_t bytes, out size_t result)
 @safe pure nothrow @nogc
 {
     if (!w || !h || !channels || w > size_t.max / h) return false;
@@ -85,7 +85,7 @@ private bool payload(size_t w, size_t h, size_t channels, size_t bytes, out size
     return true;
 }
 
-private Status preflight(T)(scope RasterView!T source, Region2D roi,
+package(imagery) Status preflight(T)(scope RasterView!T source, Region2D roi,
     scope RasterView!ubyte mask) @safe nothrow @nogc
 {
     if (!source.width || !source.height || !source.planeCount ||
@@ -112,7 +112,7 @@ private bool allocateBytes(size_t count, ref OwnedByteResource backing) @trusted
     return true;
 }
 
-private bool allocateRaster(T)(size_t w, size_t h, size_t channels, size_t bytes,
+package(imagery) bool allocateRaster(T)(size_t w, size_t h, size_t channels, size_t bytes,
     ref RasterLease!T output) @safe
 {
     OwnedByteResource backing;
@@ -127,7 +127,7 @@ private bool allocateRaster(T)(size_t w, size_t h, size_t channels, size_t bytes
 private bool cancelled(scope ImageOperationLimits limits) @safe
 { return limits.cancelled !is null && limits.cancelled(); }
 
-private bool validAt(scope RasterView!ubyte validity, size_t x, size_t y) @safe nothrow @nogc
+package(imagery) bool validAt(scope RasterView!ubyte validity, size_t x, size_t y) @safe nothrow @nogc
 {
     if (!validity.planeCount) return true;
     ubyte value;
@@ -302,18 +302,6 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float))
     assert(result.hasError && result.error() == RasterImageError.invalidSource);
 }
 
-private size_t nearest(size_t index, size_t target, size_t source) @safe pure nothrow @nogc
-{
-    // Exact floor((index + 1/2) * source / target), without floating rounding or
-    // size_t product overflow. Shapes are limited to ptrdiff_t.max in preflight.
-    Cent numeratorIndex, numeratorExtent, denominator, remainder;
-    numeratorIndex.lo = 2 * cast(ulong)index + 1;
-    numeratorExtent.lo = cast(ulong)source;
-    denominator.lo = 2 * cast(ulong)target;
-    const quotient = udivmod(mul(numeratorIndex, numeratorExtent), denominator, remainder);
-    return cast(size_t)quotient.lo;
-}
-
 @safe pure nothrow @nogc unittest
 {
     assert(nearest(0, 2, 3) == 0 && nearest(1, 2, 3) == 2);
@@ -333,7 +321,7 @@ index along an axis is floor((targetIndex+0.5)*sourceExtent/targetExtent), with
 exact integer arithmetic and ties toward the higher source index. All numeric
 values, including floating NaNs, signed zero, alpha and auxiliary samples, are
 copied without conversion. Color transfer/association therefore stays unchanged.
-This is the bounded nearest baseline, not the additional filters/thumbnails #239.
+For antialiased filters, thumbnails and overview delivery, import `imagery.resize`.
 
 Params:
  T = ubyte, ushort, float or double; output uses the same sample type.

@@ -116,6 +116,13 @@ jobs:
           python tools/verify-materialization.py tests/materialization/materialization-consumer
           python tools/verify-display.py tests/materialization/materialization-consumer
           python tools/verify-display.py tests/materialization/materialization-consumer --workspace
+      - name: General resize numerical and ownership contracts
+        shell: bash
+        run: |
+          python -m pip install -r tests/resize/requirements.txt
+          dub run --root=tests/resize --compiler="$DC" --build=release
+          python tools/verify-resize-reference.py tests/resize/imagery-resize-consumer
+          bash tools/verify-resize-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

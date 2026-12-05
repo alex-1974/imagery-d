@@ -95,6 +95,8 @@ and tile ranges through `import imagery.ranges;`. See [UFCS and ranges](docs/how
 for scoped borrowing, retained iteration and Phobos composition. These additions
 are not included in the v0.5.0 tag. Direct owned Gaussian/nearest raster adapters
 are also available in development; see [raster composition](docs/how-to/raster-operators.md).
+For general resizing, aspect/crop/pad thumbnails and reusable overview generation,
+see [resizing](docs/how-to/resizing.md).
 For edited-image original search, see [local matching](docs/how-to/local-matching.md).
 Its optional `opencv` configuration requires a caller-installed native runtime;
 descriptor import and pair matching also work without that dependency.

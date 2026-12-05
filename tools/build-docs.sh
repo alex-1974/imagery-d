@@ -42,6 +42,7 @@ rm -f build/ddox/dummy.html
 # Their types are not part of the public API; applications reach the operations
 # through `Engine`, `Float32FeatureWorker`, `Feature` and the parameter types.
 internal_modules=(
+    imagery.sampling
     imagery.analysis.row_kernels
     imagery.analysis.window_kernels
     imagery.analysis.path_kernels

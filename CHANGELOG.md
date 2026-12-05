@@ -4,6 +4,10 @@
 
 ### Added
 
+- Add `imagery.resize`: reusable nearest/bilinear/area/bicubic/Lanczos3 resizing,
+  explicit linear-premultiplied color filtering, bounded reusable row scratch,
+  aspect/crop/pad thumbnails and caller-controlled owned overview delivery (#239).
+
 - Add immutable reusable SIFT descriptor snapshots, bounded exact mutual/ratio
   matching and robust positive-scale/translation crop localization. An opt-in
   `opencv` configuration reuses native SIFT; default/no-io keep descriptor import
