@@ -53,11 +53,13 @@ would require an independently justified raster-d change.
 
 ## Alternatives and measured evidence
 
-The [retained JSON receipt](../benchmarks/image-ranges-2026-12-05.json) includes
+The [retained JSON receipt](https://github.com/alex-1974/imagery-d/blob/ef59be13ea66a1d346976810dcae3ab040c64385/docs/benchmarks/image-ranges-2026-12-05.json) includes
 source SHA-256 values, build/run commands, compiler/LLVM/DUB identity, CPU model
 and affinity, raw rotated-order rounds, minima/medians/maxima, allocation counts
-and numerical checks. The [runner](../../tools/benchmark-image-ranges.py) and
-[consumer/prototypes](../../tests/ranges/source/bench.d) reproduce it.
+and numerical checks. The [runner](https://github.com/alex-1974/imagery-d/blob/ef59be13ea66a1d346976810dcae3ab040c64385/tools/benchmark-image-ranges.py) and
+[consumer/prototypes](https://github.com/alex-1974/imagery-d/blob/ef59be13ea66a1d346976810dcae3ab040c64385/tests/ranges/source/bench.d) reproduce it.
+These links pin the measured candidate; benchmark evidence and test sources are
+intentionally excluded from consumer source archives.
 
 On the recorded LDC 1.43.0 / i7-9750H / CPU-0 host, five warmups and 21 measured
 rounds compare Gaussian sigma=1 -> normalized tone -> fixed 2x scalar area

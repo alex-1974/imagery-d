@@ -42,6 +42,10 @@ and 1.43.0. Commands use the existing `dub-dlang-baseline` launcher.
 | Benchmark reproduction | LDC 1.43.0 Release, CPU affinity fixed; all four bounded composition variants match, independent public-area comparison passes |
 | Patch and workflow syntax | `git diff --check`, Python compilation and YAML parsing pass |
 
+The first hosted package preflight caught relative ADR links to evidence/test
+files excluded from consumer archives. Those references now pin the measured
+candidate on GitHub, preserving archive filtering and discoverable evidence.
+
 Range consumers cover four numeric types, padded planar/interleaved layouts,
 both stride signs, ROI coordinates, cursor/slice laws, clipped tiles, owner
 release/retention, raw floating-point values, callbacks and partial collection.
