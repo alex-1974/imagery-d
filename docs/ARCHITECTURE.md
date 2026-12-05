@@ -19,6 +19,7 @@ that supports it. Caller-facing choices are documented in
 | `imagery/compositing/` | Alpha/validity-aware compositing |
 | `imagery/pyramid/`, `imagery/mosaic/` | Overview policy, quality/validity and registered image assembly |
 | `imagery/materialization.d`, `imagery/io.d` | Conversion specifications and default imageio integration |
+| `imagery/matching/{features,pair,sift}.d`, `native/sift_bridge.cpp` | Immutable local descriptors, exact pair/geometry verification and opt-in native extraction; catalog orchestration stays outside the library |
 
 raster-d owns raster storage, views, layouts and generic tile mechanics;
 color-d owns color models and conversions. Keep image-domain calculations here

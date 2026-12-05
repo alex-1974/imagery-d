@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "sift-uniform-copy-v1",
+  "frozen_before_holdout": "2026-12-05",
+  "max_features": 512,
+  "ratio": 0.75,
+  "mutual": true,
+  "trials": 256,
+  "seed": 257,
+  "residual_threshold_original_pixels": 3,
+  "minimum_inliers": 8,
+  "minimum_axis_span": 0.15,
+  "minimum_area": 0.05,
+  "scale_bounds": [0.2, 5],
+  "primary_query_scale_minimum": 0.5,
+  "primary_retained_area_minimum": 0.5,
+  "minimum_holdout_recall_at_1": 0.85,
+  "maximum_false_accepts": 0,
+  "maximum_p95_corner_error": 3,
+  "minimum_median_footprint_iou": 0.95,
+  "max_original_dimension": 512,
+  "excluded_guarantees": ["universal recovery", "semantic retrieval", "rotation", "affine", "perspective", "60 fps"]
+}
