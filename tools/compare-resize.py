@@ -60,6 +60,10 @@ for i in range(a.cycles):
     for kind in cycle['order']:
         cycle[kind]=json.loads(subprocess.check_output([str(executables[kind]),'--benchmark'],text=True))
     if i%2:cycle['pillow']=pillow_cases()
+    for reference_case in cycle['pillow']:
+        for kind in executables:
+            actual=next(case for case in cycle[kind] if case['name']==reference_case['name'])
+            assert abs(actual['checksum']/17-reference_case['checksum']/13)<2e-6,(kind,actual['name'],'Pillow input/center mismatch')
     cycles.append(cycle)
 summary=[]
 for index,case in enumerate(cycles[0]['baseline']):

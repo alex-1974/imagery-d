@@ -390,9 +390,10 @@ private bool dotLanes(size_t C)(scope const(double)[] input,scope const(Tap)[] t
     return true;
 }
 
-private void addRow(scope double[] output,scope const(double)[] input,double weight,size_t channels)
+private bool addRow(scope double[] output,scope const(double)[] input,double weight,size_t channels)
 pure nothrow @nogc
 {
+    if(!channels||channels==size_t.max||input.length!=output.length||output.length%(channels+1))return false;
     // Fixed channel counts expose short independent lanes to the optimizer.
     switch(channels)
     {
@@ -404,7 +405,7 @@ pure nothrow @nogc
                 const pos=x*(C+1);
                 static foreach(c;0..C)output[pos+c]+=input[pos+c]*weight;
             }
-            return;
+            return true;
         }
         default:
             foreach(x;0..output.length/(channels+1))
@@ -413,6 +414,7 @@ pure nothrow @nogc
                 foreach(c;0..channels)output[pos+c]+=input[pos+c]*weight;
             }
     }
+    return true;
 }
 
 private bool reserve(ref ResizeWorkspace w,size_t gathered,size_t cache,size_t pixel,
@@ -569,6 +571,8 @@ if(supported!T)
                     {
                         const sample=row.load(roi.x+x),pos=(x-lo)*channels+c;
                         static if(pixels==ResizePixels.numeric)workspace.gathered[pos]=sample;
+                        else static if(is(T==ubyte)&&(pixels==ResizePixels.srgbRgb||pixels==ResizePixels.srgbRgba))
+                            workspace.gathered[pos]=c<3?decode8[sample]:cast(double)sample/255;
                         else static if(is(T==ubyte)||is(T==ushort))workspace.gathered[pos]=cast(double)sample/T.max;
                         else workspace.gathered[pos]=sample;
                     }
@@ -581,7 +585,16 @@ if(supported!T)
                 if(!workspace.flags[x-lo]){complete=false;continue;}
                 const index=x-lo;auto v=workspace.gathered[index*channels..(index+1)*channels];
                 static if(pixels!=ResizePixels.numeric)if(source.planeCount==3)v[3]=1;
-                if(!decode!(T,pixels)(v)){workspace.flags[index]=2;complete=false;}
+                static if(is(T==ubyte)&&(pixels==ResizePixels.srgbRgb||pixels==ResizePixels.srgbRgba))
+                {
+                    // Byte inputs are bounded; color-d's immutable decoder is
+                    // finite in [0,1]. Avoid encoding their LUT indices again.
+                    const p=premultiply(Alpha!LinearSRgbd(LinearSRgbd(v[0],v[1],v[2]),v[3]));
+                    v[0]=p.color.r;v[1]=p.color.g;v[2]=p.color.b;
+                }
+                else static if(pixels==ResizePixels.numeric&&(is(T==ubyte)||is(T==ushort)))
+                { /* Every value of these raw integer types is finite. */ }
+                else if(!decode!(T,pixels)(v)){workspace.flags[index]=2;complete=false;}
             }
             version(ImageryResizeProfile)
             {gatherNs+=(MonoTime.currTime-gatherStart).total!"nsecs";}
@@ -683,7 +696,8 @@ if(supported!T)
                         // Successful strict horizontal rows have full support.
                         // Their support weight is exactly one for every pixel.
                         fullSupport+=t.weight;
-                        addRow(output,workspace.cache[base..base+rowStride],t.weight,channels);
+                        if(!addRow(output,workspace.cache[base..base+rowStride],t.weight,channels))
+                            return R.failure(RasterImageError.invalidSample);
                     }
                     else foreach(x;0..window.width)
                     {

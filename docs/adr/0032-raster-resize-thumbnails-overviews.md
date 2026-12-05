@@ -136,3 +136,10 @@ An opt-in `ImageryResizeProfile` diagnostic adds per-phase clocks and records;
 ordinary builds exclude it entirely. Instrumented timings explain work but do
 not decide speed. Paired ordinary-release baseline/candidate measurements,
 independent references and exact partition/layout checks qualify promotion.
+
+For declared sRGB8 input, index color-d's decoder directly with the source byte
+instead of normalizing a byte and rounding it back to the same LUT index.
+Premultiplication still uses color-d. Domain checks that are tautological for
+ubyte sRGB/alpha and finite raw unsigned types are removed only in those typed
+paths. Floating/color-range and premultiplied-cone validation remain complete;
+pad values keep the general conversion/validation path.
