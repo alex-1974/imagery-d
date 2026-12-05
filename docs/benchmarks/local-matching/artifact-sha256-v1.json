@@ -1,5 +1,5 @@
 {
-  "source/imagery/matching/pair.d": "bcec6ed53a43a090ce5906e582ed896ac349154d5efd4fa37b22626fe4735d44",
+  "source/imagery/matching/pair.d": "3a3925a5a3d0ce8e18441ff607bcbb98d401652df05fede7fc207eae72b5652d",
   "source/imagery/matching/sift.d": "401e55fa20300875d28f564e61fa300979f12ef5c077f34dd9ebc6a6443a1a8d",
   "source/imagery/matching/features.d": "1783c803c9c3abc3cf251ad0153d54ff21133d8baaa8fec6c388013d2ca64c90",
   "native/sift_bridge.cpp": "81573eb38dc3c33d8e73618ce30563dff95a469221a916302b87fc31a432a320",
@@ -11,7 +11,7 @@
   "tests/api_contract/matching_mutation.d": "cc2ecff193511aca759951054793dc571a36588173435b74a6318be6d99a393f",
   "tests/api_contract/matching_scope_escape.d": "90c9fe2c55d13586044a57c902e0241afa9a8b750faf6bccb7b13adc51fb9cd4",
   "tests/api_contract/matching_positive.d": "4ce41f33272b55c05364d950fab80dec365266228db43b36643ef2f2579f37ac",
-  "tests/matching_contracts/source/app.d": "988b8e28ed55dd60da003e417eb1265e8d49ee0b4b4252e6ac057623bbb51152",
+  "tests/matching_contracts/source/app.d": "5dfff6f018217910c4dfb06c13135bb0836758929e8fde6aa98f611229883968",
   "tests/local_matching/source/app.d": "7dfdacdc2fe46ac4c86104eb2a79baac5a76a1948e62ce413777e4b8b881c7f2",
   "tools/matching-corpus.py": "d4e743f6f43154c30d564cfd903bb7b042917d847c83648f1e242e76d94941d5",
   "tools/matching-reference.py": "affebb15627ec112033a5a40af3e7fb9a553db3475fc83b923bcec6551a1cb8f",

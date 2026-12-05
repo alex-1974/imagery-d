@@ -202,7 +202,10 @@ MatchStatus tryMatchLocalFeatures(scope LocalFeatures query, scope LocalFeatures
     foreach(i;0..qn)
     {
         const j=nearest[i];
-        if(j==size_t.max||reverse[j]!=i||!(first[i]<parameters.ratio*parameters.ratio*second[i]))continue;
+        // A positive but tiny ratio can square to zero. An exact first match
+        // with a positive second distance still has ratio zero and must pass.
+        if(j==size_t.max||reverse[j]!=i||second[i]<=0||
+            !(first[i]==0||first[i]<parameters.ratio*parameters.ratio*second[i]))continue;
         bool duplicate=false;
         foreach(c;buffer[0..used])
             if((q[c.queryIndex].x==q[i].x&&q[c.queryIndex].y==q[i].y)||

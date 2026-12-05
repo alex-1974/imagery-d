@@ -99,6 +99,8 @@ default/empty results, source release, snapshot copy/move and retained slices.
 An independent integer 90° rotation checks coordinate/orientation covariance and
 normalized descriptors. Exact geometric controls cover outliers, poor spread,
 repetition/ties, zero distances, incompatible recipes and rejected footprints.
+Exact zero-distance matches also pass extremely small positive custom ratios,
+where squaring the ratio alone would underflow. The frozen .75 policy is unchanged.
 
 Public memberwise construction is blocked for both feature snapshots and scratch;
 checked copying factories establish immutable/source-independent storage.

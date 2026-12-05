@@ -43,6 +43,10 @@ private void coreContracts() @safe
     writeln("PAIR_GC_BYTES=",pairBytes,"; work=",evidence.workBytes,
         "; result=",evidence.correspondences.length*LocalCorrespondence.sizeof);
     enforce(evidence.outcome==PairOutcome.matched&&evidence.inlierCount==12&&abs(evidence.scale-1)<1e-12);
+    auto strictRatio=PairParameters.init;strictRatio.ratio=1e-200;
+    PairEvidence exact;
+    enforce(query.tryMatchLocalFeatures(original,strictRatio,limits(),exact).hasValue);
+    enforce(exact.outcome==PairOutcome.matched&&exact.inlierCount==12);
     auto retained=evidence.correspondences;
     auto saved=evidence;
     auto small=limits();small.maxComparisons=1;
