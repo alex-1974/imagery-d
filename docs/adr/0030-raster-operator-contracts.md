@@ -45,3 +45,19 @@ latency, allocation and active logical payload, not a 60-fps or RSS guarantee.
 #239 receives a reusable nearest baseline, not completed filter/thumbnail work.
 Other core extensions remain separate; this design neither completes real Dunia
 acceptance nor changes the independent 1.0 readability requirement.
+
+## Qualification evidence
+
+The [candidate receipt](https://github.com/alex-1974/imagery-d/blob/d96b467f04df29cfed0bc9de5051563e49f6939d/docs/qualification/raster-operator-contracts-2026-12-05.md)
+records twelve unit/API cells, twelve debug/optimized consumer cells, four source
+archive checks and the rendered/public documentation gates. The
+[raw benchmark](https://github.com/alex-1974/imagery-d/blob/d96b467f04df29cfed0bc9de5051563e49f6939d/docs/benchmarks/raster-ops-2026-12-05.json)
+and [reproduction runner](https://github.com/alex-1974/imagery-d/blob/d96b467f04df29cfed0bc9de5051563e49f6939d/tools/benchmark-raster-ops.py)
+pin the measured source rather than a moving release label. Repository-only
+test/evidence files remain excluded from consumer archives.
+
+The recorded 256×192 four-plane Gaussian → Levels → 128×96 nearest convenience
+pipeline has an 8.0048 ms median on the named LDC/CPU host, with 1,004,018 thread-GC
+bytes per round and a conservative 2,359,324-byte active pixel/scratch upper bound.
+Those payload figures exclude inputs, metadata, unreclaimed GC blocks and
+allocator overhead; they are not peak RSS or a portable frame-rate promise.
