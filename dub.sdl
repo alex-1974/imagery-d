@@ -27,6 +27,9 @@ configuration "default" {
 }
 
 configuration "no-io" {
+    sourceFiles "source/imagery/matching/features.d"
+    sourceFiles "source/imagery/matching/pair.d"
+    sourceFiles "source/imagery/matching/sift.d"
     sourceFiles "source/imagery/raster_ops.d"
     sourceFiles "source/imagery/ranges.d"
     sourceFiles "source/imagery/package.d"
@@ -62,6 +65,16 @@ configuration "no-io" {
     sourceFiles "source/imagery/analysis/feature_overviews.d"
     sourceFiles "source/imagery/analysis/feature_requests.d"
     sourceFiles "source/imagery/materialization.d"
+}
+
+// Optional native SIFT. Headers/libraries and C++ toolchain are caller-provided.
+// No download, image codec, catalog or native dependency in default/no-io builds.
+configuration "opencv" {
+    versions "ImageryOpenCV"
+    preGenerateCommands "bash \"$PACKAGE_DIR/tools/build-sift-bridge.sh\""
+    extraDependencyFiles "native/sift_bridge.cpp" "tools/build-sift-bridge.sh" "build/native/libimagery_sift.a"
+    lflags "-L$PACKAGE_DIR/build/native"
+    libs "imagery_sift" "opencv_features2d" "opencv_imgproc" "opencv_core" "stdc++"
 }
 
 // Separate unittest builds must emit imported color-d instantiations.

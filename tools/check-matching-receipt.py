@@ -34,6 +34,10 @@ def summarize(receipt, policy):
                    'extract_work_bytes','pair_work_bytes','comparisons']:
         values=[q[metric] for q in queries]
         result[metric]=dict(median=statistics.median(values),p95=percentile(values,.95),maximum=max(values))
+    for metric in ['extraction_gc_bytes','pair_scan_gc_bytes']:
+        if all(metric in q for q in queries):
+            values=[q[metric] for q in queries]
+            result[metric]=dict(median=statistics.median(values),p95=percentile(values,.95),maximum=max(values))
     for scale in [.25,.5,.75,1,1.5,2]:
         for area in [.25,.5,.75,1]:
             subset=[q for q in positives if q['scale']==scale and q['area']==area]

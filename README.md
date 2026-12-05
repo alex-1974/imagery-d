@@ -83,6 +83,7 @@ For raster views and independently owned results, follow the [Levels tutorial](d
 | Compositing | Combine normalized RGBA pixels and raster regions | `sourceOver`, `tryRgbaSourceOverOwned` |
 | Overviews and mosaics | Select resolution and combine registered image tiles | `imagery.pyramid.*`, `imagery.mosaic.*` |
 | Feature extraction | Reuse local measurements, line responses and geometric paths | `imagery.analysis.feature_regions`, `hessian_lines`, `cost_path` |
+| Original/crop matching (develop) | Extract reusable SIFT descriptors and verify a source footprint | `imagery.matching.sift`, `features`, `pair` (direct imports, optional native extraction) |
 | Image I/O | Read supported image regions and write imageio layouts | `openImage`, `writeImageFile` (default configuration) |
 
 `import imagery;` exposes the common operators. Advanced feature, color-SLIC and
@@ -94,6 +95,9 @@ and tile ranges through `import imagery.ranges;`. See [UFCS and ranges](docs/how
 for scoped borrowing, retained iteration and Phobos composition. These additions
 are not included in the v0.5.0 tag. Direct owned Gaussian/nearest raster adapters
 are also available in development; see [raster composition](docs/how-to/raster-operators.md).
+For edited-image original search, see [local matching](docs/how-to/local-matching.md).
+Its optional `opencv` configuration requires a caller-installed native runtime;
+descriptor import and pair matching also work without that dependency.
 
 ## Documentation
 

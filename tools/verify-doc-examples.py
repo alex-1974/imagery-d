@@ -14,6 +14,7 @@ DEFAULTS = ("README.md", "docs/tutorial/levels.md", "docs/how-to/features.md",
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("documents", nargs="*", default=list(DEFAULTS))
 parser.add_argument("--compiler", default=os.environ.get("DC", "dmd"))
+parser.add_argument("--configuration", choices=['no-io','opencv'], default='no-io')
 args = parser.parse_args()
 programs = []
 for document in args.documents:
@@ -34,7 +35,7 @@ for number, (document, index, code) in enumerate(programs, 1):
         (project / "dub.json").write_text(json.dumps({
             "name": f"imagery-doc-example-{number}", "targetType": "executable",
             "dependencies": {"imagery-d": {"path": str(ROOT)}},
-            "subConfigurations": {"imagery-d": "no-io"},
+            "subConfigurations": {"imagery-d": args.configuration},
         }))
         print(f"Checking {document} block {index} with {args.compiler}", flush=True)
         # Debug mode keeps README assertions active; no copied fixture can
