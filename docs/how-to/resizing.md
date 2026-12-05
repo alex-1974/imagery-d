@@ -165,5 +165,8 @@ scratch from callbacks.
 See [ADR 0032](../adr/0032-raster-resize-thumbnails-overviews.md), the
 [qualification report](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/raster-resize.md), and
 `tools/verify-resize-reference.py` for numerical references and reproducible
-checks. The older `imagery.raster_ops.tryResizeNearestOwned` remains the zero-
+checks. The generic Lanczos scalar path remains about 9–11× slower than the
+qualified Pillow F-mode reference; optimization is tracked in
+[#264](https://github.com/alex-1974/imagery-d/issues/264). There is no new
+frame-rate guarantee. The older `imagery.raster_ops.tryResizeNearestOwned` remains the zero-
 scratch raw-copy entry point without the general plan's extent limit.
