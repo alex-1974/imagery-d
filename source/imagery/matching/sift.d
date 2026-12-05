@@ -34,6 +34,9 @@ private:
     ubyte[] gray;
     LocalKeypoint[] points;
     float[] descriptors;
+    // Prevent callers from injecting aliased scratch through D's implicit
+    // memberwise constructor. Only default construction is admitted.
+    @disable this(ubyte[] pixels,LocalKeypoint[] keypoints,float[] values);
 public:
     /// Do not copy mutable scratch; pass the workspace by ref.
     @disable this(this);

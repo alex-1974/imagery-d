@@ -67,6 +67,11 @@ private:
     immutable(float)[] _descriptors;
     string _recipe;
     Region2D _domain;
+    // Suppress D's public implicit memberwise constructor. Only this module's
+    // validated, copying factory may establish source-independent storage.
+    this(immutable(LocalKeypoint)[] points,immutable(float)[] descriptors,string recipe,Region2D domain)
+    pure nothrow @nogc
+    { _points=points;_descriptors=descriptors;_recipe=recipe;_domain=domain; }
 public:
     /++ Whether a successful import/extraction initialized this snapshot (including empty).
     Returns: False for `.init`; true even for an initialized zero-keypoint image.

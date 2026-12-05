@@ -1,0 +1,17 @@
+{
+  "source/imagery/matching/pair.d": "bcec6ed53a43a090ce5906e582ed896ac349154d5efd4fa37b22626fe4735d44",
+  "source/imagery/matching/sift.d": "401e55fa20300875d28f564e61fa300979f12ef5c077f34dd9ebc6a6443a1a8d",
+  "source/imagery/matching/features.d": "1783c803c9c3abc3cf251ad0153d54ff21133d8baaa8fec6c388013d2ca64c90",
+  "native/sift_bridge.cpp": "81573eb38dc3c33d8e73618ce30563dff95a469221a916302b87fc31a432a320",
+  "tests/corpus/local-matching-ci-v1.json": "ffb1ce7be4b20210dd75aaa938aaf317faea2eb3b4e59fce982d6341fdd4b608",
+  "tests/corpus/local-matching-photo-v1.json": "d40661f6a455fca1c79baba279d427db100acb0f6a40040abe838537f07488cb",
+  "tests/corpus/local-matching-policy-v1.json": "4cc4a18dbb5cac8fbeaa415d3fddbbf4bb1318fc84d5c8524c3a7ef725b8ec7b",
+  "docs/benchmarks/local-matching/ci-summary-v1.json": "495d1440b02c80fd55e0cbd2844737ccd8f99af3938eef1caf548823b5c2fbd7",
+  "docs/benchmarks/local-matching/reference-calibration-v1.json": "79e1a94ab81009c14c3f2694cea04c739c76902ccddd6b6b42d60e67b9860ed8",
+  "docs/benchmarks/local-matching/holdout-v1.json": "4c0b629dd164a7498ba34b96de206ebe337feba05ed76f55cab38da4869344ab",
+  "docs/benchmarks/local-matching/calibration-summary-v1.json": "c7d1f16aad57bea5fdc1135ee71f24b5059216dab2806194a46eb4b7267183a2",
+  "docs/benchmarks/local-matching/ci-v1.json": "4e1f290d7c6363e70deab898c93a2fd20ff6ec41710f1cec17597e8492e372d0",
+  "docs/benchmarks/local-matching/environment-v1.json": "4ba178113785844e55b31c6b51af9ef1af06b65471cb9980c18f61ee31feb7ce",
+  "docs/benchmarks/local-matching/holdout-summary-v1.json": "3659c0fd96e125785035ec4b4cef4580bc9b7a6fe0079638f279fd91ad68792e",
+  "docs/benchmarks/local-matching/calibration-v1.json": "b630147b121fc0ecbab7465705ca768f58a666d711cfbad31b8a6e976077b38e"
+}

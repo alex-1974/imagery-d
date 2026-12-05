@@ -5,6 +5,7 @@ import imagery.matching.sift;
 import raster : RasterView, RasterLease, OwnedByteResource, PlaneByteLayout, Region2D,
     tryAdoptMallocResource, tryImportOwnedRaster;
 import std.exception : enforce, assertThrown;
+import std.algorithm.mutation : move;
 import std.math : abs, PI;
 import std.stdio : writeln;
 import core.stdc.stdlib : malloc, free;
@@ -77,11 +78,15 @@ private void coreContracts() @safe
     duplicate[0]=float.nan;
     enforce(points.tryLocalFeaturesOwned(duplicate,query.domain,"repeat",limits(),empty).hasError);
     enforce(empty.initialized&&empty.points.length==0);
+    auto moved=move(query);
+    enforce(moved.initialized&&!query.initialized);
     query=LocalFeatures.init;original=LocalFeatures.init;evidence=PairEvidence.init;
     enforce(retained.length==16&&retained[0].inlier);
     static assert(!__traits(compiles,{LocalFeatures v; v.points[0].x=1;}));
     static assert(!__traits(compiles,{LocalFeatures v; v.descriptors[0]=0;}));
     static assert(!__traits(compiles,{SiftWorkspace a;auto b=a;}));
+    static assert(!__traits(compiles,LocalFeatures(null,null,"forged",Region2D(0,0,32,32))));
+    static assert(!__traits(compiles,SiftWorkspace(null,null,null)));
     static assert(!__traits(compiles,{SiftWorkspace w;LocalFeatures v;
         RasterView!double.init.trySiftOwned(Region2D(0,0,32,32),SiftParameters(1024,64),limits(),w,v);}));
 }
@@ -173,10 +178,19 @@ private void nativeContracts() @safe
     enforce(base.view.trySiftOwned(roi,params,bad,workspace,same).hasError);
     enforce(same.points is reference.points || same.points==reference.points);
     // Invalid float and validity support do not publish partial descriptors.
-    scope auto fw=floats.tryWritableView(writable);enforce(writable&&fw.trySetSample(0,10,10,float.nan));
-    enforce(floats.view.trySiftOwned(roi,params,limits(),workspace,same).hasError);
+    scope auto fw=floats.tryWritableView(writable);enforce(writable);
+    foreach(value;[-.1f,1.1f,float.infinity,float.nan])
+    {
+        enforce(fw.trySetSample(0,10,10,value));
+        enforce(floats.view.trySiftOwned(roi,params,limits(),workspace,same).hasError);
+    }
     auto mask=raster!ubyte(false,false,false);
-    scope auto mw=mask.tryWritableView(writable);enforce(writable&&mw.trySetSample(0,10,10,0));
+    scope auto mw=mask.tryWritableView(writable);enforce(writable);
+    foreach(y;0..mask.view.height)foreach(x;0..mask.view.width)enforce(mw.trySetSample(0,x,y,255));
+    enforce(mw.trySetSample(0,0,0,0)); // Outside the independent ROI does not affect support.
+    enforce(base.view.trySiftOwned(roi,params,limits(),workspace,same,mask.view).hasValue);
+    enforce(same.points==reference.points&&same.descriptors==reference.descriptors);
+    enforce(mw.trySetSample(0,10,10,0));
     enforce(base.view.trySiftOwned(roi,params,limits(),workspace,same,mask.view).hasError);
     base=RasterLease!ubyte.init;
     enforce(held.length>8&&same.points==reference.points&&workspace.payloadBytes==work);
