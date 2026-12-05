@@ -1,0 +1,7 @@
+name "imagery-local-matching-consumer"
+targetType "executable"
+dependency "imagery-d" path="../.."
+subConfiguration "imagery-d" "opencv"
+buildType "optimized-checks" {
+    buildOptions "optimize" "inline" "debugInfo"
+}

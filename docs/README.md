@@ -9,6 +9,7 @@ result can use your existing buffers or needs an independently owned raster.
 | How do I adjust a decoded RGB image? | [Levels tutorial](tutorial/levels.md) |
 | Which entry point should I use? | [Choose an API](how-to/choose-an-api.md) |
 | How do I combine typed raster operators? | [Raster operators (develop additions)](how-to/raster-operators.md) |
+| How do I find the original of a cropped/edited image? | [Local matching (develop addition)](how-to/local-matching.md) |
 | How do UFCS and Phobos ranges compose? | [UFCS and ranges (develop additions)](how-to/ufcs-and-ranges.md) |
 | How do I read or write an image? | [Image I/O](how-to/image-io.md) |
 | How do I request reusable image features? | [Feature requests](how-to/features.md) |
@@ -16,7 +17,7 @@ result can use your existing buffers or needs an independently owned raster.
 | What does a term mean here? | [Glossary](glossary.md) |
 | What are the numerical and performance limits? | [Accuracy and validation](accuracy-and-validation.md) |
 
-The UFCS/range and raster-operator guides include additions after v0.5.0;
+The UFCS/range, raster-operator and local-matching guides include additions after v0.5.0;
 the other guides describe v0.5.0. The
 [migration guide](how-to/migrate-0.5.md) explains the changes from v0.4.0. The
 [v0.5.0 reference](https://alex-1974.github.io/imagery-d/v0.5.0/) contains the

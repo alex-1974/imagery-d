@@ -122,6 +122,14 @@ jobs:
       - name: Prove real source-archive as a separate DUB dependency
         shell: bash
         run: bash tools/verify-archived-consumer.sh release
+      - name: Optional SIFT matching and actual archive consumers
+        shell: bash
+        run: |
+          sudo apt-get install -y libopencv-dev
+          python -m venv "$RUNNER_TEMP/matching-venv"
+          "$RUNNER_TEMP/matching-venv/bin/pip" install -r tests/local_matching/requirements.txt
+          MATCHING_PYTHON="$RUNNER_TEMP/matching-venv/bin/python" bash tools/verify-local-matching.sh
+          bash tools/verify-matching-archive.sh
 
   registry-consumer:
     name: Release dependency from clean DUB registry (no add-local)

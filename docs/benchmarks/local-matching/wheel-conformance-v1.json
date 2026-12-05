@@ -1,0 +1,15 @@
+{
+  "pillow": "12.3.0",
+  "numpy": "2.4.6",
+  "local_jpeg_abi": "8.0",
+  "wheel_jpeg_abi": "6.2",
+  "local_jpeg_turbo": "3.1.3",
+  "wheel_jpeg_turbo": "3.1.4.1",
+  "originals": 12,
+  "queries": 288,
+  "controls": 5,
+  "all_pixels_and_mappings_identical": true,
+  "different_metadata_fields": [
+    "jpeg"
+  ]
+}

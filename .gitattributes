@@ -11,3 +11,8 @@ docs/m6-feature-region-slice.md export-ignore
 docs/public-api-review-*.md export-ignore
 .github/ export-ignore
 benchmark/ export-ignore
+
+# Machine-generated evaluation observations, not hand-authored implementation.
+docs/benchmarks/local-matching/*.json linguist-generated=true
+tests/corpus/local-matching-photo-v1.json linguist-generated=true
+tests/corpus/local-matching-ci-v1.json linguist-generated=true

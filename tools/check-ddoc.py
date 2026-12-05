@@ -218,6 +218,9 @@ def check_example_pages(site):
         'raster_ops/ImageOperationLimits': 'explicit pixel and scratch budgets',
         'raster_ops/tryGaussianBlurOwned': 'Compose blur, Levels and nearest',
         'raster_ops/tryResizeNearestOwned': 'Select raw samples with UFCS',
+        'matching/features/LocalFeatures': 'Retain a snapshot',
+        'matching/pair/tryMatchLocalFeatures': 'Match an exact translated',
+        'matching/sift/trySiftOwned': 'Prepare explicit limits',
     }
     failures = []
     for name, marker in families.items():
@@ -267,6 +270,9 @@ def check_ufcs_example_pages(site, examples=None):
             'ranges/tryCopyImageSamples': ['values.tryCopyImageSamples('],
             'raster_ops/tryGaussianBlurOwned': ['input.view().tryGaussianBlurOwned(', 'toned.view().tryResizeNearestOwned('],
             'raster_ops/tryResizeNearestOwned': ['input.view().tryResizeNearestOwned('],
+            'matching/features/LocalFeatures': ['point[].tryLocalFeaturesOwned('],
+            'matching/pair/tryMatchLocalFeatures': ['query.tryMatchLocalFeatures('],
+            'matching/sift/trySiftOwned': ['RasterView!ubyte.init.trySiftOwned('],
         }
     failures = []
     for name, calls in examples.items():

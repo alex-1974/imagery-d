@@ -4,6 +4,13 @@
 
 ### Added
 
+- Add immutable reusable SIFT descriptor snapshots, bounded exact mutual/ratio
+  matching and robust positive-scale/translation crop localization. An opt-in
+  `opencv` configuration reuses native SIFT; default/no-io keep descriptor import
+  and matching without a native dependency. Include executable UFCS examples,
+  corpus/reference tooling and an original-retrieval consumer. No semantic,
+  arbitrary-transform, universal recovery or 60-fps guarantee is implied.
+
 - Define the raster operator contract matrix and add owned typed/strided Gaussian
   and exact nearest adapters with explicit channels, masks, domains and budgets.
   Qualify a plain blur–Levels–resize consumer without changing existing APIs.

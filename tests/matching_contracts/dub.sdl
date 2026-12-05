@@ -1,0 +1,10 @@
+name "imagery-matching-contracts"
+targetType "executable"
+dependency "imagery-d" path="../.."
+configuration "core" {
+    subConfiguration "imagery-d" "no-io"
+}
+configuration "native" {
+    subConfiguration "imagery-d" "opencv"
+    versions "TestNativeSift"
+}

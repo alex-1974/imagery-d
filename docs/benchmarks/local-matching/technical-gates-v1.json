@@ -1,0 +1,28 @@
+{
+  "root_matrix": {
+    "configurations": [
+      "no-io",
+      "default"
+    ],
+    "successes": 12
+  },
+  "native_contracts": {
+    "successes": 6
+  },
+  "strict_native_api": {
+    "successes": 6
+  },
+  "compilers": [
+    "dmd-2.111.0",
+    "dmd-2.112.1",
+    "dmd-2.113.0",
+    "ldc-1.41.0",
+    "ldc-1.42.0",
+    "ldc-1.43.0"
+  ],
+  "archive_dmd": true,
+  "archive_ldc": true,
+  "ddoc": true,
+  "package": true,
+  "corpus_freeze_commit": "ae2a285d0fb62e7d332d81afa0905a2717b04dd5"
+}

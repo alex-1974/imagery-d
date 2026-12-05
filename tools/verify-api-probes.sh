@@ -22,15 +22,22 @@ PY
 # unrelated mir-core LLVM_version deprecations, so reject its safety diagnostics
 # explicitly without hiding other output. Negative probes remain compile-only.
 strict_flags=()
+configuration_flags=()
 case "$(basename "$compiler")" in
     ldc*) ;;
     *) strict_flags=(-de) ;;
 esac
+if [[ "$probe_configuration" == opencv ]]; then
+    case "$(basename "$compiler")" in
+        ldc*) configuration_flags=(--d-version=ImageryOpenCV) ;;
+        *) configuration_flags=(-version=ImageryOpenCV) ;;
+    esac
+fi
 compile_positive() {
     local name="$1"
     shift
     local log="$tmp/${name}.log"
-    if ! "$compiler" -c -preview=dip1000 "${strict_flags[@]}" \
+    if ! "$compiler" -c -preview=dip1000 "${strict_flags[@]}" "${configuration_flags[@]}" \
         "${include_paths[@]}" "$@" -of="$tmp/${name}.o" >"$log" 2>&1; then
         cat "$log" >&2
         return 1
@@ -41,7 +48,7 @@ compile_positive() {
         return 1
     fi
 }
-for check in borrow_positive worker32_positive queue_parameters_positive quality_weights_positive mosaic_positive components_positive region_program_positive display_positive planar_positive source_plane_positive copy_roi_positive owned_result_positive ufcs_positive ranges_positive raster_ops_positive; do
+for check in borrow_positive worker32_positive queue_parameters_positive quality_weights_positive mosaic_positive components_positive region_program_positive display_positive planar_positive source_plane_positive copy_roi_positive owned_result_positive ufcs_positive ranges_positive raster_ops_positive matching_positive; do
     compile_positive "$check" "tests/api_contract/${check}.d"
 done
 case "$(basename "$compiler")" in
@@ -49,8 +56,8 @@ case "$(basename "$compiler")" in
     *) compile_positive result_storage_canary tests/api_contract/result_storage_canary.d ;;
 esac
 
-for check in copy_roi_raw_disabled borrow_escape unsupported_double into_not_public destination_not_public worker32_mutable_result worker32_copy queue_clahe mosaic_borrow_escape mosaic_callback_escape component_label_escape region_graph_mutation display_callback_escape lazy_path_copy canny_copy source_plane_callback_escape source_plane_ref_escape ranges_samples_escape ranges_rows_escape ranges_tiles_escape ranges_container_escape ranges_lazy_spatial ufcs_status_chain raster_ops_borrow_escape; do
-    if "$compiler" -c -preview=dip1000 "${include_paths[@]}" \
+for check in copy_roi_raw_disabled borrow_escape unsupported_double into_not_public destination_not_public worker32_mutable_result worker32_copy queue_clahe mosaic_borrow_escape mosaic_callback_escape component_label_escape region_graph_mutation display_callback_escape lazy_path_copy canny_copy source_plane_callback_escape source_plane_ref_escape ranges_samples_escape ranges_rows_escape ranges_tiles_escape ranges_container_escape ranges_lazy_spatial ufcs_status_chain raster_ops_borrow_escape matching_mutation matching_workspace_copy matching_unsupported matching_scope_escape; do
+    if "$compiler" -c -preview=dip1000 "${include_paths[@]}" "${configuration_flags[@]}" \
         -of="$tmp/${check}.o" "tests/api_contract/${check}.d" \
         >"$tmp/${check}.out" 2>"$tmp/${check}.err"; then
         echo "ERROR: forbidden API/lifetime source unexpectedly compiled: $check" >&2
