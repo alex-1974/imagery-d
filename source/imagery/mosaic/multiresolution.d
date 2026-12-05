@@ -7,6 +7,7 @@ registration, decoding, validity and quality information explicitly.
 module imagery.mosaic.multiresolution;
 
 import color : LinearSRgbd, SRgb8, SRgb8Decoder, makeSRgb8Decoder, toSRgb, tryToSRgb8;
+import imagery.sampling : axis = linearAxis, overlap = areaOverlapWeight;
 import color.alpha : Alpha, Premultiplied, premultiply, unpremultiply;
 import core.stdc.stdlib : free, malloc;
 import imagery.mosaic.decoded_tile_mosaic : RgbaAlphaAssociation;
@@ -598,29 +599,6 @@ private Result!(void, MosaicError) directBlock(scope const MosaicSource[] source
         y0=y1;
     }
     return R.success();
-}
-
-// Exact integer coordinate arithmetic up to 2^30 per axis. Bilinear clamping
-// and zero-fraction elimination prevent spurious dependencies on invalid taps.
-private void axis(size_t x, size_t source, size_t target,
-    out size_t low, out size_t high, out double fraction) @safe pure nothrow @nogc
-{
-    const denominator = 2UL*target;
-    const numerator = cast(long)((2UL*x+1)*source) - cast(long)target;
-    fraction = 0;
-    if (numerator <= 0) { low = high = 0; return; }
-    if (cast(ulong)numerator >= (source-1)*denominator) { low = high = source-1; return; }
-    low = cast(size_t)(numerator/denominator);
-    const remainder = numerator%denominator;
-    high = low + (remainder != 0);
-    fraction = cast(double)remainder/denominator;
-}
-
-private double overlap(size_t x, size_t source, size_t target, size_t sample)
-    @safe pure nothrow @nogc
-{
-    return cast(double)(min((cast(ulong)x+1)*source, (cast(ulong)sample+1)*target) -
-        max(cast(ulong)x*source, cast(ulong)sample*target))/source;
 }
 
 // Inclusive source bounds for a nonempty global target interval. The cache

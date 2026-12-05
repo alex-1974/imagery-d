@@ -67,8 +67,9 @@ operation, such as #241.
 ## Explicit boundaries
 
 Nearest is the minimal raster-to-raster resize baseline needed for composition.
-#239 still owns additional filters, antialiasing, declared-color/premultiplied
-filtering, thumbnails, aspect policies and overview generation. No blanket
+ADR 0032 and `imagery.resize` extend this baseline with antialiased filters,
+explicit linear-premultiplied color, thumbnails and overview delivery (#239).
+See [resizing](how-to/resizing.md) for those separately stated contracts. No blanket
 interpolating RGBA/alpha or f64 Gaussian/tone contract is admitted here.
 #240–#246 keep their own numerical/topology/color contracts and implementation.
 Custom lazy spatial pipelines remain deferred by ADR 0029. #74 retained-memory

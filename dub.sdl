@@ -27,6 +27,8 @@ configuration "default" {
 }
 
 configuration "no-io" {
+    sourceFiles "source/imagery/sampling.d"
+    sourceFiles "source/imagery/resize.d"
     sourceFiles "source/imagery/matching/features.d"
     sourceFiles "source/imagery/matching/pair.d"
     sourceFiles "source/imagery/matching/sift.d"

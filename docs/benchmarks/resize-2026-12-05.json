@@ -1,0 +1,94 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "pillow": "12.3.0",
+  "numpy": "2.4.6",
+  "cases": [
+    {
+      "checksum": 11.801288187503815,
+      "gc_bytes_per_prepared": 50,
+      "name": "scalar-f32-down",
+      "one_shot_median_ms": 33.3151,
+      "plan_bytes": 174480,
+      "prepare_ms": 0.5614,
+      "prepared_median_ms": 33.0923,
+      "result_bytes": 196608,
+      "source": [
+        1024,
+        768,
+        1
+      ],
+      "target": [
+        256,
+        192
+      ],
+      "workspace_bytes": 113864,
+      "pillow_f_median_ms": 3.7974255,
+      "prepared_over_pillow": 8.714404008715904,
+      "comparison": "Same F32 scalar source/target, Lanczos3 AA, boundary truncation/renormalization. Pillow F32 intermediate vs imagery F64 intermediate and final F32; owned outputs in both. Fixture creation, plan prep and JSON excluded from prepared timing."
+    },
+    {
+      "checksum": 0.627209734171629,
+      "gc_bytes_per_prepared": 50,
+      "name": "scalar-f32-up",
+      "one_shot_median_ms": 28.8923,
+      "plan_bytes": 146000,
+      "prepare_ms": 0.381,
+      "prepared_median_ms": 28.506,
+      "result_bytes": 1769472,
+      "source": [
+        256,
+        192,
+        1
+      ],
+      "target": [
+        768,
+        576
+      ],
+      "workspace_bytes": 93760,
+      "pillow_f_median_ms": 2.5745775,
+      "prepared_over_pillow": 11.072107947808911,
+      "comparison": "Same F32 scalar source/target, Lanczos3 AA, boundary truncation/renormalization. Pillow F32 intermediate vs imagery F64 intermediate and final F32; owned outputs in both. Fixture creation, plan prep and JSON excluded from prepared timing."
+    },
+    {
+      "checksum": 3009.0,
+      "gc_bytes_per_prepared": 146,
+      "name": "numeric-rgba8-down",
+      "one_shot_median_ms": 104.6854,
+      "plan_bytes": 174480,
+      "prepare_ms": 0.4927,
+      "prepared_median_ms": 105.0331,
+      "result_bytes": 196608,
+      "source": [
+        1024,
+        768,
+        4
+      ],
+      "target": [
+        256,
+        192
+      ],
+      "workspace_bytes": 285920
+    },
+    {
+      "checksum": 3264.0,
+      "gc_bytes_per_prepared": 146,
+      "name": "srgb-rgba8-down",
+      "one_shot_median_ms": 105.2517,
+      "plan_bytes": 174480,
+      "prepare_ms": 0.4351,
+      "prepared_median_ms": 104.6894,
+      "result_bytes": 196608,
+      "source": [
+        1024,
+        768,
+        4
+      ],
+      "target": [
+        256,
+        192
+      ],
+      "workspace_bytes": 285920
+    }
+  ]
+}
