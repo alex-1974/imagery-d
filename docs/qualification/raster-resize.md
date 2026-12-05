@@ -1,8 +1,9 @@
 # Raster resize, thumbnail and overview qualification
 
-2026-12-05; implementation and executable controls at
+2026-12-05; numerical implementation and benchmark controls at
 [`aad2286`](https://github.com/alex-1974/imagery-d/commit/aad2286), with the archive
-link correction at `0627bc4`. These are develop additions after v0.5.0, resolving
+link correction at `0627bc4` and overview snapshot fix
+[`5263519`](https://github.com/alex-1974/imagery-d/commit/5263519). These are develop additions after v0.5.0, resolving
 #239 under #237. This is not a release or a new frame-rate claim.
 
 ## Contracts and independent controls
@@ -86,6 +87,23 @@ The qualified mosaic's shared exact axis helpers were factored without changing
 formulas. Its independent reference still covers 19 rational/linear-sRGB cases,
 14,950 pixels, exact partition/layout equality and 20 failure/ownership checks;
 maximum byte difference remains one, restricted to quantizer half-boundaries.
+
+## Snapshot/admission regression
+
+Final review found that the original overview implementation admitted the
+caller grid list, queried cancellation, then copied that list. A cancellation
+query could change two 1×1 grids into two 2×1 grids: each new level fit a
+three-byte per-call result cap, while their aggregate exceeded the admitted
+budget. The list is now copied before any user callback, and both admission and
+delivery use that immutable snapshot.
+
+The permanent consumer control mutates the original list from the first
+cancellation query and requires both delivered levels to retain the original
+1×1 grid. It fails against the actual filtered archive at `45a74b2` with
+`Cancellation changed frozen overview grid` and passes with `5263519`, including
+baseline DMD debug and latest LDC release archive consumers. Six-compiler
+unit/API/consumer/reference qualification was repeated after this correction.
+No sampling coefficient, filtering or benchmark path changed.
 
 ## Reproduction
 
