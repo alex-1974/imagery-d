@@ -53,7 +53,7 @@ unittest
     assert(result.samples==0);
     float[25] constant=7;
     double[25] scratch;
-    const measured=tryRegionQuality(constant[],5,5,scratch[]);
+    const measured=constant[].tryRegionQuality(5,5,scratch[]);
     assert(measured.hasValue);
     result=measured.value();
     assert(result.samples==9 && result.gradientEnergy==0);
@@ -119,20 +119,20 @@ unittest
 {
     float[81] input=3;
     double[81] scratch;
-    auto flat=tryRegionQuality(input[],9,9,scratch[]);
+    auto flat=input[].tryRegionQuality(9,9,scratch[]);
     assert(flat.hasValue);
     auto result=flat.value();
     assert(result.noiseSigma==0 && result.gradientEnergy==0 && result.detailFrequency==0);
     foreach (i,ref v; input) v=cast(float)(i%9);
-    auto ramp=tryRegionQuality(input[],9,9,scratch[]);
+    auto ramp=input[].tryRegionQuality(9,9,scratch[]);
     assert(ramp.hasValue);
     result=ramp.value();
     assert(result.gradientEnergy==1 && result.noiseSigma<1e-12);
-    const small=tryRegionQuality(input[],2,2,scratch[]);
+    const small=input[].tryRegionQuality(2,2,scratch[]);
     assert(small.hasError && small.error()==RegionQualityError.invalidSize);
-    const wrongLength=tryRegionQuality(input[0..80],9,9,scratch[]);
+    const wrongLength=input[0..80].tryRegionQuality(9,9,scratch[]);
     assert(wrongLength.hasError && wrongLength.error()==RegionQualityError.invalidSize);
-    const shortScratch=tryRegionQuality(input[],9,9,scratch[0..80]);
+    const shortScratch=input[].tryRegionQuality(9,9,scratch[0..80]);
     assert(shortScratch.hasError && shortScratch.error()==RegionQualityError.scratchTooShort);
 }
 

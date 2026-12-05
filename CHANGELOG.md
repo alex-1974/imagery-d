@@ -4,6 +4,8 @@
 
 ### Added
 
+- Show UFCS calling forms in executable Ddoc examples across the public API,
+  including explicit outputs, owned results and borrowed/retained image ranges.
 - Add opt-in read-only sample, row and tile ranges, with callback-scoped borrows
   or retained raster-d ownership. Support Phobos traversal and finite lazy
   sample input copied into caller storage without implicit pixel conversion.

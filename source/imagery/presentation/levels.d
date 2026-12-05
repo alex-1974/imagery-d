@@ -556,8 +556,7 @@ unittest
     auto mask = makePair(0, 255);
     bool[1] chosen = [true];
     // gamma 2 changes every pixel the mask selects.
-    auto status = tryLevelsOwned!ubyte(
-        input.view(), Region2D(0, 0, 2, 1), chosen[],
+    auto status = input.view().tryLevelsOwned!ubyte(Region2D(0, 0, 2, 1), chosen[],
         Levels(0, 1, 2, 0, 1), mask.view(), 2 * float.sizeof);
     assert(status.hasValue);
     RasterLease!float output = status.value();

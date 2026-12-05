@@ -46,7 +46,7 @@ struct FeatureOverview
     }
     levels[0].width=levels[0].height=8;
     levels[1].width=levels[1].height=4;
-    auto chosen=selectFeatureOverview(levels[],4,4);
+    auto chosen=levels[].selectFeatureOverview(4,4);
     assert(chosen.source.width==4 && chosen.scaleX==2);
 }
 
@@ -242,7 +242,7 @@ unittest
     };
     foreach (w; 1 .. 8) foreach (h; 1 .. 6)
     {
-        auto output = resampleFeatureSource(input, w, h, 1, FeatureResampling.areaScalar);
+        auto output = input.resampleFeatureSource(w, h, 1, FeatureResampling.areaScalar);
         auto whole = new Sample[w*h];
         output.read(Region2D(0,0,w,h), whole);
         foreach (y; 0 .. h) foreach (x; 0 .. w)
@@ -269,7 +269,7 @@ unittest
     input.read = (Region2D r, scope Sample[] samples) {
         foreach (ref s; samples) s = Sample(1, [0,0,0], r.x != 3);
     };
-    auto masked = resampleFeatureSource(input,1,1,1,FeatureResampling.areaScalar);
+    auto masked = input.resampleFeatureSource(1,1,1,FeatureResampling.areaScalar);
     Sample[1] result;
     masked.read(Region2D(0,0,1,1),result);
     assert(!result[0].valid);

@@ -61,7 +61,7 @@ ImageOpResult gaussianBlur(scope const(float)[] src, size_t width, size_t height
     foreach (y; 0 .. height) foreach (x; 0 .. width) { float v=0; foreach (i; 0 .. k.length) { auto xx=cast(long)x+cast(long)i-cast(long)r; if(xx<0)xx=0;else if(xx>=cast(long)width)xx=cast(long)width-1; v += src[y*width+cast(size_t)xx]*k[i]; } tmp[y*width+x] = v; }
     foreach (y; 0 .. height) foreach (x; 0 .. width) { float v=0; foreach (i; 0 .. k.length) { auto yy=cast(long)y+cast(long)i-cast(long)r; if(yy<0)yy=0;else if(yy>=cast(long)height)yy=cast(long)height-1; v += tmp[cast(size_t)yy*width+x]*k[i]; } dst[y*width+x] = v; } return done(); }
 
-/// Smooth a dense plane and leave a short destination unchanged.
+/// Smooth a dense plane using ordinary and UFCS calls; both write explicit outputs.
 @safe unittest
 {
     import std.math : abs;
@@ -73,7 +73,7 @@ ImageOpResult gaussianBlur(scope const(float)[] src, size_t width, size_t height
     assert(output==ufcsOutput);
     foreach(value;output) assert(abs(value-1)<1e-6f);
     float[] shortOutput=[42.0f];
-    assert(gaussianBlur(source[],3,3,1,shortOutput).error()==ImageOpError.outputTooShort);
+    assert(source[].gaussianBlur(3,3,1,shortOutput).error()==ImageOpError.outputTooShort);
     assert(shortOutput[0]==42);
 }
 
@@ -120,7 +120,7 @@ ImageOpResult medianBlur(scope const(float)[] src, size_t width, size_t height, 
 {
     float[9] source=0; source[4]=1;
     float[] output=new float[9];
-    assert(medianBlur(source[],3,3,output).hasValue);
+    assert(source[].medianBlur(3,3,output).hasValue);
     assert(output[4]==0 && source[4]==1);
 }
 
@@ -215,7 +215,7 @@ ImageOpResult sobel(scope const(float)[] src, size_t width, size_t height, ref f
 {
     float[9] source=[0,1,2,0,1,2,0,1,2];
     float[] gx=new float[9],gy=new float[9];
-    assert(sobel(source[],3,3,gx,gy).hasValue);
+    assert(source[].sobel(3,3,gx,gy).hasValue);
     assert(gx[4]==8 && gy[4]==0);
 }
 
@@ -484,7 +484,7 @@ ImageOpResult floodFill(scope const(float)[] src,size_t w,size_t h,size_t seedX,
 {
     float[4] source=[0,0,9,9];
     ubyte[] included=new ubyte[4];
-    assert(floodFill(source[],2,2,0,0,0.1f,included).hasValue);
+    assert(source[].floodFill(2,2,0,0,0.1f,included).hasValue);
     assert(included==[1,1,0,0]);
 }
 
@@ -676,7 +676,7 @@ ImageOpResult slic(scope const(float)[] src,size_t w,size_t h,size_t spacing,ref
 @safe unittest
 {
     float[] input=[0,0,.7f,1,1, 0,.2f,.8f,1,1, 0,.3f,.9f,1,1, 0,.3f,.9f,1,1];
-    auto labels=new uint[input.length];assert(slic(input,5,4,2,labels).hasValue);
+    auto labels=new uint[input.length];assert(input.slic(5,4,2,labels).hasValue);
     // Independent four-pass scalar-grid reference: centers must move after
     // the first assignment. The old NaN sums froze that first label map.
     assert(labels==[1,1,2,2,3, 1,1,2,2,3, 4,4,5,5,3, 4,4,5,5,6]);
@@ -735,7 +735,7 @@ ImageOpResult opening(scope const(ubyte)[] s,size_t w,size_t h,size_t r,ref ubyt
 {
     ubyte[9] source; source[4]=255;
     ubyte[] result=new ubyte[9];
-    assert(opening(source[],3,3,1,result).hasValue);
+    assert(source[].opening(3,3,1,result).hasValue);
     assert(result[4]==0);
 }
 
@@ -776,6 +776,16 @@ alias close = closing;
 +/
 ImageOpValue!size_t tryConnectedComponents(scope const(ubyte)[] mask,size_t w,size_t h,ref uint[] labels) @safe { if(w==0||h==0||mask.length!=w*h)return ImageOpValue!size_t.failure(ImageOpError.invalidSize); if(labels.length<mask.length)return ImageOpValue!size_t.failure(ImageOpError.outputTooShort); labels[]=0; uint next=0; auto q=new size_t[](mask.length); foreach(i;0..mask.length)if(mask[i]!=0&&labels[i]==0){++next;size_t head=0,tail=1; q[0]=i;labels[i]=next;while(head<tail){auto p=q[head++];auto x=p%w;auto y=p/w; foreach(k;0..4){long nx=cast(long)x,ny=cast(long)y; final switch(k){case 0:nx--;break;case 1:nx++;break;case 2:ny--;break;case 3:ny++;break;}if(nx>=0&&ny>=0&&nx<cast(long)w&&ny<cast(long)h){auto n=at(w,cast(size_t)nx,cast(size_t)ny);if(mask[n]!=0&&labels[n]==0){labels[n]=next;q[tail++]=n;}}}}}return ImageOpValue!size_t.success(next); }
 
+/// Label two separate nonzero mask components.
+@safe unittest
+{
+    ubyte[9] mask=[1,1,0,1,1,0,0,0,1];
+    uint[] labels=new uint[9];
+    assert(mask[].tryConnectedComponents(3,3,labels).value()==2);
+    assert(labels[0]==labels[4] && labels[8]!=labels[0] && labels[2]==0);
+}
+
+
 /++
  Count the groups of touching nonzero pixels in a mask, as `tryConnectedComponents` does. Deprecated: it cannot tell "no groups" from "invalid input".
 
@@ -791,14 +801,6 @@ ImageOpValue!size_t tryConnectedComponents(scope const(ubyte)[] mask,size_t w,si
 deprecated("Use tryConnectedComponents, which reports invalid input.")
 size_t connectedComponents(scope const(ubyte)[] mask,size_t w,size_t h,ref uint[] labels) @safe { auto r=tryConnectedComponents(mask,w,h,labels); return r.hasValue ? r.value() : 0; }
 
-/// Label two separate nonzero mask components.
-@safe unittest
-{
-    ubyte[9] mask=[1,1,0,1,1,0,0,0,1];
-    uint[] labels=new uint[9];
-    assert(tryConnectedComponents(mask[],3,3,labels).value()==2);
-    assert(labels[0]==labels[4] && labels[8]!=labels[0] && labels[2]==0);
-}
 
 
 /++
@@ -850,10 +852,10 @@ ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(floa
     import std.math : isNaN;
     float[2] first=[0.8f,0],second=[0.2f,0];
     float[] values=new float[2];
-    assert(normalizedDifference(first[],second[],0.01f,values).hasValue);
+    assert(first[].normalizedDifference(second[],0.01f,values).hasValue);
     assert(values[1]==0);
     ubyte[2] validity=[1,0];
-    assert(normalizedDifferenceValid(first[],second[],validity[],null,0.01f,values).hasValue);
+    assert(first[].normalizedDifferenceValid(second[],validity[],null,0.01f,values).hasValue);
     assert(values[0]>0.59f && values[0]<0.61f && isNaN(values[1]));
 }
 
@@ -883,30 +885,30 @@ ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(floa
     uint[] labels=new uint[9];
     ubyte[] edges=new ubyte[9];
 
-    assert(gaussianBlur(source[],0,3,1,output).error()==ImageOpError.invalidSize);
-    assert(gaussianBlur(source[],4,3,1,output).error()==ImageOpError.invalidSize);
-    assert(gaussianBlur(source[],3,3,0,output).error()==ImageOpError.invalidParameter);
-    assert(gaussianBlur(source[],3,3,float.nan,output).error()==ImageOpError.invalidParameter);
-    assert(gaussianBlur(source[],3,3,1,twoValues).error()==ImageOpError.outputTooShort);
+    assert(source[].gaussianBlur(0,3,1,output).error()==ImageOpError.invalidSize);
+    assert(source[].gaussianBlur(4,3,1,output).error()==ImageOpError.invalidSize);
+    assert(source[].gaussianBlur(3,3,0,output).error()==ImageOpError.invalidParameter);
+    assert(source[].gaussianBlur(3,3,float.nan,output).error()==ImageOpError.invalidParameter);
+    assert(source[].gaussianBlur(3,3,1,twoValues).error()==ImageOpError.outputTooShort);
     foreach(v;output) assert(v==7);                         // failures write nothing
     assert(twoValues[0]==7 && twoValues[1]==7);
 
-    assert(sobel(source[],3,3,twoValues,output).error()==ImageOpError.outputTooShort);
-    assert(sobel(source[],4,3,output,output).error()==ImageOpError.invalidSize);
+    assert(source[].sobel(3,3,twoValues,output).error()==ImageOpError.outputTooShort);
+    assert(source[].sobel(4,3,output,output).error()==ImageOpError.invalidSize);
     assert(gradientMagnitude(source[],4,3,output,output).error()==ImageOpError.invalidSize);
     assert(differenceOfGaussians(source[],3,3,1,-1,output).error()==ImageOpError.invalidParameter);
     assert(canny(source[],3,3,2,1,edges).error()==ImageOpError.invalidParameter);
-    assert(floodFill(source[],3,3,3,0,0.1f,edges).error()==ImageOpError.invalidParameter);
-    assert(slic(source[],3,3,0,labels).error()==ImageOpError.invalidParameter);
+    assert(source[].floodFill(3,3,3,0,0.1f,edges).error()==ImageOpError.invalidParameter);
+    assert(source[].slic(3,3,0,labels).error()==ImageOpError.invalidParameter);
     ubyte[] twoBytes=new ubyte[2];
     assert(dilate(mask[],3,3,1,twoBytes).error()==ImageOpError.outputTooShort);
-    assert(opening(mask[],2,2,1,edges).error()==ImageOpError.invalidSize);
-    assert(normalizedDifference(source[],source[0..4],0.01f,output).error()==ImageOpError.invalidSize);
+    assert(mask[].opening(2,2,1,edges).error()==ImageOpError.invalidSize);
+    assert(source[].normalizedDifference(source[0..4],0.01f,output).error()==ImageOpError.invalidSize);
 
-    assert(tryConnectedComponents(mask[],0,0,labels).error()==ImageOpError.invalidSize);
+    assert(mask[].tryConnectedComponents(0,0,labels).error()==ImageOpError.invalidSize);
     uint[] twoLabels=new uint[2];
-    assert(tryConnectedComponents(mask[],3,3,twoLabels).error()==ImageOpError.outputTooShort);
-    assert(tryConnectedComponents(mask[],3,3,labels).value()==0);   // valid mask without regions
+    assert(mask[].tryConnectedComponents(3,3,twoLabels).error()==ImageOpError.outputTooShort);
+    assert(mask[].tryConnectedComponents(3,3,labels).value()==0);   // valid mask without regions
 }
 
 /// A bad threshold is reported as such, not as a failed callback.
@@ -914,10 +916,10 @@ ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(floa
 {
     float[9] source=0;
     ubyte[] edges=new ubyte[9];
-    assert(cannyPreview(source[],3,3,-1,edges).error()==ImageOpError.invalidParameter);
-    assert(cannyPreview(source[],4,3,1,edges).error()==ImageOpError.invalidSize);
-    assert(cannyPreview(source[],3,3,1,edges).hasValue);
-    assert(cannyParallel(source[],3,3,2,1,edges).error()==ImageOpError.invalidParameter);
+    assert(source[].cannyPreview(3,3,-1,edges).error()==ImageOpError.invalidParameter);
+    assert(source[].cannyPreview(4,3,1,edges).error()==ImageOpError.invalidSize);
+    assert(source[].cannyPreview(3,3,1,edges).hasValue);
+    assert(source[].cannyParallel(3,3,2,1,edges).error()==ImageOpError.invalidParameter);
 }
 
 /// Reject NaN, infinite and negative parameters before any output is written.
@@ -936,7 +938,7 @@ ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(floa
 
     foreach(bad;[nan,inf,-1.0f,0.0f])
     {
-        assert(gaussianBlur(source[],3,3,bad,output).error()==ImageOpError.invalidParameter);
+        assert(source[].gaussianBlur(3,3,bad,output).error()==ImageOpError.invalidParameter);
         assert(gaussianBlurParallel(source[],3,3,bad,output).error()==ImageOpError.invalidParameter);
         assert(bilateralFilter(source[],3,3,bad,0.1f,output).error()==ImageOpError.invalidParameter);
         assert(bilateralFilter(source[],3,3,1,bad,output).error()==ImageOpError.invalidParameter);
@@ -947,14 +949,14 @@ ImageOpResult normalizedDifferenceValid(scope const(float)[] a, scope const(floa
         assert(canny(source[],3,3,bad,bad,edges).error()==ImageOpError.invalidParameter);
         assert(canny(source[],3,3,0.1f,bad,edges).error()==ImageOpError.invalidParameter);
         assert(canny(source[],3,3,bad,0.5f,edges).error()==ImageOpError.invalidParameter);
-        assert(cannyParallel(source[],3,3,bad,bad,edges).error()==ImageOpError.invalidParameter);
-        assert(cannyPreview(source[],3,3,bad,edges).error()==ImageOpError.invalidParameter);
-        assert(floodFill(source[],3,3,0,0,bad,edges).error()==ImageOpError.invalidParameter);
-        assert(normalizedDifference(source[],source[],bad,output).error()==ImageOpError.invalidParameter);
-        assert(normalizedDifferenceValid(source[],source[],null,null,bad,output).error()==ImageOpError.invalidParameter);
+        assert(source[].cannyParallel(3,3,bad,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(source[].cannyPreview(3,3,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(source[].floodFill(3,3,0,0,bad,edges).error()==ImageOpError.invalidParameter);
+        assert(source[].normalizedDifference(source[],bad,output).error()==ImageOpError.invalidParameter);
+        assert(source[].normalizedDifferenceValid(source[],null,null,bad,output).error()==ImageOpError.invalidParameter);
     }
     foreach(v;output) assert(v==7);        // no rejected call wrote anything
     foreach(v;edges) assert(v==3);
-    assert(normalizedDifference(source[],source[],0,output).hasValue);   // zero stays allowed
+    assert(source[].normalizedDifference(source[],0,output).hasValue);   // zero stays allowed
 }
 

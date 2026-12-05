@@ -87,6 +87,14 @@ copies. Aliases link to the canonical operation and share its example. This
 follows the workspace repository standard rather than mechanically duplicating
 an example for every trivial member.
 
+For a free-function family with an intended UFCS receiver, show that calling form
+in its documented unittest. A representative ordinary/UFCS pair can explain
+equivalence. Keep destinations, Result checks and lifetime boundaries visible;
+do not turn status-returning operations into an unsupported fluent image chain.
+Put the example on the canonical function or meaningful family type so callers
+can find it in the generated API reference, not only in a separate guide or
+compile-contract fixture. Native workspace methods need no UFCS wrapper.
+
 Compile and run examples with DMD and LDC. Inspect the generated HTML as well:
 comments and examples can compile yet attach to the wrong declaration. Keep the
 Ddoc immediately before the declaration and the example after that declaration.

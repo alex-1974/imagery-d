@@ -167,7 +167,7 @@ struct ColorSlicSegmentation
     q.maxCenters=16;q.maxLabels=32;q.maxEdges=64;q.maxWorkBytes=1_000_000;q.maxResultBytes=1_000_000;
     q.maxDistanceEvaluations=10000;q.provenance=ComponentProvenance("rgb","1","grid");
     ColorSlicMetrics metrics;
-    const segmented=tryColorSlic(q,input,store(assignment),transaction,metrics);
+    const segmented=q.tryColorSlic(input,store(assignment),transaction,metrics);
     assert(segmented.hasValue);
     const published=segmented.value();
     assert(published.valid&&commits==1&&aborts==0&&retained==[99]&&publishedLabels.length==12);

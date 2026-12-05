@@ -314,11 +314,11 @@ struct RegionGraph
     q.maxRegions=4;q.maxEdges=4;q.maxWorkBytes=1_000_000;q.maxResultBytes=1_000_000;
     q.provenance=RegionGraphProvenance(ComponentProvenance("mask","1","grid"),"mask-v1","declared-color","constant-two","constant-one");
     RegionGraph graph;assert(!graph.valid);
-    const built=tryBuildRegionGraph(q,labels,input);assert(built.hasValue);
+    const built=q.tryBuildRegionGraph(labels,input);assert(built.hasValue);
     graph=built.value();
     auto retained=graph;
     assert(graph.regions.length==3&&graph.edges.length==3&&graph.neighbors(1).length==2);
-    const merged1=tryMergeRegionGraph(graph,[RegionMerge(1,4)],q);assert(merged1.hasValue);
+    const merged1=graph.tryMergeRegionGraph([RegionMerge(1,4)],q);assert(merged1.hasValue);
     graph=merged1.value();
     RegionDescriptor region;assert(graph.tryRegion(1,region));
     assert(region.statistics.pixels==4&&region.statistics.perimeter==8);
@@ -326,7 +326,7 @@ struct RegionGraph
     assert(!region.statistics.orientationValid&&region.edgeCoverage==1&&region.textureCoverage==1);
     uint id;assert(graph.tryResolveLabel(4,id)&&id==1);
     assert(retained.regions.length==3&&graph.regions.length==2&&graph.mergeHistory.length==1);
-    const merged2=tryMergeRegionGraph(graph,[RegionMerge(1,9)],q);assert(merged2.hasValue);
+    const merged2=graph.tryMergeRegionGraph([RegionMerge(1,9)],q);assert(merged2.hasValue);
     graph=merged2.value();
     assert(graph.tryRegion(1,region)&&region.statistics.pixels==6&&region.statistics.perimeter==10);
     assert(graph.tryResolveLabel(4,id)&&id==1&&graph.provenance.generation==2);
@@ -349,16 +349,16 @@ struct RegionGraph
         if(mode==4)request.maxEdges=0;
         if(mode==8)request.cancelled=(){return true;};
         if(mode==9)request.provenance.source.identity=null;
-        const failed=tryBuildRegionGraph(request,labels,provider);
+        const failed=request.tryBuildRegionGraph(labels,provider);
         assert(failed.hasError);
     }
     auto before=graph.regions;
-    assert(tryMergeRegionGraph(graph,[RegionMerge(1,1)],q).error()==RegionGraphError.invalidMerge);
-    assert(tryMergeRegionGraph(graph,[RegionMerge(1,99)],q).error()==RegionGraphError.invalidMerge);
+    assert(graph.tryMergeRegionGraph([RegionMerge(1,1)],q).error()==RegionGraphError.invalidMerge);
+    assert(graph.tryMergeRegionGraph([RegionMerge(1,99)],q).error()==RegionGraphError.invalidMerge);
     auto changed=q;changed.provenance.source.unit="other";
-    assert(tryMergeRegionGraph(graph,null,changed).error()==RegionGraphError.invalidMerge);
+    assert(graph.tryMergeRegionGraph(null,changed).error()==RegionGraphError.invalidMerge);
     changed=q;changed.maxResultBytes=1;
-    assert(tryMergeRegionGraph(graph,null,changed).error()==RegionGraphError.resultExceedsBudget);
+    assert(graph.tryMergeRegionGraph(null,changed).error()==RegionGraphError.resultExceedsBudget);
     assert(graph.regions is before);
 }
 

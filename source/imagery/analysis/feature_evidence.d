@@ -346,7 +346,7 @@ RegionEvidence regionEvidence(const ComponentStatistics region)
     ComponentStatistics component;
     component.pixels=4; component.perimeter=8;
     component.edgeSamples=2; component.textureSamples=4;
-    auto evidence=regionEvidence(component);
+    auto evidence=component.regionEvidence();
     assert(evidence.valid && evidence.edgeCoverage==0.5 && evidence.textureCoverage==1);
-    assert(!regionEvidence(ComponentStatistics.init).valid);
+    assert(!ComponentStatistics.init.regionEvidence().valid);
 }

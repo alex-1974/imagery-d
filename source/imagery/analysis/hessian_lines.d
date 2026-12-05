@@ -85,7 +85,7 @@ struct HessianLineParams
     workspace.reserve(9,9,sigmas[]);
     float[81] strength,orientation,scale;
     ubyte[81] directionValid;
-    hessianLineResponse(image[],9,9,sigmas[],parameters,workspace,
+    image[].hessianLineResponse(9,9,sigmas[],parameters,workspace,
         strength[],orientation[],scale[],directionValid[]);
     assert(strength[40]>0 && directionValid[40]==1);
     assert(scale[40]==1 || scale[40]==2);
@@ -409,7 +409,7 @@ unittest
     HessianLineWorkspace scratch;scratch.reserve(source.length);
     foreach(variant;[HessianLineVariant.sato,HessianLineVariant.frangi,HessianLineVariant.meijering]) {
         HessianLineParams params;params.variant=variant;
-        hessianLineResponse(source[],7,7,sigmas[],params,scratch,
+        source[].hessianLineResponse(7,7,sigmas[],params,scratch,
             strength[],angle[],scale[],valid[]);
         foreach(i;0..49)assert(strength[i]==0 && scale[i]==0 && !valid[i]);
     }

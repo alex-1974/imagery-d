@@ -76,7 +76,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float) || is(T == double)) {
     RasterLease!ubyte input;
     assert(tryImportOwnedRaster!ubyte(owner,layouts[],Region2D(0,0,2,1),input).ok);
     ubyte[] dense=new ubyte[2];
-    assert(tryReadPlane!ubyte(input.view,0,Region2D(0,0,2,1),dense).hasValue);
+    assert(input.view.tryReadPlane!ubyte(0,Region2D(0,0,2,1),dense).hasValue);
     assert(dense==[7,9]);
 }
 

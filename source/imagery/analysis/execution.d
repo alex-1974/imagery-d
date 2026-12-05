@@ -125,9 +125,9 @@ Roi expand(Roi roi, Halo halo, size_t width, size_t height) @safe pure nothrow @
 @safe unittest
 {
     auto core=Roi(1,1,2,2);
-    auto input=expand(core,neighbourhoodHalo(2),5,4);
+    auto input=core.expand(neighbourhoodHalo(2),5,4);
     assert(input==Roi(0,0,5,4));
-    assert(contains(core,5,4));
+    assert(core.contains(5,4));
 }
 
 
@@ -351,7 +351,7 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float) || is(T == double))
     scope auto view = image.view;
     assert(withPlane(view, 0,
         (scope ref const RasterPlaneWindow!float window) @safe nothrow @nogc {
-            copied = copyRoi(window, Roi(1, 0, 2, 1), output[]);
+            copied = window.copyRoi(Roi(1, 0, 2, 1), output[]);
         }));
     assert(copied && output == [2, 3, -1]);
 }

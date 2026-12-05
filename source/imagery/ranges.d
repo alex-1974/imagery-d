@@ -9,6 +9,10 @@ alpha association or validity policy is applied. Traverse an explicit validity
 plane separately when needed. These read-only adapters do not allocate or copy
 pixel buffers. They use raster-d's checked accessors; spatial kernels should
 continue to use prepared plane windows for throughput.
+
+The example on `tryRetainImageSamples` shows UFCS borrowing for all three
+traversals and retaining them beyond the original lease. The example on
+`tryCopyImageSamples` combines Phobos map/filter with explicit output storage.
 +/
 module imagery.ranges;
 
@@ -307,13 +311,53 @@ Result!(void, ImageRangeError) tryRetainImageSamples(T)(RasterLease!T source,
     return R.success();
 }
 
-/// A retained default range is inert, and failed setup preserves it.
-@safe nothrow @nogc unittest
+/// Borrow samples, rows and tiles with UFCS, then retain traversal beyond the original owner.
+@system unittest
 {
+    import core.stdc.stdlib : malloc;
+    import raster : OwnedByteResource, PlaneByteLayout,
+        tryAdoptMallocResource, tryImportOwnedRaster;
+    import std.algorithm : fold;
+
+    // Create a three-sample caller-owned raster for the example.
+    auto memory = cast(float*)malloc(3 * float.sizeof);
+    assert(memory !is null);
+    memory[0 .. 3] = [1.0f, 2.0f, 3.0f];
+    OwnedByteResource backing;
+    assert(tryAdoptMallocResource(memory, 3 * float.sizeof, backing));
+    PlaneByteLayout[1] layout = [PlaneByteLayout(0, 3 * float.sizeof, float.sizeof)];
+    RasterLease!float image;
+    const roi = Region2D(0, 0, 3, 1);
+    assert(tryImportOwnedRaster!float(backing, layout[], roi, image).ok);
+    backing = OwnedByteResource.init; // image now owns the fixture's only lease
+
+    {
+        scope auto view = image.view();
+        const samples = view.withImageSamples(0, roi,
+            (scope ImageSamples!float values) { assert(values.fold!"a+b"(0.0f) == 6); });
+        assert(samples.hasValue);
+        const rows = view.withImageRows(0, roi,
+            (scope ImageRows!float values) { assert(values.length == 1 && values.front.length == 3); });
+        assert(rows.hasValue);
+        const tiles = view.withImageTiles(0, roi, 2, 1,
+            (scope ImageTiles!float values) { assert(values.length == 2 && values.back.length == 1); });
+        assert(tiles.hasValue); // no borrowed value escapes these callbacks
+    }
+
     ImageSamples!(float, ImageRangeLifetime.retained) output;
+    ImageRows!(float, ImageRangeLifetime.retained) rows;
+    ImageTiles!(float, ImageRangeLifetime.retained) tiles;
     assert(output.empty);
-    assert(tryRetainImageSamples(RasterLease!float.init, 0, Region2D.init, output).hasError);
-    assert(output.empty);
+    const keptSamples = image.tryRetainImageSamples(0, roi, output);
+    const keptRows = image.tryRetainImageRows(0, roi, rows);
+    const keptTiles = image.tryRetainImageTiles(0, roi, 2, 1, tiles);
+    assert(keptSamples.hasValue && keptRows.hasValue && keptTiles.hasValue);
+    image = RasterLease!float.init;
+    assert(output.save.fold!"a+b"(0.0f) == 6);
+    assert(rows.front[1] == 2 && tiles.back.front == 3);
+
+    const failed = RasterLease!float.init.tryRetainImageSamples(0, roi, output);
+    assert(failed.hasError && output.length == 3); // failed setup preserves output
 }
 
 /++

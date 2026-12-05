@@ -753,7 +753,7 @@ if(is(Spec.output.Sample==float) || is(Spec.output.Sample==double) || is(Spec.ou
     foreach(i,role;[ComponentRole.luma,ComponentRole.chromaBlue,ComponentRole.chromaRed])
         planes~=ImagePlane(ImagePlaneInfo(cast(uint)i,1,1,zeroPhaseSampling(1,1),role),
             1,1,0,0,1,[cast(ubyte)(i?128:16)]);
-    auto status=tryMaterializeRgbOwned!Spec(ImageRegion(info,0,0,null,planes),12);
+    auto status=ImageRegion(info,0,0,null,planes).tryMaterializeRgbOwned!Spec(12);
     assert(status.hasValue);
     OwnedRgbMaterialization!float published=status.value();
     float red=1;

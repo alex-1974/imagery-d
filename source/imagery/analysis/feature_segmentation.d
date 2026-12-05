@@ -142,7 +142,7 @@ ComponentReader imageComponents(Source source, bool includeStatistics = false)
     source.read=(Region2D row,scope Sample[] values) {
         foreach(ref value;values) value=Sample(5,[0,0,0],true);
     };
-    auto read=imageComponents(source);
+    auto read=source.imageComponents();
     ComponentSample[2] observations;
     read(Region2D(0,0,2,1),observations[]);
     assert(observations[0].state==ComponentSample.State.candidate);

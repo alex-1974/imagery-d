@@ -655,7 +655,7 @@ ComponentResult tryLabelComponentsTransactional(Region2D extent, ComponentReader
     uint commits, aborts;
     transaction.commit = () nothrow { published = staging; ++commits; };
     transaction.abort = () nothrow { ++aborts; };
-    const result = tryLabelComponentsTransactional(Region2D(0, 0, 3, 2), reader,
+    const result = Region2D(0, 0, 3, 2).tryLabelComponentsTransactional(reader,
         transaction, ComponentPolicy(true), 4, 2, componentScratchBytes(4));
     assert(result.hasValue && commits == 1 && aborts == 0);
     assert(published == [1, 1, 1, 1, 1, 1] && retained == [99]);

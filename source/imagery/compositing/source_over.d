@@ -62,10 +62,10 @@ struct RgbaNormalized
 @safe unittest
 {
     RgbaNormalized result;
-    assert(sourceOver(RgbaNormalized(1,0,0,0.5),
+    assert(RgbaNormalized(1,0,0,0.5).sourceOver(
         RgbaNormalized(0,0,1,1),AlphaAssociation.straight,result));
     assert(result.r==0.5 && result.b==0.5 && result.a==1);
-    assert(!sourceOver(RgbaNormalized(1,0,0,2),
+    assert(!RgbaNormalized(1,0,0,2).sourceOver(
         RgbaNormalized(0,0,1,1),AlphaAssociation.straight,result));
 }
 

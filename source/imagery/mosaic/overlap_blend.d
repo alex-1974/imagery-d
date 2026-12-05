@@ -149,7 +149,7 @@ Result!(RasterLease!ubyte, OverlapBlendError) tryBlendLinearSrgbOverlapOwned(
     PlaneByteLayout[1] weightLayout=[PlaneByteLayout(0,1,1)];
     RasterLease!ubyte weights;
     assert(tryImportOwnedRaster!ubyte(weightOwner,weightLayout[],Region2D(0,0,1,1),weights).ok);
-    auto status=tryBlendLinearSrgbOverlapOwned(input.view,input.view,weights.view,
+    auto status=input.view.tryBlendLinearSrgbOverlapOwned(input.view,weights.view,
         Region2D(0,0,1,1),3);
     assert(status.hasValue);
     RasterLease!ubyte result=status.value();

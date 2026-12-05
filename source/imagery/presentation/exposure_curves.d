@@ -27,10 +27,10 @@ struct Exposure
 @safe unittest
 {
     double value;
-    assert(tryExposure(0.25,Exposure(1),value) && value==0.5);
+    assert(0.25.tryExposure(Exposure(1),value) && value==0.5);
     CurvePoint[2] identity=[CurvePoint(0,0),CurvePoint(1,1)];
-    assert(tryCurve(value,identity[],value) && value==0.5);
-    assert(!tryExposure(0.25,Exposure.init,value));
+    assert(value.tryCurve(identity[],value) && value==0.5);
+    assert(!0.25.tryExposure(Exposure.init,value));
 }
 
 
@@ -319,6 +319,14 @@ bool tryExposure(double input, Exposure settings, out double output)
     return true;
 }
 
+/// Use a scalar as the UFCS receiver; the bool reports success and output holds the sample.
+@safe pure nothrow @nogc unittest
+{
+    double output;
+    const ok = 0.25.tryExposure(Exposure(1), output);
+    assert(ok && output == 0.5);
+}
+
 /++
  Map one value through a curve that is defined by control points joined by straight lines.
  Inputs before the first point or after the last point take the output value of that end point.
@@ -354,6 +362,15 @@ bool tryCurve(double input, scope const(CurvePoint)[] points,
         }
     output = points[$ - 1].y;
     return true;
+}
+
+/// Map a scalar through explicit control points using UFCS.
+@safe pure nothrow @nogc unittest
+{
+    CurvePoint[3] points = [CurvePoint(0, 0), CurvePoint(0.5, 0.75), CurvePoint(1, 1)];
+    double output;
+    const ok = 0.25.tryCurve(points[], output);
+    assert(ok && output == 0.375);
 }
 
 unittest

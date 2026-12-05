@@ -101,6 +101,26 @@ class DocumentationGate(unittest.TestCase):
         site.mkdir()
         self.assertTrue(audit.check_example_pages(site))
 
+    def test_ufcs_prose_does_not_replace_code_example(self):
+        site = self.root / 'site'
+        page = site / 'imagery/fixture/operation.html'
+        page.parent.mkdir(parents=True)
+        page.write_text('<h2>Example</h2><p>values.operation(1)</p>'
+                        '<pre><code>operation(values, 1);</code></pre>')
+        failures = audit.check_ufcs_example_pages(site,
+            {'fixture/operation': ['values.operation(']})
+        self.assertEqual(len(failures), 1)
+
+    def test_highlighted_ufcs_example_survives_html_markup(self):
+        site = self.root / 'site'
+        page = site / 'imagery/fixture/operation.html'
+        page.parent.mkdir(parents=True)
+        page.write_text('<h3>Example</h3><pre class="code"><code>'
+                        '<span>values</span><wbr/>.<span>operation</span>( 1 );'
+                        '</code></pre>')
+        self.assertEqual([], audit.check_ufcs_example_pages(site,
+            {'fixture/operation': ['values.operation(']}))
+
     def test_missing_throw_contract_fails(self):
         source = SOURCE.replace('return flag;', 'if (flag) throw new Exception("probe"); return false;')
         modules = self.compile(source)

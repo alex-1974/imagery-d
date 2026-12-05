@@ -46,7 +46,7 @@ struct DecodedRgbaTile
     RasterLease!ubyte input;
     assert(tryImportOwnedRaster!ubyte(owner,layouts[],Region2D(0,0,1,1),input).ok);
     DecodedRgbaTile[1] tiles=[DecodedRgbaTile(input.view,0,0)];
-    auto status=tryMapNearestRgbaTilesOwned(tiles[],1,1,RgbaAlphaAssociation.straight,
+    auto status=tiles[].tryMapNearestRgbaTilesOwned(1,1,RgbaAlphaAssociation.straight,
         Region2D(0,0,1,1),2,1,16);
     assert(status.hasValue);
     RasterLease!ubyte result=status.value();
