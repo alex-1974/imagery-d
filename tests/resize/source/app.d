@@ -248,6 +248,14 @@ private void rowWorkspaceContracts() @safe
         auto cap=limits();cap.maxWorkBytes=workspace.payloadBytes-1;
         enforce(source.view.tryResizeOwned(Region2D(0,0,3,2),plan,ResizeOptions.init,cap,workspace).error()==RasterImageError.budgetExceeded);
     }
+    auto sparse=fixture!float(3,1);
+    set(sparse,0,0,0,float.nan);set(sparse,0,1,0,.5f);set(sparse,0,2,0,float.nan);
+    ResizePlan identity;ResizeWorkspace workspace;
+    enforce(ResizePlanRequest(3,1,3,1,ResizeFilter.lanczos3,true,4096,8192).tryPrepareResize(identity).hasValue);
+    auto selected=sparse.view.tryResizeOwned(Region2D(0,0,3,1),identity,ResizeOptions.init,limits(),workspace,Region2D(1,0,1,1));
+    enforce(selected.hasValue);auto owner=selected.value();enforce(get(owner.view,0,0,0)==.5f);
+    enforce(sparse.view.tryResizeOwned(Region2D(0,0,3,1),identity,ResizeOptions.init,limits(),workspace).error()==RasterImageError.invalidSample);
+    writeln("RESIZE_ROW_WORKSPACE=PASS");
 }
 
 private JSONValue benchmark(T)(string name,size_t w,size_t h,size_t tw,size_t th,size_t channels,ResizePixels mode) @safe
