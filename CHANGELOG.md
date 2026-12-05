@@ -28,6 +28,13 @@
   with calling/range documentation and positive/negative lifetime consumers.
   Record the bounded lazy-composition decision and reproducible cost evidence.
 
+### Changed
+
+- Improve general resize throughput with bounded row reuse, consecutive-tap
+  channel kernels and direct sRGB8 decoding. Preserve numerical/partition,
+  validity and ownership contracts; qualify paired baseline/Pillow controls
+  and explicit working-payload changes (#264).
+
 ### Fixed
 
 - Keep Luminance Stretch's source-view bundle inside its scoped executor call

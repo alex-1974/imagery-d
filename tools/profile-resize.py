@@ -41,6 +41,7 @@ def run(executable):
     return result
 
 if a.ref:
+    a.ref=subprocess.check_output(['git','rev-parse',a.ref],cwd=ROOT,text=True).strip()
     with tempfile.TemporaryDirectory(prefix='imagery-resize-profile-') as tmp:
         root=Path(tmp);package=root/'package';consumer=root/'consumer';package.mkdir();(consumer/'source').mkdir(parents=True)
         archive=root/'source.tar'
