@@ -79,7 +79,8 @@ private void coreContracts() @safe
     enforce(points.tryLocalFeaturesOwned(duplicate,query.domain,"repeat",limits(),empty).hasError);
     enforce(empty.initialized&&empty.points.length==0);
     auto moved=move(query);
-    enforce(moved.initialized&&!query.initialized);
+    // Phobos may copy trivial GC snapshots on move; no moved-from reset is promised.
+    enforce(moved.initialized&&moved.points is query.points);
     query=LocalFeatures.init;original=LocalFeatures.init;evidence=PairEvidence.init;
     enforce(retained.length==16&&retained[0].inlier);
     static assert(!__traits(compiles,{LocalFeatures v; v.points[0].x=1;}));
