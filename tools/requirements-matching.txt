@@ -1,0 +1,7 @@
+# Evaluation/generation only, never a library runtime dependency.
+numpy==2.4.6
+Pillow==12.3.0
+scipy==1.17.1
+opencv-python-headless==4.13.0.90
+ImageHash==4.3.2
+PyWavelets==1.10.0
