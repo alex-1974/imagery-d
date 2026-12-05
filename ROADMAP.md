@@ -13,7 +13,9 @@ read-only sample/row/tile ranges with scoped or retained lifetimes (#251/#252).
 The [composition decision](docs/adr/0029-image-ranges-and-composition.md)
 defers a custom lazy spatial pipeline (#253) while admitting Phobos pointwise
 composition. The remaining general-purpose extensions are tracked by #237;
-their release assignment is still open.
+their release assignment is still open. #238 adds the shared raster contract
+matrix and owned Gaussian/nearest adapters; the remaining #239 filters, thumbnails
+and overview-generation work stays open.
 
 v0.5.0 remains pre-1.0. The maintainer explicitly waived the independent
 readability review for 0.x; #220 is deferred to v1.0.0. The technical API audit,

@@ -4,6 +4,10 @@
 
 ### Added
 
+- Define the raster operator contract matrix and add owned typed/strided Gaussian
+  and exact nearest adapters with explicit channels, masks, domains and budgets.
+  Qualify a plain blur–Levels–resize consumer without changing existing APIs.
+
 - Show UFCS calling forms in executable Ddoc examples across the public API,
   including explicit outputs, owned results and borrowed/retained image ranges.
 - Add opt-in read-only sample, row and tile ranges, with callback-scoped borrows

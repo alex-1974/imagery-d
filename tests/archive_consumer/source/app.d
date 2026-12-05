@@ -1,6 +1,8 @@
 // This module is built in a DIFFERENT DUB project from a git-archive
 // image-only source package. No module path references the source checkout.
 module app;
+
+import imagery.raster_ops;
 import core.stdc.stdlib : malloc;
 import std.math : sqrt;
 import std.stdio : writeln;
@@ -212,6 +214,16 @@ void main()
     ubyte[2] collected;
     auto copied=kept.tryCopyImageSamples(collected[]);
     verify(copied.hasValue && copied.value()==2 && collected[]==[0,128],"archived range collection");
-    writeln("M3_LEVELS_ARCHIVED_EXTERNAL=PASS; archived-package DUB, image ranges, " ~
+    bool[3] rgbOnly = [true, true, true];
+    auto blurredStatus = input.view().tryGaussianBlurOwned(Region2D(0,0,2,1),
+        rgbOnly[], 0.75f, ImageSampleDomain.normalized, ImageOperationLimits(1024,4096));
+    verify(blurredStatus.hasValue,"archived typed Gaussian");
+    auto blurred = blurredStatus.value();
+    auto resizedStatus = blurred.view().tryResizeNearestOwned(Region2D(0,0,2,1),
+        1,1,ImageOperationLimits(1024,0));
+    verify(resizedStatus.hasValue,"archived typed nearest");
+    auto resized = resizedStatus.value();
+    verify(resized.view().width==1&&resized.view().planeCount==3,"archived operator shape");
+    writeln("M3_LEVELS_ARCHIVED_EXTERNAL=PASS; archived-package DUB, raster operators, image ranges, " ~
         "@safe masked/unmasked, RGB histogram/LUTs and color-d luminance stretch");
 }

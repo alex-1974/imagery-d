@@ -92,6 +92,13 @@ jobs:
           set -euo pipefail
           bash tools/verify-image-ranges.sh 2>&1 | tee build/release-qualification/ranges.log
           RANGE_BUILD=optimized-checks bash tools/verify-image-ranges.sh 2>&1 | tee build/release-qualification/ranges-optimized.log
+      - name: Typed raster operator contracts
+        if: matrix.configuration == 'no-io'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/verify-raster-ops.sh 2>&1 | tee build/release-qualification/raster-ops.log
+          RASTER_OPS_BUILD=optimized-checks bash tools/verify-raster-ops.sh 2>&1 | tee build/release-qualification/raster-ops-optimized.log
       - name: Separate source-archive consumer
         shell: bash
         run: |
