@@ -62,7 +62,8 @@ entry point's Ddoc and [complete composition example](how-to/raster-operators.md
 Only replicate borders are admitted by the new Gaussian adapter. No general
 border-mode enum is introduced before another implemented kernel needs one;
 reflection, wrapping and constant-border choices belong to their admitting
-operation, such as #241.
+operation. ADR 0033 and `imagery.convolution` admit those five explicit boundary
+modes for supplied kernels and unsharp masking (#241).
 
 ## Explicit boundaries
 
@@ -71,7 +72,9 @@ ADR 0032 and `imagery.resize` extend this baseline with antialiased filters,
 explicit linear-premultiplied color, thumbnails and overview delivery (#239).
 See [resizing](how-to/resizing.md) for those separately stated contracts. No blanket
 interpolating RGBA/alpha or f64 Gaussian/tone contract is admitted here.
-#240–#246 keep their own numerical/topology/color contracts and implementation.
+[Convolution and unsharp masking](how-to/convolution.md) have separate contracts
+for supplied kernels, linear luminance, thresholding and intermediate precision.
+The remaining #240–#246 extensions keep their own numerical/topology/color contracts.
 Custom lazy spatial pipelines remain deferred by ADR 0029. #74 retained-memory
 accounting, #145/#146 Dunia integration, #187 real scene acceptance and #220
 independent readability review are separate.

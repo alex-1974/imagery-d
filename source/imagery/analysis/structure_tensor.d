@@ -15,6 +15,7 @@ Gaussian structure tensor over a finite dense scalar plane. Gaussian
 module imagery.analysis.structure_tensor;
 
 import std.math : exp, ceil, isFinite, sqrt, atan2;
+import imagery.gaussian_kernel : gaussianWeights;
 import std.algorithm : min,max;
 
 @safe:
@@ -265,13 +266,8 @@ package Gaussian kernel(double sigma, uint support=3)
     Gaussian result;
     if(sigma==0) { result.smooth[0]=1; return result; }
     result.radius=cast(int)ceil(support*sigma);
-    double sum=0;
+    gaussianWeights(sigma,result.radius,result.smooth[0..2*result.radius+1]);
     foreach(i;0..2*result.radius+1) {
-        const x=i-result.radius;
-        result.smooth[i]=exp(-0.5*(x/sigma)^^2); sum+=result.smooth[i];
-    }
-    foreach(i;0..2*result.radius+1) {
-        result.smooth[i]/=sum;
         // A tiny positive sigma is a discrete impulse. Its off-center weights
         // underflow to zero; avoid 0/0 when sigma squared also underflows.
         result.derivative[i]=i==result.radius || result.smooth[i]==0 ? 0 :

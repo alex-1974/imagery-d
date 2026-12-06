@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-06",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "controls": {
+    "dmd-2.111.0": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    },
+    "dmd-2.112.1": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    },
+    "dmd-2.113.0": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    },
+    "ldc-1.41.0": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    },
+    "ldc-1.42.0": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    },
+    "ldc-1.43.0": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    },
+    "v3": {
+      "cases": 1058,
+      "expected_failures": 34,
+      "max_absolute_error": {
+        "u8": 1.0,
+        "u16": 1.0,
+        "f32": 4.76837158203125e-07,
+        "f64": 1.7763568394002505e-15
+      },
+      "integer_half_boundary_cases": 27,
+      "scipy_version": "1.17.1",
+      "scipy_cases": 200,
+      "scipy_max_error": 3.552713678800501e-15
+    }
+  }
+}
