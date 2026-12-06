@@ -1,0 +1,1930 @@
+{
+  "baseline_ref": "2a74b27d360f3a78db824c639d00328dee854d36",
+  "candidate_ref": "9843844428ab25cc7cd26135fc5337673f304e5a",
+  "compiler": "LDC 1.43.0",
+  "build": "DUB release/no-io, portable default CPU, no fast-math or boundscheck override",
+  "affinity": [
+    5
+  ],
+  "frequency_control": "No governor/turbo/frequency lock",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "pillow": "12.3.0",
+  "numpy": "2.4.6",
+  "binary_sha256": {
+    "baseline": "2e04dc35aa45ac9c5e0c96115803690337e2c7c8889b19d5a3936ee738d72531",
+    "candidate": "39065dadb723919083cc102e925e3a8cfc05175ac4907cfed7c41a743fb231c4"
+  },
+  "semantic_preflight": {
+    "exact_cases": 1027,
+    "independent_oracle": "both binaries pass",
+    "consumer": "both binaries pass"
+  },
+  "comparison": "Same grids, Lanczos3 AA and truncated normalized borders. Pillow F32 intermediate vs imagery F64. Premultiplied linear RGBA uses four Pillow F planes, an owned stack and final cone clipping. Source preparation excluded in both. D includes admission, owner allocation and conversion; no encoded-RGBA timing substituted.",
+  "cycles": [
+    {
+      "index": 0,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "pillow": [
+        {
+          "name": "scalar-f32-down",
+          "median_ms": 4.061859500000001,
+          "rounds_ms": [
+            4.258206,
+            4.079786,
+            4.076683,
+            4.047036,
+            3.936709,
+            3.795499,
+            3.801157,
+            3.788786,
+            4.132184,
+            4.101167
+          ],
+          "checksum": 9.024514496326447
+        },
+        {
+          "name": "scalar-f32-up",
+          "median_ms": 2.5965575,
+          "rounds_ms": [
+            2.593161,
+            2.577961,
+            2.575518,
+            2.572395,
+            2.571947,
+            2.599954,
+            3.127233,
+            2.657103,
+            2.618574,
+            2.645806
+          ],
+          "checksum": 0.4796309731900692
+        },
+        {
+          "name": "linear-premultiplied-rgba32-down",
+          "median_ms": 17.217184500000002,
+          "rounds_ms": [
+            17.231865,
+            17.258849,
+            17.202504,
+            17.667719,
+            18.403041,
+            17.97184,
+            16.85178,
+            16.792049,
+            15.829184,
+            16.619785
+          ],
+          "checksum": 3.222812667489052
+        }
+      ],
+      "baseline": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 37.1153,
+          "one_shot_rounds_ms": [
+            36.792,
+            37.1153,
+            36.7126,
+            37.4709,
+            38.4019
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.6086,
+          "prepared_median_ms": 37.8357,
+          "prepared_rounds_ms": [
+            39.0228,
+            37.8357,
+            38.5431,
+            41.0418,
+            37.3719,
+            36.5478,
+            36.156
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 28.7614,
+          "one_shot_rounds_ms": [
+            29.1199,
+            28.8032,
+            28.7415,
+            28.7614,
+            27.5533
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4354,
+          "prepared_median_ms": 28.5751,
+          "prepared_rounds_ms": [
+            28.3933,
+            28.8505,
+            28.9414,
+            28.5751,
+            28.8026,
+            28.5062,
+            28.328
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 93760
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 117.0118,
+          "one_shot_rounds_ms": [
+            106.6459,
+            109.8308,
+            158.8667,
+            123.0995,
+            117.0118
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4104,
+          "prepared_median_ms": 109.312,
+          "prepared_rounds_ms": [
+            110.4576,
+            110.1153,
+            108.4723,
+            109.312,
+            109.0258,
+            109.6593,
+            105.4488
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 110.8283,
+          "one_shot_rounds_ms": [
+            109.6129,
+            110.8283,
+            116.6697,
+            109.1649,
+            112.4995
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4354,
+          "prepared_median_ms": 112.3693,
+          "prepared_rounds_ms": [
+            112.7186,
+            118.9936,
+            113.7087,
+            107.1067,
+            107.2821,
+            108.7342,
+            112.3693
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 97.9098,
+          "one_shot_rounds_ms": [
+            99.539,
+            99.0874,
+            97.9098,
+            96.6447,
+            95.804
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4205,
+          "prepared_median_ms": 98.463,
+          "prepared_rounds_ms": [
+            99.05,
+            97.4764,
+            97.2214,
+            99.5062,
+            99.2875,
+            98.463,
+            97.7994
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ],
+      "candidate": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 14.8433,
+          "one_shot_rounds_ms": [
+            15.7971,
+            15.9785,
+            14.8433,
+            14.5188,
+            14.7353
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.6118,
+          "prepared_median_ms": 13.9609,
+          "prepared_rounds_ms": [
+            13.4348,
+            14.1047,
+            13.9609,
+            13.8309,
+            14.0505,
+            13.5273,
+            14.2737
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 10.1703,
+          "one_shot_rounds_ms": [
+            10.0649,
+            11.0072,
+            11.1646,
+            9.8752,
+            10.1703
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4474,
+          "prepared_median_ms": 9.4166,
+          "prepared_rounds_ms": [
+            9.027,
+            9.0766,
+            9.4166,
+            9.341,
+            9.5759,
+            10.4031,
+            10.9889
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 104000
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 26.7006,
+          "one_shot_rounds_ms": [
+            26.7006,
+            26.9123,
+            26.8665,
+            26.685,
+            25.9746
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4798,
+          "prepared_median_ms": 25.5618,
+          "prepared_rounds_ms": [
+            25.6342,
+            25.5618,
+            25.4504,
+            25.6044,
+            25.3873,
+            25.449,
+            26.1359
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 33.3336,
+          "one_shot_rounds_ms": [
+            33.548,
+            33.5233,
+            33.3336,
+            32.4014,
+            32.5161
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4818,
+          "prepared_median_ms": 32.3879,
+          "prepared_rounds_ms": [
+            32.3879,
+            35.7391,
+            33.2078,
+            31.5701,
+            31.4421,
+            32.0033,
+            32.4135
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 33.4185,
+          "one_shot_rounds_ms": [
+            35.9559,
+            34.7921,
+            32.8811,
+            33.4185,
+            33.3118
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5345,
+          "prepared_median_ms": 32.5947,
+          "prepared_rounds_ms": [
+            31.8814,
+            32.6539,
+            32.4774,
+            32.2576,
+            33.2442,
+            32.5947,
+            34.3803
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 15.3673,
+          "one_shot_rounds_ms": [
+            15.4526,
+            15.094,
+            15.3673,
+            15.5443,
+            15.3607
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5546,
+          "prepared_median_ms": 14.4928,
+          "prepared_rounds_ms": [
+            13.888,
+            14.6508,
+            14.5566,
+            14.3367,
+            14.6507,
+            14.4928,
+            14.3342
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 10.7159,
+          "one_shot_rounds_ms": [
+            10.0436,
+            9.5508,
+            11.8524,
+            11.53,
+            10.7159
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4117,
+          "prepared_median_ms": 10.0501,
+          "prepared_rounds_ms": [
+            10.0734,
+            9.4746,
+            10.0596,
+            9.3851,
+            10.2133,
+            10.0501,
+            9.521
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 104000
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 27.0815,
+          "one_shot_rounds_ms": [
+            27.0815,
+            25.9554,
+            25.6483,
+            27.5721,
+            27.85
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4442,
+          "prepared_median_ms": 25.5506,
+          "prepared_rounds_ms": [
+            25.524,
+            25.3103,
+            25.6349,
+            25.5865,
+            25.7192,
+            25.5506,
+            25.3768
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 33.2297,
+          "one_shot_rounds_ms": [
+            32.0352,
+            32.0086,
+            33.7294,
+            33.3017,
+            33.2297
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4467,
+          "prepared_median_ms": 31.9886,
+          "prepared_rounds_ms": [
+            31.9886,
+            32.2836,
+            31.7223,
+            32.1819,
+            31.8614,
+            32.4299,
+            31.6222
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 32.8855,
+          "one_shot_rounds_ms": [
+            31.8259,
+            32.2736,
+            34.7785,
+            34.5005,
+            32.8855
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4265,
+          "prepared_median_ms": 31.6629,
+          "prepared_rounds_ms": [
+            31.6005,
+            31.7006,
+            31.6629,
+            31.8346,
+            31.6561,
+            31.5959,
+            31.8555
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ],
+      "baseline": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 38.7408,
+          "one_shot_rounds_ms": [
+            38.7408,
+            38.9515,
+            41.1904,
+            38.2739,
+            38.0064
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5601,
+          "prepared_median_ms": 37.5961,
+          "prepared_rounds_ms": [
+            38.2608,
+            37.3139,
+            38.4141,
+            37.5961,
+            37.2821,
+            37.4298,
+            38.3354
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 31.6299,
+          "one_shot_rounds_ms": [
+            30.9362,
+            31.0404,
+            32.0032,
+            32.2291,
+            31.6299
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4602,
+          "prepared_median_ms": 30.0888,
+          "prepared_rounds_ms": [
+            29.5008,
+            30.0086,
+            33.9853,
+            33.5232,
+            29.7936,
+            30.232,
+            30.0888
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 93760
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 110.9222,
+          "one_shot_rounds_ms": [
+            111.5993,
+            113.0216,
+            109.934,
+            109.1428,
+            110.9222
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4775,
+          "prepared_median_ms": 110.657,
+          "prepared_rounds_ms": [
+            112.442,
+            114.2272,
+            110.657,
+            110.4812,
+            109.0547,
+            111.2211,
+            110.5576
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 111.2918,
+          "one_shot_rounds_ms": [
+            112.0084,
+            110.8865,
+            110.4514,
+            111.2918,
+            113.1114
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5012,
+          "prepared_median_ms": 111.411,
+          "prepared_rounds_ms": [
+            111.2497,
+            109.6482,
+            110.1503,
+            111.411,
+            112.4809,
+            112.2634,
+            112.498
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 97.2113,
+          "one_shot_rounds_ms": [
+            97.2113,
+            96.9524,
+            96.5952,
+            100.7141,
+            99.1683
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4173,
+          "prepared_median_ms": 96.4964,
+          "prepared_rounds_ms": [
+            98.6953,
+            98.6347,
+            96.4964,
+            96.0824,
+            95.9334,
+            96.2386,
+            96.5919
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ],
+      "pillow": [
+        {
+          "name": "scalar-f32-down",
+          "median_ms": 3.917662,
+          "rounds_ms": [
+            3.870461,
+            4.052081,
+            3.882235,
+            3.953089,
+            3.818179,
+            3.687583,
+            3.727277,
+            4.049989,
+            4.088043,
+            3.97285
+          ],
+          "checksum": 9.024514496326447
+        },
+        {
+          "name": "scalar-f32-up",
+          "median_ms": 2.700129,
+          "rounds_ms": [
+            2.596411,
+            2.601332,
+            2.666984,
+            2.710711,
+            2.683873,
+            2.764245,
+            2.703707,
+            2.696551,
+            2.709888,
+            2.753105
+          ],
+          "checksum": 0.4796309731900692
+        },
+        {
+          "name": "linear-premultiplied-rgba32-down",
+          "median_ms": 16.9848195,
+          "rounds_ms": [
+            17.08406,
+            16.968124,
+            16.934585,
+            17.016018,
+            17.001515,
+            16.484475,
+            16.604399,
+            16.958121,
+            17.734796,
+            17.215436
+          ],
+          "checksum": 3.222812667489052
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "pillow": [
+        {
+          "name": "scalar-f32-down",
+          "median_ms": 3.991937,
+          "rounds_ms": [
+            4.008202,
+            3.891318,
+            3.975672,
+            4.215868,
+            3.812581,
+            4.145415,
+            3.782479,
+            3.907692,
+            4.050819,
+            5.709849
+          ],
+          "checksum": 9.024514496326447
+        },
+        {
+          "name": "scalar-f32-up",
+          "median_ms": 2.7735950000000003,
+          "rounds_ms": [
+            2.688665,
+            2.715329,
+            2.711923,
+            2.748524,
+            2.802636,
+            2.998275,
+            2.800314,
+            2.789064,
+            2.758126,
+            2.895354
+          ],
+          "checksum": 0.4796309731900692
+        },
+        {
+          "name": "linear-premultiplied-rgba32-down",
+          "median_ms": 16.3442555,
+          "rounds_ms": [
+            15.88384,
+            16.587863,
+            15.735789,
+            16.663497,
+            15.82225,
+            16.846262,
+            16.100648,
+            17.008553,
+            16.090616,
+            16.835489
+          ],
+          "checksum": 3.222812667489052
+        }
+      ],
+      "baseline": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 39.4079,
+          "one_shot_rounds_ms": [
+            37.9924,
+            38.4576,
+            42.0151,
+            40.6595,
+            39.4079
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5563,
+          "prepared_median_ms": 39.081,
+          "prepared_rounds_ms": [
+            38.9995,
+            39.3914,
+            39.3681,
+            39.3034,
+            38.5747,
+            39.081,
+            38.3462
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 30.6671,
+          "one_shot_rounds_ms": [
+            31.5267,
+            31.6116,
+            30.6671,
+            30.501,
+            30.3152
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.6192,
+          "prepared_median_ms": 30.5372,
+          "prepared_rounds_ms": [
+            30.9632,
+            29.7862,
+            30.2947,
+            30.5372,
+            31.218,
+            30.5113,
+            31.7073
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 93760
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 111.8734,
+          "one_shot_rounds_ms": [
+            111.8734,
+            111.1875,
+            112.1327,
+            114.2769,
+            111.5861
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4198,
+          "prepared_median_ms": 109.9977,
+          "prepared_rounds_ms": [
+            109.1771,
+            109.9977,
+            110.6853,
+            111.7101,
+            110.6103,
+            109.6449,
+            108.9455
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 113.5919,
+          "one_shot_rounds_ms": [
+            114.6393,
+            113.5847,
+            113.5919,
+            112.8233,
+            115.0575
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4223,
+          "prepared_median_ms": 114.2102,
+          "prepared_rounds_ms": [
+            114.2102,
+            116.3207,
+            115.2346,
+            112.2122,
+            112.7584,
+            114.2306,
+            111.8321
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 98.9649,
+          "one_shot_rounds_ms": [
+            98.9649,
+            99.3423,
+            101.3005,
+            97.8843,
+            97.9931
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.432,
+          "prepared_median_ms": 98.0415,
+          "prepared_rounds_ms": [
+            98.657,
+            98.0415,
+            99.1491,
+            99.6202,
+            97.385,
+            96.9311,
+            97.759
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ],
+      "candidate": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 14.9513,
+          "one_shot_rounds_ms": [
+            15.0914,
+            14.7211,
+            14.9262,
+            15.0983,
+            14.9513
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5699,
+          "prepared_median_ms": 14.336,
+          "prepared_rounds_ms": [
+            14.2963,
+            14.3491,
+            14.336,
+            14.3229,
+            14.3064,
+            15.0024,
+            14.6867
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 9.9095,
+          "one_shot_rounds_ms": [
+            9.8685,
+            9.9095,
+            10.0129,
+            9.5838,
+            10.0416
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4298,
+          "prepared_median_ms": 9.6073,
+          "prepared_rounds_ms": [
+            9.7346,
+            9.5257,
+            9.7253,
+            9.6031,
+            9.5184,
+            9.6073,
+            9.6395
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 104000
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 26.5791,
+          "one_shot_rounds_ms": [
+            26.7876,
+            26.662,
+            26.5791,
+            26.5221,
+            26.361
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4484,
+          "prepared_median_ms": 26.6309,
+          "prepared_rounds_ms": [
+            26.6309,
+            27.1942,
+            26.8198,
+            26.5609,
+            27.1831,
+            26.4448,
+            26.0879
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 33.3343,
+          "one_shot_rounds_ms": [
+            33.3943,
+            33.3343,
+            32.5659,
+            33.209,
+            33.7956
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.438,
+          "prepared_median_ms": 32.2234,
+          "prepared_rounds_ms": [
+            32.0379,
+            32.3151,
+            32.1006,
+            32.2812,
+            31.9846,
+            32.2234,
+            32.7359
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 32.5486,
+          "one_shot_rounds_ms": [
+            32.6153,
+            32.5446,
+            32.7976,
+            32.5486,
+            32.4851
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4728,
+          "prepared_median_ms": 33.2191,
+          "prepared_rounds_ms": [
+            33.4955,
+            33.2191,
+            33.0634,
+            33.2441,
+            32.9206,
+            34.318,
+            33.0817
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "candidate": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 15.2483,
+          "one_shot_rounds_ms": [
+            14.5715,
+            15.2836,
+            15.5312,
+            14.9341,
+            15.2483
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.6497,
+          "prepared_median_ms": 14.0253,
+          "prepared_rounds_ms": [
+            14.0253,
+            13.9284,
+            13.7799,
+            14.1725,
+            13.8843,
+            14.6321,
+            14.0404
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 9.9212,
+          "one_shot_rounds_ms": [
+            9.6292,
+            9.8068,
+            9.9212,
+            9.9339,
+            9.938
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4065,
+          "prepared_median_ms": 9.5216,
+          "prepared_rounds_ms": [
+            9.9948,
+            9.694,
+            9.2982,
+            9.3792,
+            9.5216,
+            9.5183,
+            9.6425
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 104000
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 27.1609,
+          "one_shot_rounds_ms": [
+            27.014,
+            27.1589,
+            27.2615,
+            27.3274,
+            27.1609
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4724,
+          "prepared_median_ms": 26.1402,
+          "prepared_rounds_ms": [
+            26.1031,
+            26.0358,
+            26.3288,
+            26.2305,
+            26.0871,
+            26.1402,
+            26.2949
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 33.3611,
+          "one_shot_rounds_ms": [
+            33.8876,
+            33.3611,
+            34.0149,
+            32.981,
+            32.7255
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4501,
+          "prepared_median_ms": 32.8059,
+          "prepared_rounds_ms": [
+            32.7678,
+            32.8059,
+            33.6208,
+            33.2149,
+            32.5399,
+            32.3544,
+            32.9802
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 32.7462,
+          "one_shot_rounds_ms": [
+            33.3776,
+            33.1604,
+            32.4451,
+            32.6066,
+            32.7462
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4292,
+          "prepared_median_ms": 32.0457,
+          "prepared_rounds_ms": [
+            31.9964,
+            31.9276,
+            31.9569,
+            32.0781,
+            32.0457,
+            32.2944,
+            32.7977
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ],
+      "baseline": [
+        {
+          "checksum": 11.801288187503815,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-down",
+          "one_shot_median_ms": 39.7712,
+          "one_shot_rounds_ms": [
+            39.8764,
+            39.7712,
+            39.7486,
+            38.7716,
+            39.8751
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.544,
+          "prepared_median_ms": 39.6843,
+          "prepared_rounds_ms": [
+            39.3574,
+            39.4713,
+            39.6843,
+            39.9,
+            39.193,
+            39.7069,
+            39.7069
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            1
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 113864
+        },
+        {
+          "checksum": 0.627209734171629,
+          "gc_bytes_per_prepared": 50,
+          "name": "scalar-f32-up",
+          "one_shot_median_ms": 30.5859,
+          "one_shot_rounds_ms": [
+            30.8613,
+            29.685,
+            30.5859,
+            30.5651,
+            33.5936
+          ],
+          "plan_bytes": 146000,
+          "prepare_ms": 0.4103,
+          "prepared_median_ms": 30.2021,
+          "prepared_rounds_ms": [
+            30.2021,
+            29.6905,
+            30.0468,
+            30.2002,
+            42.6158,
+            30.4821,
+            35.1772
+          ],
+          "result_bytes": 1769472,
+          "source": [
+            256,
+            192,
+            1
+          ],
+          "target": [
+            768,
+            576
+          ],
+          "workspace_bytes": 93760
+        },
+        {
+          "checksum": 3009.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "numeric-rgba8-down",
+          "one_shot_median_ms": 110.1856,
+          "one_shot_rounds_ms": [
+            110.5352,
+            110.1856,
+            110.2705,
+            109.8468,
+            109.9704
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.5089,
+          "prepared_median_ms": 109.9006,
+          "prepared_rounds_ms": [
+            110.2239,
+            111.903,
+            109.6375,
+            110.0173,
+            109.9006,
+            109.1556,
+            109.0337
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 3264.0,
+          "gc_bytes_per_prepared": 146,
+          "name": "srgb-rgba8-down",
+          "one_shot_median_ms": 115.3276,
+          "one_shot_rounds_ms": [
+            123.0496,
+            119.8366,
+            115.3276,
+            115.2339,
+            112.9944
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4601,
+          "prepared_median_ms": 113.1091,
+          "prepared_rounds_ms": [
+            113.1091,
+            113.3638,
+            113.2848,
+            111.357,
+            110.7534,
+            110.8562,
+            113.1171
+          ],
+          "result_bytes": 196608,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        },
+        {
+          "checksum": 4.21444733440876,
+          "gc_bytes_per_prepared": 146,
+          "name": "linear-premultiplied-rgba32-down",
+          "one_shot_median_ms": 99.5587,
+          "one_shot_rounds_ms": [
+            99.5587,
+            99.5587,
+            100.326,
+            98.4369,
+            97.0801
+          ],
+          "plan_bytes": 174480,
+          "prepare_ms": 0.4169,
+          "prepared_median_ms": 98.1435,
+          "prepared_rounds_ms": [
+            98.9041,
+            98.1435,
+            97.6079,
+            96.7697,
+            99.4186,
+            101.6911,
+            97.9828
+          ],
+          "result_bytes": 786432,
+          "source": [
+            1024,
+            768,
+            4
+          ],
+          "target": [
+            256,
+            192
+          ],
+          "workspace_bytes": 285920
+        }
+      ],
+      "pillow": [
+        {
+          "name": "scalar-f32-down",
+          "median_ms": 3.798552,
+          "rounds_ms": [
+            3.697726,
+            3.948546,
+            3.916321,
+            4.003121,
+            3.836781,
+            3.760323,
+            3.704988,
+            3.689984,
+            3.690286,
+            3.99519
+          ],
+          "checksum": 9.024514496326447
+        },
+        {
+          "name": "scalar-f32-up",
+          "median_ms": 2.7203365,
+          "rounds_ms": [
+            2.79286,
+            2.72593,
+            2.633789,
+            2.684651,
+            2.682619,
+            2.708176,
+            2.714743,
+            2.77418,
+            2.822541,
+            2.739773
+          ],
+          "checksum": 0.4796309731900692
+        },
+        {
+          "name": "linear-premultiplied-rgba32-down",
+          "median_ms": 17.063185,
+          "rounds_ms": [
+            16.761527,
+            17.045807,
+            17.123971,
+            17.19511,
+            17.080563,
+            17.435658,
+            17.163982,
+            15.829224,
+            16.756247,
+            16.357918
+          ],
+          "checksum": 3.222812667489052
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "name": "scalar-f32-down",
+      "prepared_median_ms": {
+        "baseline": 38.45835,
+        "candidate": 14.18065
+      },
+      "one_shot_median_ms": {
+        "baseline": 39.074349999999995,
+        "candidate": 15.0998
+      },
+      "speedup": 2.7120301255584196,
+      "prepared_ms_by_cycle": {
+        "baseline": [
+          37.8357,
+          37.5961,
+          39.081,
+          39.6843
+        ],
+        "candidate": [
+          13.9609,
+          14.4928,
+          14.336,
+          14.0253
+        ]
+      },
+      "payload": {
+        "baseline": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 113864,
+          "result_bytes": 196608,
+          "gc_bytes_per_prepared": 50
+        },
+        "candidate": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 113864,
+          "result_bytes": 196608,
+          "gc_bytes_per_prepared": 50
+        }
+      },
+      "pillow_median_ms": 3.9547995,
+      "candidate_over_pillow": 3.585681145150342
+    },
+    {
+      "name": "scalar-f32-up",
+      "prepared_median_ms": {
+        "baseline": 30.14545,
+        "candidate": 9.56445
+      },
+      "one_shot_median_ms": {
+        "baseline": 30.6265,
+        "candidate": 10.04575
+      },
+      "speedup": 3.1518226348613876,
+      "prepared_ms_by_cycle": {
+        "baseline": [
+          28.5751,
+          30.0888,
+          30.5372,
+          30.2021
+        ],
+        "candidate": [
+          9.4166,
+          10.0501,
+          9.6073,
+          9.5216
+        ]
+      },
+      "payload": {
+        "baseline": {
+          "plan_bytes": 146000,
+          "workspace_bytes": 93760,
+          "result_bytes": 1769472,
+          "gc_bytes_per_prepared": 50
+        },
+        "candidate": {
+          "plan_bytes": 146000,
+          "workspace_bytes": 104000,
+          "result_bytes": 1769472,
+          "gc_bytes_per_prepared": 50
+        }
+      },
+      "pillow_median_ms": 2.7102327500000003,
+      "candidate_over_pillow": 3.529014251635768
+    },
+    {
+      "name": "numeric-rgba8-down",
+      "prepared_median_ms": {
+        "baseline": 109.94915,
+        "candidate": 25.851
+      },
+      "one_shot_median_ms": {
+        "baseline": 111.3978,
+        "candidate": 26.89105
+      },
+      "speedup": 4.2531874975822985,
+      "prepared_ms_by_cycle": {
+        "baseline": [
+          109.312,
+          110.657,
+          109.9977,
+          109.9006
+        ],
+        "candidate": [
+          25.5618,
+          25.5506,
+          26.6309,
+          26.1402
+        ]
+      },
+      "payload": {
+        "baseline": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 285920,
+          "result_bytes": 196608,
+          "gc_bytes_per_prepared": 146
+        },
+        "candidate": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 285920,
+          "result_bytes": 196608,
+          "gc_bytes_per_prepared": 146
+        }
+      }
+    },
+    {
+      "name": "srgb-rgba8-down",
+      "prepared_median_ms": {
+        "baseline": 112.7392,
+        "candidate": 32.30565
+      },
+      "one_shot_median_ms": {
+        "baseline": 112.44184999999999,
+        "candidate": 33.33395
+      },
+      "speedup": 3.489767269811937,
+      "prepared_ms_by_cycle": {
+        "baseline": [
+          112.3693,
+          111.411,
+          114.2102,
+          113.1091
+        ],
+        "candidate": [
+          32.3879,
+          31.9886,
+          32.2234,
+          32.8059
+        ]
+      },
+      "payload": {
+        "baseline": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 285920,
+          "result_bytes": 196608,
+          "gc_bytes_per_prepared": 146
+        },
+        "candidate": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 285920,
+          "result_bytes": 196608,
+          "gc_bytes_per_prepared": 146
+        }
+      }
+    },
+    {
+      "name": "linear-premultiplied-rgba32-down",
+      "prepared_median_ms": {
+        "baseline": 98.0925,
+        "candidate": 32.3202
+      },
+      "one_shot_median_ms": {
+        "baseline": 98.43735000000001,
+        "candidate": 32.81585
+      },
+      "speedup": 3.0350214416989996,
+      "prepared_ms_by_cycle": {
+        "baseline": [
+          98.463,
+          96.4964,
+          98.0415,
+          98.1435
+        ],
+        "candidate": [
+          32.5947,
+          31.6629,
+          33.2191,
+          32.0457
+        ]
+      },
+      "payload": {
+        "baseline": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 285920,
+          "result_bytes": 786432,
+          "gc_bytes_per_prepared": 146
+        },
+        "candidate": {
+          "plan_bytes": 174480,
+          "workspace_bytes": 285920,
+          "result_bytes": 786432,
+          "gc_bytes_per_prepared": 146
+        }
+      },
+      "pillow_median_ms": 17.024002250000002,
+      "candidate_over_pillow": 1.8985077378029596
+    }
+  ]
+}

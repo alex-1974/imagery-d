@@ -1,0 +1,587 @@
+{
+  "source_ref": "9843844428ab25cc7cd26135fc5337673f304e5a",
+  "compiler": "ldc-1.43.0",
+  "diagnostic": "Instrumented only; per-pixel clocks perturb the vertical/write split. Not an end-to-end speed claim.",
+  "cases": [
+    {
+      "sample": "float",
+      "pixels": 0,
+      "grid": [
+        1024,
+        768,
+        256,
+        192
+      ],
+      "prepared_rounds": [
+        {
+          "gather_ns": 9485500,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 18124800,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 7837500,
+          "write_ns": 33100
+        },
+        {
+          "gather_ns": 8526200,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17086800,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 7485900,
+          "write_ns": 78300
+        },
+        {
+          "gather_ns": 6228500,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 13233700,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 6285700,
+          "write_ns": 167800
+        },
+        {
+          "gather_ns": 7336600,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 15556600,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 6963400,
+          "write_ns": 82400
+        },
+        {
+          "gather_ns": 5030000,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 10725900,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 5225800,
+          "write_ns": 31000
+        },
+        {
+          "gather_ns": 5093000,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 11324000,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 5556600,
+          "write_ns": 33900
+        },
+        {
+          "gather_ns": 5134300,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 11157000,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 5447400,
+          "write_ns": 28800
+        }
+      ],
+      "median_ms": {
+        "gather_ns": 6.2285,
+        "horizontal_ns": 13.2337,
+        "vertical_exclusive_ns": 6.2857,
+        "write_ns": 0.0339
+      }
+    },
+    {
+      "sample": "float",
+      "pixels": 0,
+      "grid": [
+        256,
+        192,
+        768,
+        576
+      ],
+      "prepared_rounds": [
+        {
+          "gather_ns": 330600,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 4181700,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 36732100,
+          "write_ns": 190100
+        },
+        {
+          "gather_ns": 331200,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 4208000,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 37037100,
+          "write_ns": 217000
+        },
+        {
+          "gather_ns": 328900,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 3950100,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 36950500,
+          "write_ns": 153800
+        },
+        {
+          "gather_ns": 331500,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 4032500,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 37085200,
+          "write_ns": 389200
+        },
+        {
+          "gather_ns": 343300,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 4331600,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 38402700,
+          "write_ns": 364100
+        },
+        {
+          "gather_ns": 317400,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 3818600,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 36597100,
+          "write_ns": 223400
+        },
+        {
+          "gather_ns": 313500,
+          "grid": [
+            256,
+            192,
+            768,
+            576
+          ],
+          "horizontal_ns": 3759700,
+          "pixels": 0,
+          "sample": "float",
+          "vertical_exclusive_ns": 36716400,
+          "write_ns": 238600
+        }
+      ],
+      "median_ms": {
+        "gather_ns": 0.3306,
+        "horizontal_ns": 4.0325,
+        "vertical_exclusive_ns": 36.9505,
+        "write_ns": 0.2234
+      }
+    },
+    {
+      "sample": "ubyte",
+      "pixels": 0,
+      "grid": [
+        1024,
+        768,
+        256,
+        192
+      ],
+      "prepared_rounds": [
+        {
+          "gather_ns": 8395700,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17771800,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9541500,
+          "write_ns": 163700
+        },
+        {
+          "gather_ns": 8205100,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17331500,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9265700,
+          "write_ns": 210000
+        },
+        {
+          "gather_ns": 8204600,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17174500,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9291900,
+          "write_ns": 67900
+        },
+        {
+          "gather_ns": 8174200,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17118600,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9125900,
+          "write_ns": 292000
+        },
+        {
+          "gather_ns": 8159100,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17103800,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9206400,
+          "write_ns": 103600
+        },
+        {
+          "gather_ns": 8173000,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17091900,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9159900,
+          "write_ns": 165400
+        },
+        {
+          "gather_ns": 8339700,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 17491500,
+          "pixels": 0,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 9349200,
+          "write_ns": 167800
+        }
+      ],
+      "median_ms": {
+        "gather_ns": 8.2046,
+        "horizontal_ns": 17.1745,
+        "vertical_exclusive_ns": 9.2657,
+        "write_ns": 0.1654
+      }
+    },
+    {
+      "sample": "ubyte",
+      "pixels": 2,
+      "grid": [
+        1024,
+        768,
+        256,
+        192
+      ],
+      "prepared_rounds": [
+        {
+          "gather_ns": 12118500,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16350800,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 7788600,
+          "write_ns": 4965500
+        },
+        {
+          "gather_ns": 12078500,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16329200,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 7866800,
+          "write_ns": 4971900
+        },
+        {
+          "gather_ns": 12182100,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16395000,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 8012000,
+          "write_ns": 5039300
+        },
+        {
+          "gather_ns": 12130200,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16432300,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 8036500,
+          "write_ns": 5015800
+        },
+        {
+          "gather_ns": 12244000,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16562400,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 8236400,
+          "write_ns": 5022800
+        },
+        {
+          "gather_ns": 12322100,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16695900,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 8348500,
+          "write_ns": 5029400
+        },
+        {
+          "gather_ns": 12315900,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16633600,
+          "pixels": 2,
+          "sample": "ubyte",
+          "vertical_exclusive_ns": 8464900,
+          "write_ns": 5055300
+        }
+      ],
+      "median_ms": {
+        "gather_ns": 12.1821,
+        "horizontal_ns": 16.4323,
+        "vertical_exclusive_ns": 8.0365,
+        "write_ns": 5.0228
+      }
+    },
+    {
+      "sample": "float",
+      "pixels": 5,
+      "grid": [
+        1024,
+        768,
+        256,
+        192
+      ],
+      "prepared_rounds": [
+        {
+          "gather_ns": 14372500,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16438500,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8789000,
+          "write_ns": 35000
+        },
+        {
+          "gather_ns": 14438800,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16471600,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8918700,
+          "write_ns": 29600
+        },
+        {
+          "gather_ns": 14304100,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16401800,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8736300,
+          "write_ns": 56900
+        },
+        {
+          "gather_ns": 14431400,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16500700,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8803500,
+          "write_ns": 39200
+        },
+        {
+          "gather_ns": 14301100,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16423100,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8685700,
+          "write_ns": 14300
+        },
+        {
+          "gather_ns": 14422400,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16483000,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8748100,
+          "write_ns": 27900
+        },
+        {
+          "gather_ns": 14481900,
+          "grid": [
+            1024,
+            768,
+            256,
+            192
+          ],
+          "horizontal_ns": 16596600,
+          "pixels": 5,
+          "sample": "float",
+          "vertical_exclusive_ns": 8879600,
+          "write_ns": 24000
+        }
+      ],
+      "median_ms": {
+        "gather_ns": 14.4224,
+        "horizontal_ns": 16.4716,
+        "vertical_exclusive_ns": 8.789,
+        "write_ns": 0.0296
+      }
+    }
+  ]
+}

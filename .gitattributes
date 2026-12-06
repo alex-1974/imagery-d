@@ -16,3 +16,4 @@ benchmark/ export-ignore
 docs/benchmarks/local-matching/*.json linguist-generated=true
 tests/corpus/local-matching-photo-v1.json linguist-generated=true
 tests/corpus/local-matching-ci-v1.json linguist-generated=true
+docs/benchmarks/resize-performance/*.json linguist-generated=true

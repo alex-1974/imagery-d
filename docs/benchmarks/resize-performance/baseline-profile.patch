@@ -1,0 +1,73 @@
+--- a/source/imagery/resize.d
++++ b/source/imagery/resize.d
+@@ -397,6 +397,11 @@
+ if(supported!T)
+ {
+     alias R=Result!(RasterLease!T,RasterImageError);
++    version(ImageryResizeProfile)
++    {
++        import core.time : MonoTime;
++        long gatherNs=0,horizontalNs=0,verticalNs=0,writeNs=0;
++    }
+     const checked=preflight(source,roi,validity);
+     if(checked.hasError)return R.failure(checked.error());
+     if(!plan.ready||roi.width!=plan.sw||roi.height!=plan.sh||!optionsValid(options,plan.kind,source.planeCount))
+@@ -490,6 +495,7 @@
+         {
+             if(cancelled(limits))return Status.failure(RasterImageError.cancelled);
+             const slot=sy%plan.rows;if(workspace.keys[slot]==sy)return Status.success();
++            version(ImageryResizeProfile)auto gatherStart=MonoTime.currTime;
+             foreach(x;lo..hi+1)
+             {
+                 const index=x-lo;
+@@ -522,6 +528,9 @@
+                 static if(pixels!=ResizePixels.numeric)if(source.planeCount==3)v[3]=1;
+                 if(!decode!(T,pixels)(v)){workspace.flags[index]=2;complete=false;}
+             }
++            version(ImageryResizeProfile)
++            {gatherNs+=(MonoTime.currTime-gatherStart).total!"nsecs";}
++            version(ImageryResizeProfile)auto horizontalStart=MonoTime.currTime;
+             foreach(x;0..window.width)
+             {
+                 const tx=window.x+x;const taps=plan.xt[plan.xo[tx]..plan.xo[tx+1]];
+@@ -563,6 +572,7 @@
+                 }
+                 workspace.cache[pos+channels]=options.validity==ResizeValidity.strict?1:denominator;
+             }
++            version(ImageryResizeProfile)horizontalNs+=(MonoTime.currTime-horizontalStart).total!"nsecs";
+             workspace.keys[slot]=sy;return Status.success();
+         }
+         foreach(y;0..window.height)
+@@ -570,6 +580,7 @@
+             if(cancelled(limits))return R.failure(RasterImageError.cancelled);
+             const ty=window.y+y, taps=plan.yt[plan.yo[ty]..plan.yo[ty+1]];
+             foreach(t;taps)if(t.weight!=0){const status=fill(t.index);if(status.hasError)return R.failure(status.error());}
++            version(ImageryResizeProfile)auto verticalStart=MonoTime.currTime;
+             foreach(x;0..window.width)
+             {
+                 double denominator=0;
+@@ -589,10 +600,23 @@
+                     }
+                     v[c]=sum.value(denominator);
+                 }
++                version(ImageryResizeProfile)auto writeStart=MonoTime.currTime;
+                 if(!writePixel!(T,pixels)(v,options,destination,x+offsetX,y+offsetY))
+                     return R.failure(RasterImageError.invalidSample);
++                version(ImageryResizeProfile)writeNs+=(MonoTime.currTime-writeStart).total!"nsecs";
+             }
+-        }
++            version(ImageryResizeProfile)verticalNs+=(MonoTime.currTime-verticalStart).total!"nsecs";
++        }
++    }
++    version(ImageryResizeProfile)
++    {
++        import std.stdio : writeln;import std.json : JSONValue;
++        JSONValue record;
++        record["sample"]=JSONValue(T.stringof);record["pixels"]=JSONValue(cast(int)pixels);
++        record["grid"]=JSONValue([roi.width,roi.height,window.width,window.height]);
++        record["gather_ns"]=JSONValue(gatherNs);record["horizontal_ns"]=JSONValue(horizontalNs);
++        record["vertical_exclusive_ns"]=JSONValue(verticalNs-writeNs);record["write_ns"]=JSONValue(writeNs);
++        writeln("RESIZE_PROFILE="~record.toString);
+     }
+     if(cancelled(limits))return R.failure(RasterImageError.cancelled);
+     return rasterSuccess!RasterImageError(candidate);

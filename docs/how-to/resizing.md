@@ -127,7 +127,9 @@ Signed strides, plane padding and planar/interleaved layouts do not change sampl
 
 A `ResizeWorkspace` is noncopyable mutable scratch, passed by ref for one active
 call. It holds a gathered source-row span and a ring of horizontally filtered
-rows. There is no full-frame intermediate. `payloadBytes` includes all retained
+rows. For bounded numeric/color filtering, gathering storage is reused for one
+output row after all contributing cache rows are ready; it must fit the larger
+of the source span and the target row including support weights. There is no full-frame intermediate. `payloadBytes` includes all retained
 capacity, including capacity left after a smaller call. Budget admission for
 growth covers reachable old/new replacement overlap. Reuse saves scratch and
 plan allocations; owned result pixels are still newly allocated each time.
@@ -165,8 +167,9 @@ scratch from callbacks.
 See [ADR 0032](../adr/0032-raster-resize-thumbnails-overviews.md), the
 [qualification report](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/raster-resize.md), and
 `tools/verify-resize-reference.py` for numerical references and reproducible
-checks. The generic Lanczos scalar path remains about 9–11× slower than the
-qualified Pillow F-mode reference; optimization is tracked in
-[#264](https://github.com/alex-1974/imagery-d/issues/264). There is no new
+checks. Throughput improvements and the remaining gap to Pillow are qualified in
+[#264](https://github.com/alex-1974/imagery-d/issues/264) and its
+[paired benchmark report](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/resize-performance-2026-12-06.md).
+The row-buffer requirements above are enforced by the work budget. There is no new
 frame-rate guarantee. The older `imagery.raster_ops.tryResizeNearestOwned` remains the zero-
 scratch raw-copy entry point without the general plan's extent limit.

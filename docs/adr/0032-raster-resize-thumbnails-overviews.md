@@ -109,3 +109,37 @@ preparation/warm/one-shot payload/time receipts gate integration. No broader
 References: [Pillow resampling source](https://github.com/python-pillow/Pillow/blob/12.3.0/src/libImaging/Resample.c),
 [libvips resampling layers](https://www.libvips.org/API/current/libvips-resample.html),
 ADRs 0017 and 0030, #144, #148, #238, #239.
+
+## Internal throughput refinement (#264, 2026-12-06)
+
+Keep the same public contracts and double arithmetic. Process vertical taps
+outside the pixel loop so ring slots are resolved once per tap/target row.
+Strict horizontal success explicitly establishes positive full support; the
+vertical strict path can reuse one support sum for the row. Exclusion keeps
+per-pixel support/availability checks. Raw numeric double retains the scaled,
+constant-preserving accumulator and complete path for extreme values.
+
+For bounded unsigned/float32/color data, use consecutive-tap slices and small
+independent lane accumulators for one/three/four channels, with a generic path
+for other numeric plane counts. Each component keeps its original tap order.
+These are ordinary portable D loops, without fast-math, unchecked pointer
+borrows or ISA requirements.
+
+After all contributing horizontal rows have been gathered, reuse gathered-row
+storage for one vertical output row and support. This can grow that buffer to
+max(source-span * channels, target-width * (channels+1)) doubles. The factory
+and prepared overload admit that exact retained/growth payload through the
+existing reserve path; it is not an unbudgeted/full-frame intermediate. Cache
+rows and source gathering never use this buffer concurrently.
+
+An opt-in `ImageryResizeProfile` diagnostic adds per-phase clocks and records;
+ordinary builds exclude it entirely. Instrumented timings explain work but do
+not decide speed. Paired ordinary-release baseline/candidate measurements,
+independent references and exact partition/layout checks qualify promotion.
+
+For declared sRGB8 input, index color-d's decoder directly with the source byte
+instead of normalizing a byte and rounding it back to the same LUT index.
+Premultiplication still uses color-d. Domain checks that are tautological for
+ubyte sRGB/alpha and finite raw unsigned types are removed only in those typed
+paths. Floating/color-range and premultiplied-cone validation remain complete;
+pad values keep the general conversion/validation path.
