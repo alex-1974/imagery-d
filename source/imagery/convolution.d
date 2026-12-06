@@ -22,7 +22,7 @@ private alias Status=Result!(void,RasterImageError);
 private enum supported(T)=is(T==ubyte)||is(T==ushort)||is(T==float)||is(T==double);
 private enum extentMax=1UL<<30;
 
-/// Kernel coordinate convention, independent of the anchor.
+/// Kernel coordinate convention, independent of the anchor; `.init` is correlation.
 enum KernelOperation : ubyte
 {
     /// Read source(x+kx-anchorX,y+ky-anchorY).
@@ -30,7 +30,7 @@ enum KernelOperation : ubyte
     /// Read source(x+anchorX-kx,y+anchorY-ky).
     convolution
 }
-/// Coefficient normalization, performed once during preparation.
+/// Coefficient normalization, performed once during preparation; `.init` retains weights.
 enum KernelNormalization : ubyte
 {
     /// Retain the supplied finite weights.
@@ -40,7 +40,7 @@ enum KernelNormalization : ubyte
     /// Divide direct weights, or the horizontal separable axis, by divisor.
     divisor
 }
-/// Full-source extension; ROI boundaries are not image boundaries.
+/// Full-source extension; `.init` repeats the nearest edge. ROI edges are not image edges.
 enum FilterBorder : ubyte
 {
     /// Repeat the nearest source edge cell.
@@ -54,7 +54,7 @@ enum FilterBorder : ubyte
     /// Use explicit raw-unit constants for any coordinate outside the source.
     constant
 }
-/// Final numeric storage policy, after coverage blending.
+/// Final numeric storage policy, after coverage blending; `.init` is automatic.
 enum FilterClip : ubyte
 {
     /// Saturate/round unsigned output; preserve finite floating overshoot.
@@ -122,13 +122,17 @@ private:
     pure nothrow @nogc
     {coefficients=data;w=width;h=height;ax=x;ay=y;op=operation;split=separable;unit=normalized;ready=true;}
 public:
-    /++ Detect checked preparation. Returns: False for `.init`. +/
+    /++ Detect checked preparation.
+    Returns: False for `.init`. +/
     bool initialized() const scope pure nothrow @nogc{return ready;}
-    /++ Inspect kernel width. Returns: Positive width, or zero for `.init`. +/
+    /++ Inspect kernel width.
+    Returns: Positive width, or zero for `.init`. +/
     size_t width() const scope pure nothrow @nogc{return w;}
-    /++ Inspect kernel height. Returns: Positive height, or zero for `.init`. +/
+    /++ Inspect kernel height.
+    Returns: Positive height, or zero for `.init`. +/
     size_t height() const scope pure nothrow @nogc{return h;}
-    /++ Inspect the admitted execution form. Returns: True for explicit separable plans. +/
+    /++ Inspect the admitted execution form.
+    Returns: True for explicit separable plans. +/
     bool isSeparable() const scope pure nothrow @nogc{return split;}
     /++ Count retained immutable weights; shared copies do not duplicate them.
     Returns: Coefficient payload bytes, excluding metadata/allocator overhead.
@@ -194,6 +198,7 @@ Params:
  limits = Immutable and transient coefficient caps, plus cancellation.
  output = Replaced only after complete preparation and final cancellation check.
 Returns: Success or invalidParameter/budgetExceeded/cancelled.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(void,RasterImageError) tryPrepareConvolution(scope ConvolutionKernel kernel,scope FilterPlanLimits limits,ref ConvolutionPlan output)
 {
@@ -218,7 +223,8 @@ Params:
  kernel = Horizontal/vertical finite coefficients and explicit coordinate policy.
  limits = Retained weights and at most twice-weight transient payload caps.
  output = Atomically replaced prepared snapshot; copies share immutable weights.
-Returns: Success or invalidParameter/budgetExceeded/cancelled; allocation/query exceptions propagate.
+Returns: Success or invalidParameter/budgetExceeded/cancelled.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(void,RasterImageError) tryPrepareConvolution(scope SeparableKernel kernel,scope FilterPlanLimits limits,ref ConvolutionPlan output)
 {
@@ -246,7 +252,7 @@ Result!(void,RasterImageError) tryPrepareConvolution(scope SeparableKernel kerne
     assert(split.tryPrepareConvolution(FilterPlanLimits(1024,2048),plan).hasValue&&plan.isSeparable);
 }
 
-/// Sharpen independent numeric channels or explicitly declared RGB luminance.
+/// Sharpen independent numeric channels or declared RGB luminance; `.init` is channels.
 enum UnsharpMode : ubyte
 {
     /// Selected raw numeric planes, without color/alpha inference.
@@ -254,7 +260,7 @@ enum UnsharpMode : ubyte
     /// Three declared straight RGB channels; scale in linear light by sharpened XYZ-D65 Y.
     luminance
 }
-/// Threshold units; comparison is abs(original-blur) > threshold.
+/// Threshold units; `.init` is raw sample units. Compare abs(original-blur) > threshold.
 enum UnsharpThresholdUnits : ubyte
 {
     /// Raw stored sample units, channels mode only.
@@ -262,7 +268,7 @@ enum UnsharpThresholdUnits : ubyte
     /// Unsigned unit range / normalized floating samples, or normalized linear luminance.
     normalized
 }
-/// Straight RGB transfer used only in luminance mode.
+/// Straight RGB transfer used only in luminance mode; `.init` is linear.
 enum UnsharpTransfer : ubyte
 {
     /// Linear-light RGB components.
@@ -307,13 +313,17 @@ private:
     size_t support;
     this(ConvolutionPlan kernel,double sigma,size_t radius) pure nothrow @nogc{blur=kernel;scale=sigma;support=radius;}
 public:
-    /++ Detect prepared Gaussian state. Returns: False for `.init`. +/
+    /++ Detect prepared Gaussian state.
+    Returns: False for `.init`. +/
     bool initialized() const scope pure nothrow @nogc{return blur.ready;}
-    /++ Inspect Gaussian scale. Returns: Prepared sigma, zero for `.init`. +/
+    /++ Inspect Gaussian scale.
+    Returns: Prepared sigma, zero for `.init`. +/
     double sigma() const scope pure nothrow @nogc{return scale;}
-    /++ Inspect support. Returns: Prepared radius, zero for `.init`. +/
+    /++ Inspect support.
+    Returns: Prepared radius, zero for `.init`. +/
     size_t radius() const scope pure nothrow @nogc{return support;}
-    /++ Count retained coefficients. Returns: Shared immutable payload bytes. +/
+    /++ Count retained coefficients.
+    Returns: Shared immutable payload bytes. +/
     size_t payloadBytes() const scope pure nothrow @nogc{return blur.payloadBytes;}
 }
 private bool gaussianShape(UnsharpKernel k,out size_t r) pure nothrow @nogc
@@ -329,7 +339,8 @@ Params:
  kernel = Explicit scale/radius, with auto ceil(3*sigma) support by default.
  limits = Retained and complete construction payload admission plus cancellation.
  output = Replaced only on success; unchanged on failure.
-Returns: Success or invalidParameter/budgetExceeded/cancelled; allocation/query exceptions propagate.
+Returns: Success or invalidParameter/budgetExceeded/cancelled.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(void,RasterImageError) tryPrepareUnsharp(scope UnsharpKernel kernel,scope FilterPlanLimits limits,ref UnsharpPlan output)
 {
@@ -668,7 +679,8 @@ intermediate or output computations fail, even if a different evaluation order m
 Scratch includes a virtual source row, output accumulators and, for separable
 plans, a horizontal-row ring, never a full frame. Retained capacity/growth overlap
 must fit the work cap even for smaller later calls. Failure publishes no partial
-owner; source is unchanged. Allocation Errors and cancellation-query exceptions
+owner; source is unchanged. Workspace capacity and partially computed scratch
+may change on failure. Allocation Errors and cancellation-query exceptions
 propagate. Keep all borrowed source/mask/options backing stable; workspaces are
 single-active-call only. Cancellation is queried per gather/output row and before
 publication. Payload caps exclude existing inputs, metadata and allocator/GC overhead.
@@ -685,6 +697,7 @@ Params:
  selection = Absent or full-source byte coverage; byte/255 is editing strength.
  validity = Absent or full-source availability bytes; zero means unavailable, not alpha.
 Returns: Independent complete raster owner or RasterImageError; no output owner on failure.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(RasterLease!T,RasterImageError) tryConvolveOwned(T)(scope RasterView!T source,Region2D roi,
     scope const(bool)[] affected,scope ConvolutionPlan plan,scope SpatialFilterOptions options,
@@ -708,7 +721,8 @@ Params:
  limits = Complete pixel/temporary payload caps and cancellation.
  selection = Optional full-source editing coverage, independent of validity.
  validity = Optional full-source strict availability.
-Returns: Complete owner or RasterImageError; allocation/query exceptions propagate.
+Returns: Complete owner or RasterImageError; no partial owner on failure.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(RasterLease!T,RasterImageError) tryConvolveOwned(T,K)(scope RasterView!T source,Region2D roi,
     scope const(bool)[] affected,scope K kernel,scope SpatialFilterOptions options,scope ImageOperationLimits limits,
@@ -767,7 +781,8 @@ Params:
  workspace = Reusable noncopyable row/ring buffers, one active call.
  selection = Absent or full-source byte editing coverage.
  validity = Absent or full-source strict availability, independent of alpha.
-Returns: Independent sharpened owner or RasterImageError; query/allocation exceptions propagate.
+Returns: Independent sharpened owner or RasterImageError; scratch may change on failure.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(RasterLease!T,RasterImageError) tryUnsharpMaskOwned(T)(scope RasterView!T source,Region2D roi,
     scope const(bool)[] affected,scope UnsharpPlan plan,UnsharpOptions sharp,scope SpatialFilterOptions options,
@@ -799,6 +814,7 @@ Params:
  selection = Optional full-source editing coverage.
  validity = Optional full-source strict availability.
 Returns: Complete independent owner or RasterImageError; no partial owner on failure.
+Throws: Allocation Errors and exceptions from the cancellation query.
 +/
 Result!(RasterLease!T,RasterImageError) tryUnsharpMaskOwned(T)(scope RasterView!T source,Region2D roi,
     scope const(bool)[] affected,UnsharpKernel kernel,UnsharpOptions sharp,scope SpatialFilterOptions options,

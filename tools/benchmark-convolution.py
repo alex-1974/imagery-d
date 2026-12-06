@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run normal-build imagery and comparable double-intermediate SciPy families."""
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -70,7 +71,7 @@ for kind in ['direct','separable','unsharp-channels','unsharp-luminance','direct
             target=next(q for q in measured if q['kind']==kind and q['kernel']==n and q['one_shot']==one_shot)
             assert abs(checksum-target['checksum'])<1e-5,(kind,n,checksum,target['checksum'])
             controls.append(dict(kind=kind,kernel=n,one_shot=one_shot,rounds_ms=rounds,median_ms=statistics.median(rounds),prepare_ms=prep,checksum=checksum,imagery_to_scipy=target['median_ms']/statistics.median(rounds)))
-report=dict(schema=1,date='2026-12-06',baseline='26e9605b9a9c5d10637ae6bb255746152d7ca64a',compiler='LDC 1.43.0',build='DUB release: -O -release -inline -boundscheck=safeonly; no manual bounds override',platform=platform.platform(),cpu=next(line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines() if line.startswith('model name')),affinity=sorted(os.sched_getaffinity(0)),frequency_control='host defaults, no manual governor or turbo control',python=platform.python_version(),numpy=np.__version__,scipy=scipy.__version__,warmups=3,measured_rounds=5,domain='256x192 interleaved padded float32 RGB; double coefficients/intermediates; nearest border; owned float32 output all 3 planes. Convolution edits first plane; unsharp edits RGB, amount 1.5, threshold 0, sigma 1. Exact checksum preflight plus independent oracle separately.',memory='D reports retained workspace/plan and new result payload, GC allocated bytes separately; excludes malloc header/GC overhead, discarded unreclaimed blocks and Python temporaries; not RSS. One-shot workspace field records corresponding prepared scratch requirement.',imagery=measured,scipy_control=controls)
+report=dict(schema=1,date='2026-12-06',baseline='26e9605b9a9c5d10637ae6bb255746152d7ca64a',compiler='LDC 1.43.0',build='DUB release: optimize, releaseMode, inline, bounds checks in safe code; no manual bounds override',source_sha256=hashlib.sha256(Path('source/imagery/convolution.d').read_bytes()).hexdigest(),platform=platform.platform(),cpu=next(line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines() if line.startswith('model name')),affinity=sorted(os.sched_getaffinity(0)),frequency_control='host defaults, no manual governor or turbo control',python=platform.python_version(),numpy=np.__version__,scipy=scipy.__version__,warmups=3,measured_rounds=5,domain='256x192 interleaved padded float32 RGB; double coefficients/intermediates; nearest border; owned float32 output all 3 planes. Convolution edits first plane; unsharp edits RGB, amount 1.5, threshold 0, sigma 1. Exact checksum preflight plus independent oracle separately.',memory='D reports retained workspace/plan and new result payload, GC allocated bytes separately; excludes malloc header/GC overhead, discarded unreclaimed blocks and Python temporaries; not RSS. One-shot workspace field records corresponding prepared scratch requirement.',imagery=measured,scipy_control=controls)
 a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,indent=2)+'\n')
 print('CONVOLUTION_BENCHMARK=PASS',a.output)
 for q in controls:

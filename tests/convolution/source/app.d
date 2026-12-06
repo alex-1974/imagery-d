@@ -237,7 +237,8 @@ private void benchmark()
                     return source.view.tryConvolveOwned(roi,affected[],direct,SpatialFilterOptions.init,limits());
                 }
                 auto status=call();enforce(status.hasValue);auto output=status.value();const ms=(MonoTime.currTime-start).total!"nsecs"/1e6;
-                if(i>=3){times~=ms;allocated+=GC.stats.allocatedInCurrentThread-before;}checksum+=get(output.view,0,128,96);
+                const callAllocated=GC.stats.allocatedInCurrentThread-before;
+                if(i>=3){times~=ms;allocated+=callAllocated;}checksum+=get(output.view,0,128,96);
             }
             JSONValue r;r["width"]=JSONValue(256);r["height"]=JSONValue(192);r["channels"]=JSONValue(3);r["kind"]=JSONValue(kind);r["kernel"]=JSONValue(n);r["one_shot"]=JSONValue(oneShot);
             r["rounds_ms"]=JSONValue(times);times.sort;r["median_ms"]=JSONValue(times[2]);r["prepare_ms"]=JSONValue(prep);

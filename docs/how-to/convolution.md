@@ -160,6 +160,7 @@ unreachable storage awaiting collection, inputs and unrelated owners are exclude
 These are logical-payload caps, not process RSS caps.
 
 Owned calls publish no partial raster on returned failure; source stays unchanged.
+Workspace capacity and partially computed scratch may change on failure.
 Allocation Errors and cancellation-query exceptions propagate. Queries occur during
 preparation, per gather/output row and before publication; one long row/tap loop
 has no real-time cancellation bound. Keep all borrowed inputs/masks/options backing
