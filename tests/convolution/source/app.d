@@ -42,6 +42,11 @@ private void set(T)(ref RasterLease!T image,size_t c,size_t x,size_t y,T value) 
 {bool writable;scope auto view=image.tryWritableView(writable);enforce(writable&&view.trySetSample(c,x,y,value));}
 private ImageOperationLimits limits() @safe{return ImageOperationLimits(64_000_000,64_000_000);}
 
+// Test-only conversion between local equal-sized POD values; no borrow escapes.
+private ulong rawBits(double value) @trusted
+{import core.stdc.string : memcpy;ulong bits;memcpy(&bits,&value,8);return bits;}
+private double fromBits(ulong bits) @trusted
+{import core.stdc.string : memcpy;double value;memcpy(&value,&bits,8);return value;}
 private bool same(T)(T a,T b) @safe
 {static if(is(T==float)||is(T==double)){import std.math : isNaN;return a==b||(isNaN(a)&&isNaN(b));}else return a==b;}
 private void basic(T)() @safe
@@ -165,11 +170,11 @@ private void budgetsAndIdentity() @safe
     enforce(kernel.tryPrepareConvolution(FilterPlanLimits(4096,8192),plan).error()==RasterImageError.invalidParameter);
     double[2] zeroSum=[1,-1];kernel=ConvolutionKernel(2,1,zeroSum[]);kernel.normalization=KernelNormalization.sum;
     enforce(kernel.tryPrepareConvolution(FilterPlanLimits(4096,8192),plan).error()==RasterImageError.invalidParameter);
-    UnsharpOptions u;u.amount=0;set(source,0,0,0,double.nan);set(source,1,0,0,-0.0);set(source,3,0,0,double.infinity);
+    UnsharpOptions u;u.amount=0;set(source,0,0,0,fromBits(0xfff8_1234_5678_9abcUL));set(source,1,0,0,-0.0);set(source,3,0,0,double.infinity);
     SpatialFilterOptions f;f.clipping=FilterClip.explicitRange;f.minimum=.2;f.maximum=.8;
     auto identity=source.view.tryUnsharpMaskOwned(roi,flags[],UnsharpKernel(1,3),u,f,ImageOperationLimits(10000,0));enforce(identity.hasValue);auto exact=identity.value();
     import std.math : isNaN,signbit;
-    enforce(isNaN(get(exact.view,0,0,0))&&signbit(get(exact.view,1,0,0))&&get(exact.view,3,0,0)==double.infinity);
+    enforce(rawBits(get(exact.view,0,0,0))==0xfff8_1234_5678_9abcUL&&isNaN(get(exact.view,0,0,0))&&signbit(get(exact.view,1,0,0))&&get(exact.view,3,0,0)==double.infinity);
     u.amount=1;u.threshold=double.nan;
     enforce(source.view.tryUnsharpMaskOwned(roi,flags[],UnsharpKernel(1,3),u,SpatialFilterOptions.init,limits()).error()==RasterImageError.invalidParameter);
     auto extreme=fixture!double(3,1);foreach(x;0..3)set(extreme,0,x,0,double.max);bool[1] one=[true];double[2] signedWeights=[2,-1];
@@ -177,6 +182,14 @@ private void budgetsAndIdentity() @safe
     auto stable=extreme.view.tryConvolveOwned(Region2D(0,0,3,1),one[],signedKernel,SpatialFilterOptions.init,limits());enforce(stable.hasValue);auto constant=stable.value();enforce(get(constant.view,0,1,0)==double.max);
     signedKernel.normalization=KernelNormalization.none;
     enforce(extreme.view.tryConvolveOwned(Region2D(0,0,3,1),one[],signedKernel,SpatialFilterOptions.init,limits()).error()==RasterImageError.invalidSample);
+    // A final cancellation must discard the complete candidate and leave inputs alone.
+    size_t queries=0;cap=limits();cap.cancelled=() @safe{++queries;return false;};
+    ConvolutionWorkspace cancelWorkspace;
+    auto counted=extreme.view.tryConvolveOwned(Region2D(0,0,3,1),one[],old,SpatialFilterOptions.init,cap,cancelWorkspace);
+    enforce(counted.hasValue&&queries>1);const finalQuery=queries;queries=0;
+    cap.cancelled=() @safe{return ++queries==finalQuery;};
+    auto cancelled=extreme.view.tryConvolveOwned(Region2D(0,0,3,1),one[],old,SpatialFilterOptions.init,cap,cancelWorkspace);
+    enforce(cancelled.error()==RasterImageError.cancelled&&queries==finalQuery&&get(extreme.view,0,1,0)==double.max);
     source=RasterLease!double.init;first=typeof(first).init;enforce(retained.view.width==4&&get(retained.view,0,0,0)==0);
 }
 
