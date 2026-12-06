@@ -97,6 +97,8 @@ are not included in the v0.5.0 tag. Direct owned Gaussian/nearest raster adapter
 are also available in development; see [raster composition](docs/how-to/raster-operators.md).
 For general resizing, aspect/crop/pad thumbnails and reusable overview generation,
 see [resizing](docs/how-to/resizing.md).
+For configurable spatial kernels and channel/luminance sharpening, see
+[convolution and unsharp](docs/how-to/convolution.md).
 For edited-image original search, see [local matching](docs/how-to/local-matching.md).
 Its optional `opencv` configuration requires a caller-installed native runtime;
 descriptor import and pair matching also work without that dependency.

@@ -123,6 +123,13 @@ jobs:
           dub run --root=tests/resize --compiler="$DC" --build=release
           python tools/verify-resize-reference.py tests/resize/imagery-resize-consumer
           bash tools/verify-resize-archive.sh release
+      - name: Convolution and unsharp numerical and ownership contracts
+        shell: bash
+        run: |
+          python -m pip install -r tests/convolution/requirements.txt
+          dub run --root=tests/convolution --compiler="$DC" --build=release
+          python tools/verify-convolution.py tests/convolution/imagery-convolution-consumer
+          bash tools/verify-convolution-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

@@ -4,6 +4,10 @@
 
 ### Added
 
+- Add `imagery.convolution`: prepared direct/separable correlation/convolution,
+  explicit anchors, five full-source border modes, coverage/strict availability,
+  and Gaussian channel/straight-RGB luminance unsharp for u8/u16/f32/f64 (#241).
+
 - Add `imagery.resize`: reusable nearest/bilinear/area/bicubic/Lanczos3 resizing,
   explicit linear-premultiplied color filtering, bounded reusable row scratch,
   aspect/crop/pad thumbnails and caller-controlled owned overview delivery (#239).

@@ -9,6 +9,7 @@ result can use your existing buffers or needs an independently owned raster.
 | How do I adjust a decoded RGB image? | [Levels tutorial](tutorial/levels.md) |
 | Which entry point should I use? | [Choose an API](how-to/choose-an-api.md) |
 | How do I combine typed raster operators? | [Raster operators (develop additions)](how-to/raster-operators.md) |
+| How do I apply custom kernels or sharpen an image? | [Convolution and unsharp (develop addition)](how-to/convolution.md) |
 | How do I resize, crop a thumbnail or generate overviews? | [Resizing (develop addition)](how-to/resizing.md) |
 | How do I find the original of a cropped/edited image? | [Local matching (develop addition)](how-to/local-matching.md) |
 | How do UFCS and Phobos ranges compose? | [UFCS and ranges (develop additions)](how-to/ufcs-and-ranges.md) |

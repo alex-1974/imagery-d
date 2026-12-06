@@ -16,7 +16,10 @@ composition. The remaining general-purpose extensions are tracked by #237;
 their release assignment is still open. #238 adds the shared raster contract
 matrix and owned Gaussian/nearest adapters. #239 adds general antialiased resize,
 explicit color/alpha policies, thumbnails and overview delivery; #264 qualifies
-throughput improvements to that implementation. The other #237 extensions remain open.
+throughput improvements to that implementation. #241 adds direct/separable
+convolution and Gaussian unsharp masking with explicit numeric/RGB-luminance
+policies, full-source halos and bounded prepared execution. The other #237
+extensions remain open.
 
 v0.5.0 remains pre-1.0. The maintainer explicitly waived the independent
 readability review for 0.x; #220 is deferred to v1.0.0. The technical API audit,
