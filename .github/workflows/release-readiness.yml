@@ -130,6 +130,13 @@ jobs:
           dub run --root=tests/convolution --compiler="$DC" --build=release
           python tools/verify-convolution.py tests/convolution/imagery-convolution-consumer
           bash tools/verify-convolution-archive.sh release
+      - name: Scalar thresholds and independent local/histogram controls
+        shell: bash
+        run: |
+          python -m pip install -r tests/threshold/requirements.txt
+          dub run --root=tests/threshold --compiler="$DC" --build=release
+          python tools/verify-threshold.py tests/threshold/imagery-threshold-consumer
+          bash tools/verify-threshold-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

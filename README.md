@@ -99,6 +99,8 @@ For general resizing, aspect/crop/pad thumbnails and reusable overview generatio
 see [resizing](docs/how-to/resizing.md).
 For configurable spatial kernels and channel/luminance sharpening, see
 [convolution and unsharp](docs/how-to/convolution.md).
+For scalar fixed/Otsu/adaptive masks and connected-component composition, see
+[thresholding](docs/how-to/thresholding.md).
 For edited-image original search, see [local matching](docs/how-to/local-matching.md).
 Its optional `opencv` configuration requires a caller-installed native runtime;
 descriptor import and pair matching also work without that dependency.

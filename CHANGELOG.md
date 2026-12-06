@@ -4,6 +4,10 @@
 
 ### Added
 
+- Add `imagery.threshold`: explicit scalar/range masks with separate validity,
+  exact-tie Otsu estimation, adaptive mean/Gaussian/Sauvola masks and threshold
+  fields, independent estimation/application membership and bounded scratch (#242).
+
 - Add `imagery.convolution`: prepared direct/separable correlation/convolution,
   explicit anchors, five full-source border modes, coverage/strict availability,
   and Gaussian channel/straight-RGB luminance unsharp for u8/u16/f32/f64 (#241).

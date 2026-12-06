@@ -46,20 +46,27 @@ mask additionally needs a valid center. The optional double threshold-field API
 publishes local T and a separate 0/1 validity plane without requiring the center
 to be available; callers may inspect/reuse local estimates independently.
 
-Use source-independent per-output horizontal reductions and a bounded row ring,
-with at most 256 output columns per stripe. Reuse WindowMoments add/join on
-scaled [-1,1] carriers for unweighted means/variance, protecting large offsets
-and finite HDR values; Gaussian uses bounded weighted means. Constant supports
-preserve their value exactly. Do not roll sums across ROI origins: output
-arithmetic then stays identical across supported ROI/tile partitions. Invalid
-cached cells are rejected only when selected output support needs them. Wide
-ranges are scaled before accumulation, not narrowed to Float32. A finite
-intermediate/output overflow returns invalidSample; no arbitrary full-domain
-accuracy or infinite arithmetic promise is made. Border constants and Sauvola R
-are in the declared working units.
+Use source-anchored 256x256 statistics tiles for dense eligible unit-domain
+mean/Sauvola requests, reusing evaluateWindows rather than duplicating its
+running-statistics/rebase algorithm. Tile origin/extent depends on the complete
+source view, never on requested ROI. Admitting a full tile even for a small ROI
+trades bounded scratch for O(1)-per-pixel local means/variance. Eligibility checks
+all expanded tile observations; unavailable/nonunit/underflow-prone carriers take
+the complete scaled per-output row/ring fallback, without rejecting their domain.
+Fixed scalar representability guards select an optimization, not a value policy.
+Fallback reductions use shared WindowMoments on centered/scaled bounded carriers.
+Gaussian admits simple double positive dot products only for certified dense
+bounded supports, preserving exact constant certificates; wider/masked supports
+retain scaled weighted means. These numerical choices are independent of ROI
+origins and must retain exact whole/crop equivalence for one stable source/policy.
+All intermediate/result overflows remain explicit invalidSample failures.
+
+This refines the initial ring-only design: measured rolling-statistics reuse is
+much faster for ordinary dense data, at higher bounded working payload. A tile
+may cover an entire small source; there is no unbounded full-frame staging.
 
 One noncopyable workspace retains counts, source rows, coefficients and moment
-rows, never sources/callbacks or full-frame intermediates. Admit retained capacity
+rows/tiles, never sources/callbacks or unbounded full-frame staging. Admit retained capacity
 and conservative replacement overlap before growth. New owners cannot alias
 input; returned failures publish no partial raster and leave source unchanged,
 while scratch may change. Allocation Errors and cancellation-query exceptions
