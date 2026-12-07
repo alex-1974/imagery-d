@@ -1,0 +1,120 @@
+FINAL TARGETED FOLLOW-UP (2026-12-07): All requested residuals are closed. Transform attached examples are self-contained; mask local-coordinate contracts, nonzero-ROI guide prose, development-release classification and the complete all-five-UFCS MaskInput example are confirmed. Exact rendered bodies compile/run without injected imports on DMD 2.111.0 and LDC 1.43.0 (6/6). Current docs logs pass 1633/1671. Evidence and limits: /tmp/imagery-220-owned-review-j2gi4oc0/residual-closure/REVIEW.txt.
+
+Historical baseline/follow-up evidence is retained below; earlier statements of open residuals or failed mask docs builds are superseded by this targeted confirmation. The 21 explicit six-question baseline checklists remain unchanged.
+
+FOLLOW-UP IDENTITY NOTE: The requested eef0a13 baseline is preserved below. During review the live mask worktree advanced to ce49e91b2da8f4d195e383c335deb3bc5767862d. Its new shared MaskInput documented unittest at source/imagery/mask_topology.d:34-58 shows successful calls to all five families. DDOC-STYLE permits a meaningful shared type example; this corrects MT1 at source level in ce49e91, without needing five redundant copies. The latest rendered-completion log still failed and predates acceptance of that addition; new example rendering is not attested. MT2 local-origin clarification and MT3 release-boundary navigation remain applicable in that follow-up source. The added common example itself still relies on the module's supporting raster/limits imports rather than spelling all of them locally.
+
+Because source/guide hashes changed while the live worktree advanced, the final guide/consumer matrix was rerun on a private git-archive export of exactly eef0a13 at /tmp/imagery-220-owned-review-j2gi4oc0/mask-topology/library-eef0a13, used as the consumers' path dependency. This isolates the requested baseline and does not create or edit an existing Git worktree. Initial live-worktree records are preserved in live-worktree-results.json. The final results.json and logs refer to the pinned rerun. Later component-memory implementation changes were not audited.
+
+imagery-d #220 — mask-topology unfamiliar-reader review
+
+AI documentation-review agent; no human or independent-organization review claimed.
+Source worktree: /home/alexander/Dokumente/ChatGPT/imagery-mask-topology
+Source HEAD: eef0a1331aa3c21d75e5a6489b457428bb945942
+Retained sources/probes/logs: /tmp/imagery-220-owned-review-j2gi4oc0/mask-topology
+Review date: 2026-12-07. Read-only; no existing worktree edits or numerical implementation audit.
+
+Read AGENTS.md, DDOC-STYLE.md, README/docs index and the complete mask-topology guide as consumer material before extracting public source Ddoc. No repository test helpers were used for the independent consumer.
+
+Actionable documentation findings
+
+MT1 [P3] Add successful attached public examples for all five operation families.
+Locations: source/imagery/mask_topology.d:352-357 (distance), :446-452 (reconstruction), :566-571 (cleanup), :640-644 (skeleton), :731-736 (footprints).
+Every documented unittest passes RasterView!ubyte.init and asserts hasError. None shows a successful Result, owner extraction or sampling the result. In particular, the skeleton example's prose promises validity/background separation but its body reads no output planes. The how-to successfully demonstrates cleanup, skeleton and distance, but has no successful reconstruction/footprint program, and a guide-only example does not satisfy DDOC-STYLE.md:83-96's canonical-family example rule.
+Action: attach successful examples using explicit public imports, checked Results, local output coordinates and visible owner/view lifetimes. One meaningful shared family example may cover related operations; keep error examples as additional cases.
+Evidence: source Ddoc is sufficient to establish this. Independent successful UFCS calls for all five families compiled/ran on DMD and LDC. Generated pages also contain the failure-only examples, but their latest build failed its audit, so those pages are diagnostic corroboration rather than accepted rendered validation.
+
+MT2 [P2] State the local output coordinate contract for binary owners and show it in composition.
+Locations: source/imagery/mask_topology.d:396-400, :540-546, :586-590, :676 and :683-686; docs/how-to/mask-topology.md:60-72 and :82-86.
+The distance callable explicitly says output starts at zero (:233), while its nearest coordinates remain full-source. The binary cleanup/skeleton/reconstruction/morphology result contracts omit the equivalent local-origin rule. Morphology's roi description calls it the operation domain and "output origin in source coordinates", which is ambiguous for the returned owner. The guide reuses roi after extracting cleaned, but uses an origin-zero fixture, hiding the required coordinate change for a general source ROI. The distance provenance discussion (:102-108) acknowledges earlier zero-origin owners but does not state a common binary-owner contract or show the composition step.
+Evidence: with a 5x3 source and Region2D(1,1,3,1), all four binary operations return a 3x1 owner addressed from (0,0). Reusing the original source ROI on cleaned.view.trySkeletonizeOwned fails with invalidRegion. Using Region2D(0,0,3,1) succeeds. These checks pass on both compilers.
+Action: explicitly state returned width/height equal roi.width/height, local (0,0) corresponds to source (roi.x,roi.y), and new operation ROIs must use the current owner's coordinates. Preserve the earlier offset externally for distance provenance or application metadata. Add a nonzero-source-ROI composition example or explanatory sentence; this does not change the whole-domain topology warning.
+
+MT3 [P2] Include mask topology in the development-only guide boundary when integrating docs.
+Locations in this worktree: docs/README.md:14 and :25-26, versus docs/how-to/mask-topology.md:3-4.
+The index's blanket "other guides describe v0.5.0" includes mask topology, whose guide explicitly identifies itself as post-v0.5.0. This extends original finding 3 to the new guide. The corrected index in imagery-doc-review lists the earlier seven development guides; remember to include mask topology when the changes are combined. No released-tag checkout or compilation was performed.
+Action: add mask topology to the development list, or use explicit per-guide version labels without a blanket contrary statement.
+
+Rendered-build completion check and limit
+
+Checked /home/alexander/.cache/imagery-mask-final/docs.log before accepting rendered validation. Its 2026-12-07 20:30 run ends:
+  build/ddox/site/imagery/mask_topology/tryReconstructMaskOwned.html: missing rendered UFCS example RasterView!ubyte.init.tryReconstructMaskOwned(
+  DDOC_AUDIT=FAIL: 1671 declarations, 1 failures
+The source/rendered example uses a local source variable, so this is a mismatch between the audit's expected spelling and the example, not evidence that reconstruction lacks UFCS. The older /home/alexander/.cache/imagery-mask-topology-docs.log (17:59) ends PASS/M3_LEVELS_DDOX=PASS; it does not supersede the newer failure. No successful latest rendered-build completion is claimed. Tail retained in docs-log-tail.txt.
+
+25 mask-family pages were available and initially inventoried; relative hyperlink file targets were present. The newer site was consulted only to diagnose the failed check after examining the completion log. Source Ddoc remains authoritative. No rebuild or check that writes worktree artifacts was run. Matrix completion, final audit correction and rendered acceptance remain with the main task.
+
+Module/public-family coverage
+
+Public Ddoc reviewed: MaskInput, MaskConnectivity, MaskPlane, DistancePlane, DistanceOptions, MaskReconstruction, MaskCleanupOptions, MaskOffset, MaskMorphology, and all five exported callables including optional external validity parameters. Shared ImageOperationLimits/RasterImageError are supporting contracts already reviewed. No private algorithms, canonical component-engine implementation, exact dyadic arithmetic or performance oracles were audited.
+
+Explicit six-question checklist per family
+
+M1 — Distance and nearest-background provenance
+Scope: MaskInput, DistancePlane, DistanceOptions, tryDistanceTransformOwned.
+Q1. Purpose/use: Clear physical Euclidean distance to available background, with nearest-source provenance and thickness use case.
+Q2. Inputs/units/domain: Clear byte zero/nonzero membership, declared availability, whole ROI, finite positive common spacing units and optional exterior shell; no CRS/geodesic inference.
+Q3. Output/validity/.init/failure: Clear four double planes, valid zero versus undefined four-zero record, seedless success, .init unit spacing/no exterior, local output versus full-source provenance. Overflow returns invalidSample.
+Q4. Ownership/aliasing/lifetime/allocation: Independent owner, borrowed stable inputs, result/scratch caps and exceptions explicit; no retained source. Scalar exact-arithmetic stack excluded from dynamic budget.
+Q5. Numerical detail/history: Exact tie-order claim and binary64 output approximation distinguished. Axis-envelope complexity follows contract rather than development history; numerical proof not independently audited.
+Q6. Imports/examples/UFCS: Direct module and shared limits imports suffice for the complete guide. Successful guide/probe pass, but attached reference only fails (MT1).
+Coverage/limits: Simple spacing/provenance, exterior singleton tie, seedless validity, positive-spacing rejection, result cap and cancellation independently checked. No extreme spacing, underflow/overflow corpus, large dimensions or global numerical audit.
+
+M2 — Skeletonization
+Scope: MaskInput, MaskPlane, trySkeletonizeOwned.
+Q1. Purpose/use: Clear topological centerline candidates; distinguishes thinning from a distance-ridge medial axis or guaranteed geometric centerline.
+Q2. Inputs/units/domain: Clear byte membership, complete topology ROI, eight-connected foreground/four-connected background, false exterior/unavailable support.
+Q3. Output/validity/.init/failure: Binary value/validity and unavailable 0/0 explicit; defaults inherited from MaskInput. Returned local-coordinate rule needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent owner, stable source, three-byte-per-pixel scratch and budget/cancellation/exception behavior stated.
+Q5. Numerical detail/history: Guo–Hall simultaneous subiterations and monotone deletion describe the selected algorithm; runtime caveat separate from usability.
+Q6. Imports/examples/UFCS: Complete guide and independent success calls work; attached source example only errors (MT1). Nonzero-ROI composition requires owner-local ROI (MT2).
+Coverage/limits: Direct nonzero ROI and chained cleaned-owner calls, output geometry and zero budget checked. No independent topology-preservation proof, shape corpus or iteration/runtime audit.
+
+M3 — Object and hole cleanup
+Scope: MaskConnectivity, MaskCleanupOptions, MaskPlane, tryCleanMaskOwned.
+Q1. Purpose/use: Clear minimum object size and maximum enclosed hole size, with removal before filling.
+Q2. Inputs/units/domain: Clear thresholds count pixels rather than physical area, complementary object/hole connectivity and no filling of boundary/missing-adjacent holes.
+Q3. Output/validity/.init/failure: Options.init neutral; available membership canonicalized to 0/255, missing centers 0/0. Local output origin needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent output and source stability explicit; conservative existing component storage disclosed, neutral cleanup avoids component work; exceptions/cancellation documented.
+Q5. Numerical detail/history: Component engine explains resource admission without requiring implementation knowledge; no physical-area inference or hidden threshold units.
+Q6. Imports/examples/UFCS: Complete cleanup-to-skeleton/distance guide passes both compilers; source attached example only errors (MT1).
+Coverage/limits: Guide exercises actual removal/filling; independent neutral membership, declared/ignored availability, non-aliasing and source/result lifetime checks pass. No component-size/connectivity exhaustive corpus or label-engine audit.
+
+M4 — Marker reconstruction
+Scope: MaskReconstruction, MaskConnectivity, tryReconstructMaskOwned.
+Q1. Purpose/use: Clear seeded object retention by dilation and complementary background reconstruction by erosion.
+Q2. Inputs/units/domain: Marker/mask roles, equal source dimensions, complete ROI, subset/superset and four/eight adjacency explicit; unavailable cells are barriers.
+Q3. Output/validity/.init/failure: Mode.init dilation; containment violation invalidParameter, validity is marker/mask/external intersection. Local returned origin needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent two-plane result, stable sources, four snapshots plus size_t queue per pixel, cancellation and exception propagation documented.
+Q5. Numerical detail/history: Queue cost is separated from role/containment contract; no implicit exterior seed or unrelated development history.
+Q6. Imports/examples/UFCS: Direct module enums suffice; successful independently authored marker-first UFCS call passes. Source has only failure example and guide lacks successful reconstruction call (MT1).
+Coverage/limits: Dilation propagation from one seed on a short domain and containment rejection checked. Erosion dual, combined external availability, diagonal cases and maximum queue bounds not independently audited.
+
+M5 — Sparse/asymmetric footprint morphology
+Scope: MaskOffset, MaskMorphology, tryMaskMorphologyOwned.
+Q1. Purpose/use: Clear explicit structuring-element alternative to square-radius primitives, including opening/closing.
+Q2. Inputs/units/domain: Nonempty <=66049 integer offsets in [-128,128], duplicate semantics, dilation-minus versus erosion-plus direction, complete ROI and outsideForeground explicit.
+Q3. Output/validity/.init/failure: Offset.init center, operation.init dilation, unavailable output 0/0; invalid empty footprint rejected. Local output mapping needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent owner, copied offsets before queries, stable pixel/mask backing, three snapshots plus offset payload, exceptions/cancellation explicit.
+Q5. Numerical detail/history: Per-pass bounded-domain border convention and complexity are named separately; no algorithm-history reading needed.
+Q6. Imports/examples/UFCS: Public offset/operation types from direct module; successful independent UFCS center-footprint call passes. Attached cross example only errors; guide has no successful footprint program (MT1).
+Coverage/limits: Center footprint and empty-list rejection, local output geometry checked. Asymmetric reflection, all two-pass border cases, duplicate/callback snapshot mutation and maximum offset/radius not independently qualified.
+
+Independent programs, commands and results
+
+The final manifest uses the private eef0a13 library export described above as its path dependency, with subConfiguration imagery-d no-io. Its source is exported read-only from the supplied mask worktree. guide/source/app.d is copied exactly from the Markdown program. source/app.d is independently authored, uses only public APIs and a small allocation fixture, and retains 41 consumer checks. Run from this artifact folder:
+  python3 run.py
+For each of the guide and consumer folders, it executes:
+  dub run --force --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd
+  dub run --force --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/ldc-1.43.0/bin/ldc2
+
+DMD 2.111.0 and LDC 1.43.0/frontend 2.113.0:
+  Guide: exit 0 on both.
+  Independent consumer: exit 0 on both; PASS: 41 mask topology consumer contract checks.
+Exact argument vectors/exit codes: results.json; stdout/stderr logs retained beside programs. Debug mode keeps enforce/checks enabled. LDC dependency LLVM_version deprecation diagnostics do not prevent success; no strict-deprecation assertion is made.
+
+The 41 checks exercise public defaults, all five successful UFCS calls, byte membership/availability, local output mapping, safe composition, simple distance units/provenance/undefined validity, basic exterior seeds, two-/four-plane result budgets, spacing/footprint/containment failures, zero caps, cancellation and escaping query exception, source preservation, non-aliasing and owner lifetime. They do not establish numerical equivalence or replace repository qualification.
+
+Limits/preservation
+
+Linux x86-64, no-io/debug builds and small positive-stride byte fixtures. No independent signed-stride, large-memory, erosion-dual, full topology, physical metric, performance, release-optimization or cross-thread audit; no full repository tests or documentation rebuild. Initial source/guide identities and rendered-page hashes are retained in reviewed-files.json; live source movement is recorded in final-source-identity-check.json. Final baseline identity is fixed by the private eef0a13 export. Existing untracked build/matrix artifacts left in place. No edits to any existing worktree, commits, GitHub writes or further agents.
