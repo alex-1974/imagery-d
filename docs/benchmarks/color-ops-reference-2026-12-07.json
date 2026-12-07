@@ -1,0 +1,793 @@
+{
+  "dmd-2.111.0": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  },
+  "dmd-2.112.1": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  },
+  "dmd-2.113.0": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  },
+  "ldc-1.41.0": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  },
+  "ldc-1.42.0": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  },
+  "ldc-1.43.0": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  },
+  "v3": {
+    "cases": 265,
+    "families": {
+      "correct": 67,
+      "lut": 66,
+      "cube": 66,
+      "pseudo": 66
+    },
+    "expected_failures": 8,
+    "integer_boundary_differences": 11,
+    "boundary_examples": [
+      {
+        "case": 65,
+        "kind": "lut",
+        "sample": 2,
+        "actual": 56.0,
+        "reference": 55.0,
+        "exact_unquantized": 55.5,
+        "distance_to_half": 9.992007221626409e-16,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 69,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 38.0,
+        "reference": 37.0,
+        "exact_unquantized": 37.5,
+        "distance_to_half": 1.2490009027033011e-15,
+        "gate": 4.547473508864641e-13
+      },
+      {
+        "case": 72,
+        "kind": "lut",
+        "sample": 31,
+        "actual": 244.0,
+        "reference": 245.0,
+        "exact_unquantized": 244.5,
+        "distance_to_half": 0.0,
+        "gate": 1.8189894035458565e-12
+      },
+      {
+        "case": 80,
+        "kind": "lut",
+        "sample": 6,
+        "actual": 6392.0,
+        "reference": 6391.0,
+        "exact_unquantized": 6391.5,
+        "distance_to_half": 3.547995230945844e-13,
+        "gate": 5.820766091346741e-11
+      },
+      {
+        "case": 81,
+        "kind": "lut",
+        "sample": 33,
+        "actual": 10484.0,
+        "reference": 10483.0,
+        "exact_unquantized": 10483.5,
+        "distance_to_half": 3.0925262350933735e-13,
+        "gate": 1.1641532182693481e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 11,
+        "actual": 60700.0,
+        "reference": 60701.0,
+        "exact_unquantized": 60700.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 84,
+        "kind": "lut",
+        "sample": 29,
+        "actual": 60787.0,
+        "reference": 60788.0,
+        "exact_unquantized": 60787.5,
+        "distance_to_half": 0.0,
+        "gate": 4.656612873077393e-10
+      },
+      {
+        "case": 85,
+        "kind": "lut",
+        "sample": 4,
+        "actual": 10418.0,
+        "reference": 10417.0,
+        "exact_unquantized": 10417.5,
+        "distance_to_half": 3.101685575046531e-13,
+        "gate": 1.1641532182693481e-10
+      }
+    ],
+    "scaled_max_errors": {
+      "f32:correct": 0.0,
+      "f64:correct": 5.995204332975845e-15,
+      "f32:lut": 0.0,
+      "f64:lut": 1.3877787807814457e-16,
+      "f32:cube": 0.0,
+      "f64:cube": 2.220446049250313e-16,
+      "u8:pseudo": 0.0,
+      "u16:pseudo": 0.0,
+      "f32:pseudo": 0.0,
+      "f64:pseudo": 0.0
+    },
+    "gates": {
+      "f32_or_palette": 6e-08,
+      "f64": 2e-14,
+      "integer": "exact except independently Fraction-proven one-quantum half-boundary cases (64 scalar-value ULP bound)"
+    },
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "reference": "W3C CSS Color 4 revised matrices, NumPy vector math and SciPy RegularGridInterpolator; no color-d reuse"
+  }
+}

@@ -494,3 +494,9 @@ Guo–Hall thinning, component/hole cleanup, binary reconstruction and explicit
 footprints. Independent geometry/topology controls and archived consumers
 qualify this surface separately from local-halo feature execution. No new raster
 owner, implicit opacity interpretation or general frame-rate promise is added.
+
+The develop implementation of #245 adds direct typed color correction, numeric
+and cubic color lookup tables, and scalar/luminance pseudocolor. It reuses
+color-d for RGB/OKLab conversions and existing measurement/owner/error boundaries.
+Input profiles, automatic illuminant estimation, codec handling and application
+metadata remain explicitly outside these point operations.

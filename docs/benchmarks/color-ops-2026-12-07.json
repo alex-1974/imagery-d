@@ -1,0 +1,279 @@
+{
+  "date": "2026-12-07",
+  "baseline": "4325403157a7cd714fb692f6c175c62e01805259",
+  "source_sha256": "2da6282c4f6791ed17eac1a7ee95d819ca1b7109c8f87d4ee3bf3de81c7cd218",
+  "consumer_sha256": "88feb4e8e8c052b1477f18e0e21a1603190bf2dc6edf09c873a31762161134c5",
+  "compiler": "LDC 1.43.0 ordinary DUB release, no bounds or ISA override",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, no thermal/frequency lock",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "warmups": 3,
+  "measured_rounds": 5,
+  "workload": "128x96 padded interleaved Float32 straight-sRGB RGBA, source alpha preserved; all available/full coverage; OKLab correction, shared256-node numeric LUT,17-cubed linear RGB LUT,256-entry linear-premultiplied palette",
+  "reference": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scope": "W3C vector matrix/transfer formulas, NumPy interpolation and SciPy RegularGridInterpolator, double arithmetic and Float32 outputs. Borrowed source arrays/prepared interpolation/palette outside reused timing; source shape/domain/coverage and output materialization inside. Dense planar source versus padded/interleaved D view; no raster-d lease, budget or cancellation admission in native control."
+  },
+  "allocation_scope": "GC bytes exclude separately reported malloc result pixels, retained source/plans and runtime overhead. No dynamic pixel scratch in application; no zero-allocation/RSS claim. Preparation is a separate copied immutable-payload cost.",
+  "results": [
+    {
+      "gc_bytes_per_round": 128,
+      "kind": "correct",
+      "median_ms": 6.1978,
+      "one_shot": false,
+      "plan_payload_bytes": 0,
+      "preparation_ms": 0.0,
+      "result_bytes": 196608,
+      "rounds_ms": [
+        6.3515,
+        6.1849,
+        6.1714,
+        6.4159,
+        6.1978
+      ],
+      "checksum": 24186.06570560718,
+      "reference_checksum": 24186.064453125,
+      "reference_rounds_ms": [
+        4.772266,
+        5.010142,
+        5.283929,
+        5.484375,
+        5.411387
+      ],
+      "reference_median_ms": 5.283929,
+      "reference_preparation_rounds_ms": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reference_preparation_ms": 0.0,
+      "D_over_reference": 1.1729529295340646
+    },
+    {
+      "gc_bytes_per_round": 128,
+      "kind": "lut",
+      "median_ms": 1.5398,
+      "one_shot": false,
+      "plan_payload_bytes": 2048,
+      "preparation_ms": 0.0013,
+      "result_bytes": 196608,
+      "rounds_ms": [
+        1.5398,
+        1.5496,
+        1.5387,
+        1.525,
+        1.5403
+      ],
+      "checksum": 18456.838768620888,
+      "reference_checksum": 18456.837890625,
+      "reference_rounds_ms": [
+        1.293694,
+        1.267674,
+        1.536217,
+        1.406318,
+        1.302021
+      ],
+      "reference_median_ms": 1.302021,
+      "reference_preparation_rounds_ms": [
+        0.00429,
+        0.003908,
+        0.003747,
+        0.003798,
+        0.0038
+      ],
+      "reference_preparation_ms": 0.0038,
+      "D_over_reference": 1.1826230145289516,
+      "observed_break_even_reuses": null,
+      "break_even_scope": "Arithmetic estimate only; five-round noise and unpaired mode movement can dominate small preparation deltas. No guaranteed speedup."
+    },
+    {
+      "gc_bytes_per_round": 8320,
+      "kind": "lut",
+      "median_ms": 1.5321,
+      "one_shot": true,
+      "plan_payload_bytes": 2048,
+      "preparation_ms": 0.0013,
+      "result_bytes": 196608,
+      "rounds_ms": [
+        1.5889,
+        1.5321,
+        1.5234,
+        1.525,
+        1.6868
+      ],
+      "checksum": 18456.838768620888,
+      "reference_checksum": 18456.837890625,
+      "reference_rounds_ms": [
+        1.403882,
+        1.304933,
+        1.258219,
+        1.364823,
+        1.590644
+      ],
+      "reference_median_ms": 1.364823,
+      "reference_preparation_rounds_ms": [
+        0.003827,
+        0.003804,
+        0.003731,
+        0.00384,
+        0.003685
+      ],
+      "reference_preparation_ms": 0.003804,
+      "D_over_reference": 1.1225631455507419
+    },
+    {
+      "gc_bytes_per_round": 128,
+      "kind": "cube",
+      "median_ms": 3.0195,
+      "one_shot": false,
+      "plan_payload_bytes": 117912,
+      "preparation_ms": 0.0254,
+      "result_bytes": 196608,
+      "rounds_ms": [
+        3.0195,
+        3.0603,
+        2.9848,
+        3.0138,
+        3.0399
+      ],
+      "checksum": 25837.1016336591,
+      "reference_checksum": 25837.1015625,
+      "reference_rounds_ms": [
+        6.852302,
+        6.481408,
+        7.02404,
+        6.421351,
+        6.840198
+      ],
+      "reference_median_ms": 6.840198,
+      "reference_preparation_rounds_ms": [
+        0.044363,
+        0.042539,
+        0.041124,
+        0.041298,
+        0.040523
+      ],
+      "reference_preparation_ms": 0.041298,
+      "D_over_reference": 0.4414345900513406,
+      "observed_break_even_reuses": 0.14182021217197094,
+      "break_even_scope": "Arithmetic estimate only; five-round noise and unpaired mode movement can dominate small preparation deltas. No guaranteed speedup."
+    },
+    {
+      "gc_bytes_per_round": 118912,
+      "kind": "cube",
+      "median_ms": 3.1986,
+      "one_shot": true,
+      "plan_payload_bytes": 117912,
+      "preparation_ms": 0.0254,
+      "result_bytes": 196608,
+      "rounds_ms": [
+        3.2371,
+        3.1986,
+        3.1349,
+        3.3175,
+        3.054
+      ],
+      "checksum": 25837.1016336591,
+      "reference_checksum": 25837.1015625,
+      "reference_rounds_ms": [
+        6.345373,
+        13.86665,
+        6.803136,
+        6.027178,
+        6.213099
+      ],
+      "reference_median_ms": 6.345373,
+      "reference_preparation_rounds_ms": [
+        0.040303,
+        0.039984,
+        0.039016,
+        0.039176,
+        0.040027
+      ],
+      "reference_preparation_ms": 0.039984,
+      "D_over_reference": 0.5040838418797444
+    },
+    {
+      "gc_bytes_per_round": 128,
+      "kind": "pseudo",
+      "median_ms": 2.0921,
+      "one_shot": false,
+      "plan_payload_bytes": 8192,
+      "preparation_ms": 0.0265,
+      "result_bytes": 245760,
+      "rounds_ms": [
+        2.0588,
+        2.1332,
+        2.0713,
+        2.1084,
+        2.0921
+      ],
+      "checksum": 35635.200065138284,
+      "reference_checksum": 35635.19921875,
+      "reference_rounds_ms": [
+        2.226041,
+        2.217479,
+        2.215088,
+        2.305991,
+        2.335368
+      ],
+      "reference_median_ms": 2.226041,
+      "reference_preparation_rounds_ms": [
+        0.04825,
+        0.044966,
+        0.043877,
+        0.078258,
+        0.046346
+      ],
+      "reference_preparation_ms": 0.046346,
+      "D_over_reference": 0.9398299492237564,
+      "observed_break_even_reuses": 18.92857142856751,
+      "break_even_scope": "Arithmetic estimate only; five-round noise and unpaired mode movement can dominate small preparation deltas. No guaranteed speedup."
+    },
+    {
+      "gc_bytes_per_round": 24704,
+      "kind": "pseudo",
+      "median_ms": 2.0935,
+      "one_shot": true,
+      "plan_payload_bytes": 8192,
+      "preparation_ms": 0.0265,
+      "result_bytes": 245760,
+      "rounds_ms": [
+        2.1599,
+        2.091,
+        2.0935,
+        2.0769,
+        2.1247
+      ],
+      "checksum": 35635.200065138284,
+      "reference_checksum": 35635.19921875,
+      "reference_rounds_ms": [
+        2.334689,
+        2.287399,
+        2.287076,
+        2.290945,
+        2.392947
+      ],
+      "reference_median_ms": 2.290945,
+      "reference_preparation_rounds_ms": [
+        0.043087,
+        0.043111,
+        0.052164,
+        0.043963,
+        0.042676
+      ],
+      "reference_preparation_ms": 0.043111,
+      "D_over_reference": 0.9138150413912164
+    }
+  ]
+}

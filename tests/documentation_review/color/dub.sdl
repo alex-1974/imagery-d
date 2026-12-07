@@ -1,0 +1,4 @@
+name "imagery-independent-doc-color"
+targetType "executable"
+dependency "imagery-d" path="../../.."
+subConfiguration "imagery-d" "no-io"

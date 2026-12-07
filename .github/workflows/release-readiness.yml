@@ -156,6 +156,14 @@ jobs:
         run: |
           dub run --root=tests/documentation_review/owned --compiler="$DC" --build=debug --force
           dub run --root=tests/documentation_review/core --compiler="$DC" --build=debug --force
+
+      - name: Typed color and independent interpolation references
+        shell: bash
+        run: |
+          python -m pip install -r tests/color_ops/requirements.txt
+          dub run --root=tests/color_ops --compiler="$DC" --build=release
+          python tools/verify-color-ops.py tests/color_ops/imagery-color-consumer
+          bash tools/verify-color-ops-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

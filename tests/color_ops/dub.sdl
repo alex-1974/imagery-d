@@ -1,0 +1,7 @@
+name "imagery-color-consumer"
+targetType "executable"
+dependency "imagery-d" path="../.."
+subConfiguration "imagery-d" "no-io"
+buildType "optimized-checks" {
+    buildOptions "optimize" "inline" "debugInfo"
+}

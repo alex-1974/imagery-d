@@ -21,6 +21,8 @@ that supports it. Caller-facing choices are documented in
 | `imagery/materialization.d`, `imagery/io.d` | Conversion specifications and default imageio integration |
 | `imagery/convolution.d`, internal `imagery/gaussian_kernel.d` | Prepared numeric direct/separable kernels, explicit borders/masks, and channel/straight-RGB luminance unsharp; Gaussian coefficients shared with tensor analysis |
 | `imagery/mask_topology.d` | Whole-domain exact-metric distance provenance, Guo–Hall thinning, component cleanup, reconstruction and explicit binary footprints; reuses raster owners and component engine |
+
+| `imagery/color_ops.d` | Explicit straight-RGB correction using color-d, immutable numeric/3D LUTs and linear-premultiplied scalar palettes; point operations reuse raster owners and threshold measurement contracts |
 | `imagery/threshold.d`, internal `imagery/threshold_histogram.d` | Fixed/range masks, exact-tie global Otsu and bounded adaptive mean/Gaussian/Sauvola over declared measurements |
 | `imagery/resize.d`, internal `imagery/sampling.d` | Immutable coefficient plans, typed antialiased resize, thumbnails and owned overview delivery; shares exact axis math with mosaic/nearest |
 | `imagery/transform.d` | Exact orientation and pixel-grid metadata, affine/projective inverse sampling, explicit borders and reconstruction footprints; reuses resize color/kernel policies |

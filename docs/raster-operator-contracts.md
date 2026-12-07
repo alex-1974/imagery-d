@@ -98,3 +98,12 @@ The declared ROI is a complete global domain. Crop completed output for viewport
 use; fixed-halo tiling cannot preserve arbitrary distances or topology. Physical
 spacing is explicit and orthogonal, with no CRS inference. See the
 [consumer guide](how-to/mask-topology.md) for failure, lifetime and work admission.
+
+## Explicit color mapping
+
+`imagery.color_ops` separates straight-RGB correction/color LUTs from numeric
+plane tables and scalar display palettes. RGB roles and sRGB/linear transfer
+are declared, alpha is preserved, edit coverage differs from availability,
+and palettes interpolate in linear-premultiplied light with separate output
+validity. Immutable copied plans carry their own admission limits; point
+applications need no dynamic pixel scratch. See [the complete color guide](how-to/color-operations.md).
