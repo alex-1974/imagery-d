@@ -11,7 +11,7 @@ import std.math : isFinite, abs, sqrt;
 
 @safe:
 
-package struct WindowMoments
+package(imagery) struct WindowMoments
 {
     double mean=0, m2=0;
     double roundoff=0;
@@ -102,7 +102,7 @@ private struct ExtremaQueue
 /// large common offsets. All storage is supplied by the request/worker.
 /// Severe rolling cancellation can rebase individual windows with O(r²)
 /// reference work. False selects the scalar fallback for an unsafe carrier.
-package bool evaluateWindows(Read)(scope Read read, size_t width,size_t height,
+package(imagery) bool evaluateWindows(Read)(scope Read read, size_t width,size_t height,
     uint radius,scope WindowMoments[] rows,bool extrema=true)
 {
     const fast=extrema?unitRunningMoments!true(read,width,height,radius,rows):

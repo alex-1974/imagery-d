@@ -74,6 +74,8 @@ See [resizing](how-to/resizing.md) for those separately stated contracts. No bla
 interpolating RGBA/alpha or f64 Gaussian/tone contract is admitted here.
 [Convolution and unsharp masking](how-to/convolution.md) have separate contracts
 for supplied kernels, linear luminance, thresholding and intermediate precision.
+[Thresholding](how-to/thresholding.md) adds declared scalar/luminance measurement,
+independent estimation/application/input masks and separate classification validity.
 The remaining #240–#246 extensions keep their own numerical/topology/color contracts.
 Custom lazy spatial pipelines remain deferred by ADR 0029. #74 retained-memory
 accounting, #145/#146 Dunia integration, #187 real scene acceptance and #220

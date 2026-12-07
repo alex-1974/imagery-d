@@ -1,0 +1,12 @@
+{
+  "baseline_commit": "4bc7792ebc8cb76bdf001a082d13b907598f68da",
+  "baseline_scaled_error": 5.250671874764944e-14,
+  "regression_gate": 3e-15,
+  "baseline_threshold": 1.6122803971626268e-138,
+  "reference_threshold": 1.6122803971625743e-138,
+  "profile": "33x35 positive 1e-138 with a one-ULP outlier; radius 128, half-symmetric reflect, Sauvola R 1e-156",
+  "candidate_commit": "8b20b56715b8b2fc16a7acf4ffe59769f9246daf",
+  "candidate_threshold": 1.6122803971625743e-138,
+  "candidate_scaled_error": 0.0,
+  "old_archive_regression": "external consumer rejects 4bc7792 at tinyPopulationVariance; corrected DMD floor release archive passes"
+}

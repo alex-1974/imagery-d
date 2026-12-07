@@ -27,6 +27,8 @@ configuration "default" {
 }
 
 configuration "no-io" {
+    sourceFiles "source/imagery/threshold.d"
+    sourceFiles "source/imagery/threshold_histogram.d"
     sourceFiles "source/imagery/convolution.d"
     sourceFiles "source/imagery/gaussian_kernel.d"
     sourceFiles "source/imagery/sampling.d"

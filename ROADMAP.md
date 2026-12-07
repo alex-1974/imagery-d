@@ -18,7 +18,9 @@ matrix and owned Gaussian/nearest adapters. #239 adds general antialiased resize
 explicit color/alpha policies, thumbnails and overview delivery; #264 qualifies
 throughput improvements to that implementation. #241 adds direct/separable
 convolution and Gaussian unsharp masking with explicit numeric/RGB-luminance
-policies, full-source halos and bounded prepared execution. The other #237
+policies, full-source halos and bounded prepared execution. #242 adds scalar/range
+masks, exact-tie global Otsu and adaptive mean/Gaussian/Sauvola classification
+with independent estimation, application and validity. The other #237
 extensions remain open.
 
 v0.5.0 remains pre-1.0. The maintainer explicitly waived the independent

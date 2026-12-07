@@ -392,7 +392,7 @@ private long offset(scope ConvolutionPlan p,bool vertical,size_t i) pure nothrow
     const a=cast(long)(vertical?p.ay:p.ax);
     return p.op==KernelOperation.correlation?cast(long)i-a:a-cast(long)i;
 }
-private bool mapped(long coordinate,size_t extent,FilterBorder border,out size_t result) pure nothrow @nogc
+package(imagery) bool mapped(long coordinate,size_t extent,FilterBorder border,out size_t result) pure nothrow @nogc
 {
     const n=cast(long)extent;
     if(coordinate>=0&&coordinate<n){result=cast(size_t)coordinate;return true;}
