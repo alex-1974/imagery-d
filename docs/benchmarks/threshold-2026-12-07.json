@@ -1,0 +1,3434 @@
+{
+  "date": "2026-12-07",
+  "baseline": "36fd80d3b3cb67e70f1acedcc8ce7b427f0a59ad",
+  "source_sha256": "108e3778e3a10f51da129a29000c748ddef2d670a75a3197e86201083d516762",
+  "compiler": "LDC 1.43.0",
+  "build": "ordinary DUB release: optimization, releaseMode, inline; bounds checks retained in safe code; no manual override",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, no manual governor/turbo change; background work not controlled",
+  "python": "3.14.8",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "skimage": "0.26.0",
+  "warmups": 3,
+  "measured_rounds": 5,
+  "domain": "256x192 padded interleaved Float32 RGB, declared raw plane zero. Luma families project straight sRGB through XYZ-D65 Y (explicit RGB indices 0/1/2), including transfer conversion in timing. HDR families instead use Float64 raw values 1e210 + 1e200*(n/255), offset 1e198 and R 1e210; masked families omit (13*x+7*y)%29==0 observations.  Double working precision; two-plane interleaved byte binary/validity output or double Sauvola field/validity. Replicate borders; offset .03, sigma 2, k .2, explicit R .5. Fixed >.5; Otsu 256 uniform bins in observed [0,1].",
+  "limits": "recorded work/result payload excludes scalar stack/metadata, input, allocator/GC overhead and unreachable blocks; not RSS. One-shot workspace field records corresponding prepared/reusable capacity, not its temporary allocation. Output checksum scan and timing-array allocation excluded from call timing/allocation counters.",
+  "reference_scope": "SciPy/NumPy dense array conversion, local estimates and complete value/validity output included. C controls omit arbitrary borrowed layouts, exact constant certificates, strict dependency masks, cancellation and explicit admission. Running and separable algorithms are distinguished; raw-square Sauvola is only comparable on ordinary unit data; HDR uses an explicitly centered/scaled global reference valid on this fixture, not a universal local-range carrier.",
+  "imagery": [
+    {
+      "checksum": 50135040.0,
+      "gc_bytes_per_round": 64,
+      "kind": "fixed",
+      "median_ms": 0.9445,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        0.919,
+        0.9917,
+        0.9445,
+        0.9781,
+        0.8995
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 50135040.0,
+      "gc_bytes_per_round": 64,
+      "kind": "fixed",
+      "median_ms": 0.8526,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        0.8526,
+        0.8871,
+        0.9604,
+        0.7961,
+        0.8278
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 3.984375,
+      "gc_bytes_per_round": 0,
+      "kind": "otsu",
+      "median_ms": 3.6008,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 0,
+      "rounds_ms": [
+        3.781,
+        3.802,
+        3.3866,
+        3.2837,
+        3.6008
+      ],
+      "workspace_bytes": 2048
+    },
+    {
+      "checksum": 3.984375,
+      "gc_bytes_per_round": 4096,
+      "kind": "otsu",
+      "median_ms": 4.0654,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 0,
+      "rounds_ms": [
+        3.862,
+        4.1897,
+        4.0654,
+        3.9083,
+        4.4044
+      ],
+      "workspace_bytes": 2048
+    },
+    {
+      "checksum": 81169560.0,
+      "gc_bytes_per_round": 64,
+      "kind": "mean",
+      "median_ms": 3.8573,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        3.8573,
+        3.8811,
+        3.9008,
+        3.2498,
+        3.255
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 81169560.0,
+      "gc_bytes_per_round": 2859504,
+      "kind": "mean",
+      "median_ms": 4.8574,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        3.455,
+        4.8848,
+        5.2349,
+        4.8574,
+        3.4191
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 52899240.0,
+      "gc_bytes_per_round": 64,
+      "kind": "mean",
+      "median_ms": 4.2478,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.3487,
+        4.2478,
+        4.5768,
+        4.0544,
+        3.3973
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 52899240.0,
+      "gc_bytes_per_round": 3297968,
+      "kind": "mean",
+      "median_ms": 4.4248,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.9243,
+        5.0884,
+        4.4248,
+        3.535,
+        3.5229
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 53254200.0,
+      "gc_bytes_per_round": 64,
+      "kind": "mean",
+      "median_ms": 4.3806,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.8948,
+        3.9868,
+        3.7045,
+        4.3806,
+        4.8502
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 53254200.0,
+      "gc_bytes_per_round": 3888048,
+      "kind": "mean",
+      "median_ms": 5.7364,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        5.6849,
+        6.008,
+        5.2172,
+        5.7364,
+        5.8112
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 81169560.0,
+      "gc_bytes_per_round": 64,
+      "kind": "gaussian",
+      "median_ms": 6.5356,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        5.8599,
+        5.9201,
+        6.6396,
+        8.0955,
+        6.5356
+      ],
+      "workspace_bytes": 63810
+    },
+    {
+      "checksum": 81169560.0,
+      "gc_bytes_per_round": 70128,
+      "kind": "gaussian",
+      "median_ms": 5.7755,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        5.7755,
+        6.7135,
+        5.8871,
+        5.1097,
+        5.2268
+      ],
+      "workspace_bytes": 63810
+    },
+    {
+      "checksum": 56077560.0,
+      "gc_bytes_per_round": 64,
+      "kind": "gaussian",
+      "median_ms": 13.7086,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        14.8762,
+        13.1032,
+        13.7086,
+        13.7435,
+        13.6486
+      ],
+      "workspace_bytes": 309870
+    },
+    {
+      "checksum": 56077560.0,
+      "gc_bytes_per_round": 316080,
+      "kind": "gaussian",
+      "median_ms": 12.9943,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        13.0889,
+        14.0055,
+        12.9943,
+        12.6157,
+        12.5497
+      ],
+      "workspace_bytes": 309870
+    },
+    {
+      "checksum": 56077560.0,
+      "gc_bytes_per_round": 64,
+      "kind": "gaussian",
+      "median_ms": 28.3723,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        29.7657,
+        28.6517,
+        27.7929,
+        27.8013,
+        28.3723
+      ],
+      "workspace_bytes": 637950
+    },
+    {
+      "checksum": 56077560.0,
+      "gc_bytes_per_round": 644016,
+      "kind": "gaussian",
+      "median_ms": 28.0462,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        28.93,
+        28.0462,
+        28.1432,
+        27.5043,
+        27.3398
+      ],
+      "workspace_bytes": 637950
+    },
+    {
+      "checksum": 81559200.0,
+      "gc_bytes_per_round": 64,
+      "kind": "sauvola",
+      "median_ms": 3.5344,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        2.9751,
+        3.3231,
+        3.5344,
+        3.6726,
+        3.8667
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 81559200.0,
+      "gc_bytes_per_round": 2859504,
+      "kind": "sauvola",
+      "median_ms": 4.2181,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        3.6746,
+        4.8124,
+        4.0757,
+        4.2181,
+        4.5714
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 57550440.0,
+      "gc_bytes_per_round": 64,
+      "kind": "sauvola",
+      "median_ms": 3.718,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        3.3185,
+        3.279,
+        3.718,
+        4.3042,
+        4.1358
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 57550440.0,
+      "gc_bytes_per_round": 3297968,
+      "kind": "sauvola",
+      "median_ms": 4.5828,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.2054,
+        5.1233,
+        3.9597,
+        4.5828,
+        5.488
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 57232200.0,
+      "gc_bytes_per_round": 64,
+      "kind": "sauvola",
+      "median_ms": 4.4242,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.527,
+        4.3054,
+        4.4812,
+        4.2436,
+        4.4242
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 57232200.0,
+      "gc_bytes_per_round": 3888048,
+      "kind": "sauvola",
+      "median_ms": 5.197,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.9169,
+        4.8238,
+        5.2154,
+        6.741,
+        5.197
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 160950.05845208533,
+      "gc_bytes_per_round": 64,
+      "kind": "field",
+      "median_ms": 3.3591,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 786432,
+      "rounds_ms": [
+        3.3591,
+        2.8459,
+        3.6978,
+        3.7282,
+        3.1665
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 160950.05845208533,
+      "gc_bytes_per_round": 2859504,
+      "kind": "field",
+      "median_ms": 3.1268,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 786432,
+      "rounds_ms": [
+        3.9433,
+        3.3146,
+        3.1268,
+        2.9134,
+        2.9486
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 168265.80560181825,
+      "gc_bytes_per_round": 64,
+      "kind": "field",
+      "median_ms": 3.3177,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 786432,
+      "rounds_ms": [
+        3.6696,
+        4.0631,
+        3.3177,
+        3.222,
+        2.754
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 168265.80560181825,
+      "gc_bytes_per_round": 3297968,
+      "kind": "field",
+      "median_ms": 4.2424,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 786432,
+      "rounds_ms": [
+        4.2424,
+        4.1461,
+        3.7985,
+        5.1528,
+        4.7605
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 168208.16933364057,
+      "gc_bytes_per_round": 64,
+      "kind": "field",
+      "median_ms": 4.1105,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 786432,
+      "rounds_ms": [
+        4.1182,
+        3.4793,
+        3.3441,
+        4.4603,
+        4.1105
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 168208.16933364057,
+      "gc_bytes_per_round": 3888048,
+      "kind": "field",
+      "median_ms": 3.5824,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 786432,
+      "rounds_ms": [
+        4.209,
+        3.3079,
+        3.5824,
+        3.3715,
+        4.8236
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 78593040.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-mean",
+      "median_ms": 7.7164,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        7.3087,
+        7.8427,
+        7.7164,
+        7.9874,
+        6.5476
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 78593040.0,
+      "gc_bytes_per_round": 2859504,
+      "kind": "masked-mean",
+      "median_ms": 8.3454,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        7.9299,
+        9.7201,
+        8.5837,
+        8.3454,
+        7.4195
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 51359040.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-mean",
+      "median_ms": 24.8088,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        25.263,
+        25.213,
+        24.8088,
+        24.7524,
+        22.7275
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 51359040.0,
+      "gc_bytes_per_round": 3297968,
+      "kind": "masked-mean",
+      "median_ms": 28.4314,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        28.3321,
+        28.4314,
+        29.2931,
+        27.0353,
+        29.8809
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 51381480.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-mean",
+      "median_ms": 50.4499,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        48.4346,
+        50.4499,
+        51.5614,
+        50.1806,
+        53.8726
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 51381480.0,
+      "gc_bytes_per_round": 3888048,
+      "kind": "masked-mean",
+      "median_ms": 58.5497,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        56.596,
+        58.5497,
+        59.9929,
+        57.5928,
+        72.9608
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 78615480.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-gaussian",
+      "median_ms": 7.2478,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.2988,
+        6.958,
+        7.7809,
+        6.3033,
+        7.2478
+      ],
+      "workspace_bytes": 63810
+    },
+    {
+      "checksum": 78615480.0,
+      "gc_bytes_per_round": 70128,
+      "kind": "masked-gaussian",
+      "median_ms": 6.9261,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        7.9695,
+        6.9261,
+        7.743,
+        6.6752,
+        6.4754
+      ],
+      "workspace_bytes": 63810
+    },
+    {
+      "checksum": 54082440.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-gaussian",
+      "median_ms": 22.8078,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        23.3982,
+        22.3784,
+        24.397,
+        21.5746,
+        22.8078
+      ],
+      "workspace_bytes": 309870
+    },
+    {
+      "checksum": 54082440.0,
+      "gc_bytes_per_round": 316080,
+      "kind": "masked-gaussian",
+      "median_ms": 23.307,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        24.5196,
+        21.949,
+        23.307,
+        24.3775,
+        23.1998
+      ],
+      "workspace_bytes": 309870
+    },
+    {
+      "checksum": 54082440.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-gaussian",
+      "median_ms": 47.6295,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        47.6295,
+        46.9737,
+        47.2404,
+        48.8062,
+        50.2013
+      ],
+      "workspace_bytes": 637950
+    },
+    {
+      "checksum": 54082440.0,
+      "gc_bytes_per_round": 644016,
+      "kind": "masked-gaussian",
+      "median_ms": 50.449,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        50.449,
+        48.7963,
+        46.8749,
+        60.4422,
+        51.3024
+      ],
+      "workspace_bytes": 637950
+    },
+    {
+      "checksum": 78972480.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-sauvola",
+      "median_ms": 10.7952,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        10.7952,
+        10.8031,
+        10.4506,
+        10.3896,
+        11.9171
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 78972480.0,
+      "gc_bytes_per_round": 2859504,
+      "kind": "masked-sauvola",
+      "median_ms": 12.5148,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        12.6363,
+        12.6308,
+        11.0861,
+        12.4895,
+        12.5148
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 55432920.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-sauvola",
+      "median_ms": 39.7314,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        39.7314,
+        39.4319,
+        42.4555,
+        39.0887,
+        41.9102
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 55432920.0,
+      "gc_bytes_per_round": 3297968,
+      "kind": "masked-sauvola",
+      "median_ms": 41.6983,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        52.0584,
+        41.6983,
+        39.4525,
+        42.2777,
+        41.5522
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 55271760.0,
+      "gc_bytes_per_round": 64,
+      "kind": "masked-sauvola",
+      "median_ms": 81.0307,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        79.0984,
+        85.6743,
+        82.9599,
+        81.0307,
+        80.2877
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 55271760.0,
+      "gc_bytes_per_round": 3888048,
+      "kind": "masked-sauvola",
+      "median_ms": 96.3117,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        97.9788,
+        100.7242,
+        96.3117,
+        85.0347,
+        96.2913
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 80902320.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-mean",
+      "median_ms": 7.9032,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.6997,
+        8.2106,
+        7.9032,
+        7.8279,
+        7.4699
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 80902320.0,
+      "gc_bytes_per_round": 2859504,
+      "kind": "hdr-mean",
+      "median_ms": 8.4477,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.2245,
+        8.4477,
+        8.7529,
+        8.736,
+        6.8638
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 51658920.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-mean",
+      "median_ms": 24.5677,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        23.1911,
+        24.5677,
+        25.4008,
+        24.4205,
+        25.2615
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 51658920.0,
+      "gc_bytes_per_round": 3297968,
+      "kind": "hdr-mean",
+      "median_ms": 25.5181,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        38.2165,
+        25.1444,
+        23.034,
+        25.7951,
+        25.5181
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 50985720.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-mean",
+      "median_ms": 46.1509,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        47.2096,
+        44.6638,
+        46.1788,
+        46.1509,
+        44.6904
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 50985720.0,
+      "gc_bytes_per_round": 3888048,
+      "kind": "hdr-mean",
+      "median_ms": 48.4782,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        45.841,
+        48.7195,
+        46.1829,
+        48.8439,
+        48.4782
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 80902320.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-gaussian",
+      "median_ms": 7.3187,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        7.3187,
+        7.4034,
+        6.2053,
+        7.8347,
+        7.2969
+      ],
+      "workspace_bytes": 63810
+    },
+    {
+      "checksum": 80902320.0,
+      "gc_bytes_per_round": 70128,
+      "kind": "hdr-gaussian",
+      "median_ms": 7.1543,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        6.8003,
+        6.9026,
+        8.3472,
+        7.1543,
+        8.2295
+      ],
+      "workspace_bytes": 63810
+    },
+    {
+      "checksum": 51024480.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-gaussian",
+      "median_ms": 23.8285,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        22.9689,
+        28.427,
+        24.5011,
+        23.8285,
+        22.7834
+      ],
+      "workspace_bytes": 309870
+    },
+    {
+      "checksum": 51024480.0,
+      "gc_bytes_per_round": 316080,
+      "kind": "hdr-gaussian",
+      "median_ms": 23.8399,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        23.5872,
+        23.8399,
+        24.3458,
+        24.092,
+        23.0683
+      ],
+      "workspace_bytes": 309870
+    },
+    {
+      "checksum": 51024480.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-gaussian",
+      "median_ms": 47.6756,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        48.4277,
+        47.6756,
+        47.3741,
+        47.8097,
+        47.5503
+      ],
+      "workspace_bytes": 637950
+    },
+    {
+      "checksum": 51024480.0,
+      "gc_bytes_per_round": 644016,
+      "kind": "hdr-gaussian",
+      "median_ms": 48.3328,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        47.9498,
+        52.8603,
+        60.7019,
+        48.3328,
+        47.6253
+      ],
+      "workspace_bytes": 637950
+    },
+    {
+      "checksum": 100270080.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-sauvola",
+      "median_ms": 11.204,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        10.5054,
+        11.4926,
+        9.9702,
+        11.204,
+        11.4706
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 100270080.0,
+      "gc_bytes_per_round": 2859504,
+      "kind": "hdr-sauvola",
+      "median_ms": 10.9024,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        9.8288,
+        10.9024,
+        11.5075,
+        9.8702,
+        11.1117
+      ],
+      "workspace_bytes": 2848098
+    },
+    {
+      "checksum": 100270080.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-sauvola",
+      "median_ms": 39.5856,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        40.0315,
+        39.3374,
+        39.5856,
+        39.4563,
+        39.6208
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 100270080.0,
+      "gc_bytes_per_round": 3297968,
+      "kind": "hdr-sauvola",
+      "median_ms": 45.0701,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        39.6445,
+        42.9506,
+        45.0701,
+        45.7288,
+        48.5189
+      ],
+      "workspace_bytes": 3286158
+    },
+    {
+      "checksum": 100270080.0,
+      "gc_bytes_per_round": 64,
+      "kind": "hdr-sauvola",
+      "median_ms": 91.6661,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        89.4867,
+        91.6661,
+        92.355,
+        92.3753,
+        91.0834
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 100270080.0,
+      "gc_bytes_per_round": 3888048,
+      "kind": "hdr-sauvola",
+      "median_ms": 84.0783,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        95.7419,
+        84.0783,
+        84.3103,
+        80.2475,
+        81.1389
+      ],
+      "workspace_bytes": 3873822
+    },
+    {
+      "checksum": 24675840.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-fixed",
+      "median_ms": 4.1438,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.1438,
+        4.1053,
+        4.1318,
+        4.5883,
+        4.347
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 24675840.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-fixed",
+      "median_ms": 4.9103,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        4.3269,
+        5.0151,
+        4.5571,
+        4.9684,
+        4.9103
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 3.0687001740627124,
+      "gc_bytes_per_round": 0,
+      "kind": "luma-otsu",
+      "median_ms": 11.1948,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 0,
+      "rounds_ms": [
+        11.2233,
+        11.6681,
+        11.1948,
+        11.1473,
+        11.0586
+      ],
+      "workspace_bytes": 2048
+    },
+    {
+      "checksum": 3.0687001740627124,
+      "gc_bytes_per_round": 4096,
+      "kind": "luma-otsu",
+      "median_ms": 11.2258,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 0,
+      "rounds_ms": [
+        11.0633,
+        11.2258,
+        11.2632,
+        12.2746,
+        10.6817
+      ],
+      "workspace_bytes": 2048
+    },
+    {
+      "checksum": 69213120.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-gaussian",
+      "median_ms": 13.3543,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        13.3543,
+        14.1756,
+        13.3476,
+        13.5834,
+        11.6094
+      ],
+      "workspace_bytes": 67938
+    },
+    {
+      "checksum": 69213120.0,
+      "gc_bytes_per_round": 74224,
+      "kind": "luma-gaussian",
+      "median_ms": 13.2787,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        13.8102,
+        11.9673,
+        12.337,
+        13.4341,
+        13.2787
+      ],
+      "workspace_bytes": 67938
+    },
+    {
+      "checksum": 43097040.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-gaussian",
+      "median_ms": 22.1176,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        23.102,
+        22.1176,
+        21.0772,
+        22.0162,
+        32.6869
+      ],
+      "workspace_bytes": 314190
+    },
+    {
+      "checksum": 43097040.0,
+      "gc_bytes_per_round": 320176,
+      "kind": "luma-gaussian",
+      "median_ms": 22.6658,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        22.6658,
+        22.7453,
+        21.4994,
+        23.4182,
+        19.0099
+      ],
+      "workspace_bytes": 314190
+    },
+    {
+      "checksum": 43097040.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-gaussian",
+      "median_ms": 37.7675,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        37.7675,
+        38.5173,
+        34.5549,
+        37.8478,
+        36.2013
+      ],
+      "workspace_bytes": 642526
+    },
+    {
+      "checksum": 43097040.0,
+      "gc_bytes_per_round": 648112,
+      "kind": "luma-gaussian",
+      "median_ms": 35.2263,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        34.6907,
+        38.0524,
+        35.2263,
+        37.1594,
+        34.5272
+      ],
+      "workspace_bytes": 642526
+    },
+    {
+      "checksum": 76073640.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-sauvola",
+      "median_ms": 8.1708,
+      "one_shot": false,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.304,
+        8.1708,
+        6.7001,
+        7.7578,
+        8.3192
+      ],
+      "workspace_bytes": 2852226
+    },
+    {
+      "checksum": 76073640.0,
+      "gc_bytes_per_round": 2863600,
+      "kind": "luma-sauvola",
+      "median_ms": 7.9959,
+      "one_shot": true,
+      "radius": 1,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.8113,
+        9.3397,
+        7.4384,
+        7.9959,
+        7.3896
+      ],
+      "workspace_bytes": 2852226
+    },
+    {
+      "checksum": 45071760.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-sauvola",
+      "median_ms": 8.7541,
+      "one_shot": false,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.7092,
+        9.1261,
+        8.7541,
+        9.131,
+        7.7064
+      ],
+      "workspace_bytes": 3290478
+    },
+    {
+      "checksum": 45071760.0,
+      "gc_bytes_per_round": 3302064,
+      "kind": "luma-sauvola",
+      "median_ms": 8.715,
+      "one_shot": true,
+      "radius": 7,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        8.654,
+        20.3756,
+        9.2741,
+        8.3844,
+        8.715
+      ],
+      "workspace_bytes": 3290478
+    },
+    {
+      "checksum": 45147240.0,
+      "gc_bytes_per_round": 64,
+      "kind": "luma-sauvola",
+      "median_ms": 11.1962,
+      "one_shot": false,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        14.9548,
+        12.0498,
+        10.2552,
+        11.1962,
+        9.4332
+      ],
+      "workspace_bytes": 3878398
+    },
+    {
+      "checksum": 45147240.0,
+      "gc_bytes_per_round": 3892144,
+      "kind": "luma-sauvola",
+      "median_ms": 9.9726,
+      "one_shot": true,
+      "radius": 15,
+      "result_bytes": 98304,
+      "rounds_ms": [
+        9.7755,
+        9.2631,
+        10.1551,
+        9.9726,
+        10.1263
+      ],
+      "workspace_bytes": 3878398
+    }
+  ],
+  "controls": [
+    {
+      "kind": "fixed",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        0.163403,
+        0.16255,
+        0.176425,
+        0.145472,
+        0.158257
+      ],
+      "median_ms": 0.16255,
+      "checksum": 50135040.0,
+      "imagery_to_reference": 5.810519840049215
+    },
+    {
+      "kind": "fixed",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        0.145676,
+        0.143123,
+        0.142422,
+        0.143005,
+        0.20366
+      ],
+      "median_ms": 0.143123,
+      "checksum": 50135040.0,
+      "imagery_to_reference": 5.957113811197362
+    },
+    {
+      "kind": "otsu",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        0.93367,
+        0.866644,
+        0.892043,
+        0.765968,
+        0.642216
+      ],
+      "median_ms": 0.866644,
+      "checksum": 3.984375,
+      "imagery_to_reference": 4.154877896806532
+    },
+    {
+      "kind": "otsu",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        0.777065,
+        0.757409,
+        0.894863,
+        0.843749,
+        0.902977
+      ],
+      "median_ms": 0.843749,
+      "checksum": 3.984375,
+      "imagery_to_reference": 4.818257562379333
+    },
+    {
+      "kind": "mean",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.780529,
+        0.746075,
+        0.761198,
+        0.768405,
+        0.763939
+      ],
+      "median_ms": 0.763939,
+      "checksum": 81169560.0,
+      "imagery_to_reference": 5.049225134467542
+    },
+    {
+      "kind": "mean",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        0.706758,
+        0.697515,
+        0.89424,
+        0.946056,
+        0.788261
+      ],
+      "median_ms": 0.788261,
+      "checksum": 81169560.0,
+      "imagery_to_reference": 4.893429967992835
+    },
+    {
+      "kind": "mean",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.73943,
+        0.785255,
+        0.76622,
+        0.767801,
+        0.831446
+      ],
+      "median_ms": 0.767801,
+      "checksum": 81169560.0,
+      "imagery_to_reference": 6.32637884035056
+    },
+    {
+      "kind": "mean",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.272968,
+        0.894764,
+        0.947696,
+        1.00109,
+        1.100382
+      ],
+      "median_ms": 1.00109,
+      "checksum": 81169560.0,
+      "imagery_to_reference": 4.852111198793315
+    },
+    {
+      "kind": "mean",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.646083,
+        0.719414,
+        0.591889,
+        0.582903,
+        0.721921
+      ],
+      "median_ms": 0.646083,
+      "checksum": 52899240.0,
+      "imagery_to_reference": 6.574697059046593
+    },
+    {
+      "kind": "mean",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.107992,
+        1.316239,
+        1.480582,
+        1.36196,
+        1.427093
+      ],
+      "median_ms": 1.36196,
+      "checksum": 52899240.0,
+      "imagery_to_reference": 3.1188874856823987
+    },
+    {
+      "kind": "mean",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.718567,
+        0.524007,
+        0.645066,
+        0.582528,
+        0.529914
+      ],
+      "median_ms": 0.582528,
+      "checksum": 52899240.0,
+      "imagery_to_reference": 7.595858053175126
+    },
+    {
+      "kind": "mean",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.096967,
+        1.146515,
+        1.291039,
+        1.251456,
+        1.336299
+      ],
+      "median_ms": 1.251456,
+      "checksum": 52899240.0,
+      "imagery_to_reference": 3.535721591490233
+    },
+    {
+      "kind": "mean",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.651442,
+        0.632983,
+        0.575516,
+        0.639823,
+        0.659671
+      ],
+      "median_ms": 0.639823,
+      "checksum": 53254200.0,
+      "imagery_to_reference": 6.846581007559903
+    },
+    {
+      "kind": "mean",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        2.49999,
+        2.483831,
+        2.229387,
+        2.421321,
+        2.432087
+      ],
+      "median_ms": 2.432087,
+      "checksum": 53254200.0,
+      "imagery_to_reference": 1.8011691193612729
+    },
+    {
+      "kind": "mean",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.735245,
+        0.703816,
+        0.685029,
+        0.73257,
+        0.705505
+      ],
+      "median_ms": 0.705505,
+      "checksum": 53254200.0,
+      "imagery_to_reference": 8.130913317410931
+    },
+    {
+      "kind": "mean",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        2.036875,
+        2.250569,
+        2.115159,
+        2.370721,
+        2.926449
+      ],
+      "median_ms": 2.250569,
+      "checksum": 53254200.0,
+      "imagery_to_reference": 2.5488665310861385
+    },
+    {
+      "kind": "gaussian",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.249723,
+        1.193589,
+        1.060954,
+        1.182282,
+        1.081724
+      ],
+      "median_ms": 1.182282,
+      "checksum": 81169560.0,
+      "imagery_to_reference": 5.527953567761329
+    },
+    {
+      "kind": "gaussian",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.057265,
+        0.988257,
+        0.976737,
+        0.960119,
+        1.092919
+      ],
+      "median_ms": 0.988257,
+      "checksum": 81169560.0,
+      "imagery_to_reference": 5.844127590292808
+    },
+    {
+      "kind": "gaussian",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.623924,
+        1.265553,
+        1.329992,
+        1.180428,
+        1.134021
+      ],
+      "median_ms": 1.265553,
+      "checksum": 56077560.0,
+      "imagery_to_reference": 10.832102646036951
+    },
+    {
+      "kind": "gaussian",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.131664,
+        1.123387,
+        1.078492,
+        1.414601,
+        1.084004
+      ],
+      "median_ms": 1.123387,
+      "checksum": 56077560.0,
+      "imagery_to_reference": 11.567073501829736
+    },
+    {
+      "kind": "gaussian",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        2.289386,
+        2.244723,
+        2.228174,
+        2.242648,
+        2.608329
+      ],
+      "median_ms": 2.244723,
+      "checksum": 56077560.0,
+      "imagery_to_reference": 12.63955508096099
+    },
+    {
+      "kind": "gaussian",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        2.098269,
+        2.083073,
+        2.012967,
+        1.91158,
+        2.118369
+      ],
+      "median_ms": 2.083073,
+      "checksum": 56077560.0,
+      "imagery_to_reference": 13.46385844375113
+    },
+    {
+      "kind": "sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.330184,
+        1.283167,
+        1.385146,
+        1.349873,
+        1.610543
+      ],
+      "median_ms": 1.349873,
+      "checksum": 81559200.0,
+      "imagery_to_reference": 2.618320390140406
+    },
+    {
+      "kind": "sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        2.019937,
+        1.949005,
+        1.605666,
+        1.59619,
+        1.591267
+      ],
+      "median_ms": 1.605666,
+      "checksum": 81559200.0,
+      "imagery_to_reference": 2.201204982854467
+    },
+    {
+      "kind": "sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.724402,
+        1.669707,
+        1.481008,
+        1.729413,
+        1.498267
+      ],
+      "median_ms": 1.669707,
+      "checksum": 81559200.0,
+      "imagery_to_reference": 2.5262516118097365
+    },
+    {
+      "kind": "sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.780431,
+        1.808691,
+        1.767773,
+        2.043851,
+        1.982109
+      ],
+      "median_ms": 1.808691,
+      "checksum": 81559200.0,
+      "imagery_to_reference": 2.332128594657683
+    },
+    {
+      "kind": "sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.291206,
+        1.559807,
+        1.385288,
+        1.277824,
+        1.275699
+      ],
+      "median_ms": 1.291206,
+      "checksum": 57550440.0,
+      "imagery_to_reference": 2.8794785650004724
+    },
+    {
+      "kind": "sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.138434,
+        3.571613,
+        3.440752,
+        2.993199,
+        3.202231
+      ],
+      "median_ms": 3.202231,
+      "checksum": 57550440.0,
+      "imagery_to_reference": 1.1610655196330308
+    },
+    {
+      "kind": "sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.45827,
+        1.375065,
+        1.449135,
+        1.542512,
+        1.67722
+      ],
+      "median_ms": 1.45827,
+      "checksum": 57550440.0,
+      "imagery_to_reference": 3.1426279084120226
+    },
+    {
+      "kind": "sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.066746,
+        3.020149,
+        3.005035,
+        2.965563,
+        2.943793
+      ],
+      "median_ms": 3.005035,
+      "checksum": 57550440.0,
+      "imagery_to_reference": 1.5250404737382426
+    },
+    {
+      "kind": "sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.759931,
+        2.081847,
+        1.943492,
+        1.766291,
+        1.678109
+      ],
+      "median_ms": 1.766291,
+      "checksum": 57232200.0,
+      "imagery_to_reference": 2.5047967747103956
+    },
+    {
+      "kind": "sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.987136,
+        3.737535,
+        4.260031,
+        4.599413,
+        4.269975
+      ],
+      "median_ms": 4.260031,
+      "checksum": 57232200.0,
+      "imagery_to_reference": 1.0385370435097774
+    },
+    {
+      "kind": "sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.791646,
+        1.884301,
+        2.003302,
+        1.661804,
+        1.746978
+      ],
+      "median_ms": 1.791646,
+      "checksum": 57232200.0,
+      "imagery_to_reference": 2.900684621850522
+    },
+    {
+      "kind": "sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        4.519705,
+        4.226071,
+        4.610074,
+        5.070499,
+        4.951576
+      ],
+      "median_ms": 4.610074,
+      "checksum": 57232200.0,
+      "imagery_to_reference": 1.1273137914922842
+    },
+    {
+      "kind": "field",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.393173,
+        1.464644,
+        1.368916,
+        1.376478,
+        1.503478
+      ],
+      "median_ms": 1.393173,
+      "checksum": 160950.05845213833,
+      "imagery_to_reference": 2.411114771819437
+    },
+    {
+      "kind": "field",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.660507,
+        1.852371,
+        1.79559,
+        1.934451,
+        1.664445
+      ],
+      "median_ms": 1.79559,
+      "checksum": 160950.05845213824,
+      "imagery_to_reference": 1.8707500041769
+    },
+    {
+      "kind": "field",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        2.146202,
+        1.578496,
+        1.699882,
+        1.592024,
+        1.483258
+      ],
+      "median_ms": 1.592024,
+      "checksum": 160950.05845213833,
+      "imagery_to_reference": 1.9640407431043752
+    },
+    {
+      "kind": "field",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.750088,
+        1.580951,
+        1.927354,
+        1.659092,
+        1.449666
+      ],
+      "median_ms": 1.659092,
+      "checksum": 160950.05845213824,
+      "imagery_to_reference": 1.8846453361236144
+    },
+    {
+      "kind": "field",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.284568,
+        1.216869,
+        1.253546,
+        1.655919,
+        1.734576
+      ],
+      "median_ms": 1.284568,
+      "checksum": 168265.805601855,
+      "imagery_to_reference": 2.5827359859501406
+    },
+    {
+      "kind": "field",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.156463,
+        3.206555,
+        3.347152,
+        3.696883,
+        3.24526
+      ],
+      "median_ms": 3.24526,
+      "checksum": 168265.805601855,
+      "imagery_to_reference": 1.0223217862359255
+    },
+    {
+      "kind": "field",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        2.234262,
+        1.975191,
+        1.597608,
+        1.642929,
+        1.777186
+      ],
+      "median_ms": 1.777186,
+      "checksum": 168265.805601855,
+      "imagery_to_reference": 2.3871446207656373
+    },
+    {
+      "kind": "field",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.894165,
+        3.29794,
+        2.989965,
+        3.433614,
+        3.564693
+      ],
+      "median_ms": 3.433614,
+      "checksum": 168265.805601855,
+      "imagery_to_reference": 1.2355494822656246
+    },
+    {
+      "kind": "field",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.89129,
+        1.680787,
+        1.977952,
+        1.710496,
+        1.659401
+      ],
+      "median_ms": 1.710496,
+      "checksum": 168208.16933362628,
+      "imagery_to_reference": 2.4031041288608685
+    },
+    {
+      "kind": "field",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        5.004737,
+        4.496269,
+        5.172035,
+        4.449367,
+        4.705235
+      ],
+      "median_ms": 4.705235,
+      "checksum": 168208.16933362643,
+      "imagery_to_reference": 0.8736014247959984
+    },
+    {
+      "kind": "field",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        2.109589,
+        1.807332,
+        1.63297,
+        1.527553,
+        1.805213
+      ],
+      "median_ms": 1.805213,
+      "checksum": 168208.16933362628,
+      "imagery_to_reference": 1.9844749622343734
+    },
+    {
+      "kind": "field",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        4.420623,
+        5.451674,
+        5.288294,
+        4.57215,
+        5.234197
+      ],
+      "median_ms": 5.234197,
+      "checksum": 168208.16933362643,
+      "imagery_to_reference": 0.684422080406985
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.643253,
+        2.087161,
+        1.663778,
+        1.534754,
+        1.497998
+      ],
+      "median_ms": 1.643253,
+      "checksum": 78593040.0,
+      "imagery_to_reference": 4.695807644957897
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.932277,
+        2.083928,
+        1.719867,
+        2.043593,
+        2.040003
+      ],
+      "median_ms": 2.040003,
+      "checksum": 78593040.0,
+      "imagery_to_reference": 3.7825434570439356
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.87399,
+        1.608255,
+        1.577445,
+        1.497583,
+        1.596768
+      ],
+      "median_ms": 1.596768,
+      "checksum": 78593040.0,
+      "imagery_to_reference": 5.226432393434738
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        2.037706,
+        1.629482,
+        1.865141,
+        1.858886,
+        1.696167
+      ],
+      "median_ms": 1.858886,
+      "checksum": 78593040.0,
+      "imagery_to_reference": 4.489463043995166
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.680314,
+        2.038581,
+        1.744357,
+        1.549696,
+        1.435048
+      ],
+      "median_ms": 1.680314,
+      "checksum": 51359040.0,
+      "imagery_to_reference": 14.76438332359309
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        2.85438,
+        2.851384,
+        2.840277,
+        3.724391,
+        3.286564
+      ],
+      "median_ms": 2.85438,
+      "checksum": 51359040.0,
+      "imagery_to_reference": 8.691484665671705
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        5.124854,
+        2.85991,
+        1.479308,
+        1.615277,
+        1.605532
+      ],
+      "median_ms": 1.615277,
+      "checksum": 51359040.0,
+      "imagery_to_reference": 17.601563075559177
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.25445,
+        3.106414,
+        3.004506,
+        3.177247,
+        3.515585
+      ],
+      "median_ms": 3.177247,
+      "checksum": 51359040.0,
+      "imagery_to_reference": 8.948438695512184
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.64737,
+        1.858829,
+        2.026465,
+        1.772445,
+        1.576028
+      ],
+      "median_ms": 1.772445,
+      "checksum": 51381480.0,
+      "imagery_to_reference": 28.463450205789176
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        5.083701,
+        4.818334,
+        5.656424,
+        5.071799,
+        4.639255
+      ],
+      "median_ms": 5.071799,
+      "checksum": 51381480.0,
+      "imagery_to_reference": 9.947141044035853
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.722364,
+        1.976004,
+        1.749061,
+        1.480512,
+        1.630298
+      ],
+      "median_ms": 1.722364,
+      "checksum": 51381480.0,
+      "imagery_to_reference": 33.99380154253108
+    },
+    {
+      "kind": "masked-mean",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        4.972711,
+        5.232878,
+        5.559927,
+        5.239094,
+        5.024563
+      ],
+      "median_ms": 5.232878,
+      "checksum": 51381480.0,
+      "imagery_to_reference": 11.188814262438374
+    },
+    {
+      "kind": "masked-gaussian",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.740581,
+        2.002232,
+        1.984672,
+        1.900991,
+        1.824445
+      ],
+      "median_ms": 1.900991,
+      "checksum": 78615480.0,
+      "imagery_to_reference": 3.8126429846327516
+    },
+    {
+      "kind": "masked-gaussian",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.730194,
+        1.619386,
+        2.514496,
+        2.59189,
+        1.776911
+      ],
+      "median_ms": 1.776911,
+      "checksum": 78615480.0,
+      "imagery_to_reference": 3.8978316865616796
+    },
+    {
+      "kind": "masked-gaussian",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        3.792461,
+        3.029012,
+        3.567283,
+        2.933321,
+        2.953279
+      ],
+      "median_ms": 3.029012,
+      "checksum": 54082440.0,
+      "imagery_to_reference": 7.5297819883183035
+    },
+    {
+      "kind": "masked-gaussian",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        3.056546,
+        2.980531,
+        3.296703,
+        4.311614,
+        3.413886
+      ],
+      "median_ms": 3.296703,
+      "checksum": 54082440.0,
+      "imagery_to_reference": 7.069790636281157
+    },
+    {
+      "kind": "masked-gaussian",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        4.819705,
+        4.759232,
+        5.111256,
+        4.864669,
+        4.9598
+      ],
+      "median_ms": 4.864669,
+      "checksum": 54082440.0,
+      "imagery_to_reference": 9.790902525947809
+    },
+    {
+      "kind": "masked-gaussian",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        5.462813,
+        5.030752,
+        4.496839,
+        6.068258,
+        4.935907
+      ],
+      "median_ms": 5.030752,
+      "checksum": 54082440.0,
+      "imagery_to_reference": 10.028123032103352
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        4.950821,
+        4.099635,
+        4.002843,
+        3.975018,
+        3.63627
+      ],
+      "median_ms": 4.002843,
+      "checksum": 78972480.0,
+      "imagery_to_reference": 2.6968831902725134
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        5.18062,
+        4.177289,
+        5.391506,
+        4.470254,
+        4.472787
+      ],
+      "median_ms": 4.472787,
+      "checksum": 78972480.0,
+      "imagery_to_reference": 2.413528746171011
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        4.277613,
+        4.219416,
+        4.360893,
+        3.822481,
+        3.820896
+      ],
+      "median_ms": 4.219416,
+      "checksum": 78972480.0,
+      "imagery_to_reference": 2.966002878123418
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        4.463169,
+        5.306199,
+        4.044244,
+        4.773565,
+        4.339987
+      ],
+      "median_ms": 4.463169,
+      "checksum": 78972480.0,
+      "imagery_to_reference": 2.8040166079303743
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        4.421453,
+        3.91513,
+        3.87823,
+        3.686294,
+        4.48479
+      ],
+      "median_ms": 3.91513,
+      "checksum": 55432920.0,
+      "imagery_to_reference": 10.148168770896497
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        6.212323,
+        6.938639,
+        6.860625,
+        6.59043,
+        6.883196
+      ],
+      "median_ms": 6.860625,
+      "checksum": 55432920.0,
+      "imagery_to_reference": 5.791221645258267
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        4.415277,
+        3.865312,
+        3.904124,
+        3.924002,
+        4.868626
+      ],
+      "median_ms": 3.924002,
+      "checksum": 55432920.0,
+      "imagery_to_reference": 10.626472667445125
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        7.226531,
+        6.68498,
+        5.862794,
+        6.514753,
+        7.223095
+      ],
+      "median_ms": 6.68498,
+      "checksum": 55432920.0,
+      "imagery_to_reference": 6.237610284548346
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        4.17689,
+        3.569049,
+        4.522583,
+        4.412816,
+        3.811655
+      ],
+      "median_ms": 4.17689,
+      "checksum": 55271760.0,
+      "imagery_to_reference": 19.399768727450326
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        8.290997,
+        8.724112,
+        7.832616,
+        8.941643,
+        8.625682
+      ],
+      "median_ms": 8.625682,
+      "checksum": 55271760.0,
+      "imagery_to_reference": 9.394120951827345
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        4.066044,
+        3.689501,
+        4.31637,
+        3.32428,
+        2.908625
+      ],
+      "median_ms": 3.689501,
+      "checksum": 55271760.0,
+      "imagery_to_reference": 26.104261795836347
+    },
+    {
+      "kind": "masked-sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        9.96303,
+        9.047243,
+        9.019961,
+        7.0789,
+        6.694733
+      ],
+      "median_ms": 9.019961,
+      "checksum": 55271760.0,
+      "imagery_to_reference": 10.677618229169727
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.281035,
+        1.002483,
+        1.398522,
+        1.025239,
+        0.937632
+      ],
+      "median_ms": 1.025239,
+      "checksum": 80902320.0,
+      "imagery_to_reference": 7.708641594789118
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.19404,
+        1.273437,
+        1.335908,
+        1.340607,
+        1.114601
+      ],
+      "median_ms": 1.273437,
+      "checksum": 80902320.0,
+      "imagery_to_reference": 6.206196301819407
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.087471,
+        0.90967,
+        0.753922,
+        0.751523,
+        0.745062
+      ],
+      "median_ms": 0.753922,
+      "checksum": 80902320.0,
+      "imagery_to_reference": 11.20500529232467
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        0.770521,
+        0.762783,
+        1.092823,
+        1.373537,
+        1.702956
+      ],
+      "median_ms": 1.092823,
+      "checksum": 80902320.0,
+      "imagery_to_reference": 7.730163073068556
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.223908,
+        1.14101,
+        0.962102,
+        0.911227,
+        0.994047
+      ],
+      "median_ms": 0.994047,
+      "checksum": 51658920.0,
+      "imagery_to_reference": 24.71482736731764
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.866466,
+        1.474627,
+        1.391631,
+        1.486041,
+        1.889582
+      ],
+      "median_ms": 1.486041,
+      "checksum": 51658920.0,
+      "imagery_to_reference": 16.532316403114045
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.731777,
+        0.742998,
+        0.789185,
+        0.756297,
+        0.783512
+      ],
+      "median_ms": 0.756297,
+      "checksum": 51658920.0,
+      "imagery_to_reference": 33.74084519705883
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        1.136383,
+        1.15718,
+        1.367069,
+        1.760919,
+        1.691982
+      ],
+      "median_ms": 1.367069,
+      "checksum": 51658920.0,
+      "imagery_to_reference": 18.66628531551809
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        0.700179,
+        0.788963,
+        0.783951,
+        0.833071,
+        0.735295
+      ],
+      "median_ms": 0.783951,
+      "checksum": 50985720.0,
+      "imagery_to_reference": 58.86962322900283
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        2.698179,
+        2.633974,
+        2.611425,
+        2.40457,
+        2.417312
+      ],
+      "median_ms": 2.611425,
+      "checksum": 50985720.0,
+      "imagery_to_reference": 17.672688283217017
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        1.008609,
+        0.968345,
+        1.120167,
+        1.05968,
+        0.996075
+      ],
+      "median_ms": 1.008609,
+      "checksum": 50985720.0,
+      "imagery_to_reference": 48.064413464484254
+    },
+    {
+      "kind": "hdr-mean",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.088791,
+        2.410727,
+        2.414211,
+        2.859448,
+        2.139359
+      ],
+      "median_ms": 2.414211,
+      "checksum": 50985720.0,
+      "imagery_to_reference": 20.080349232109374
+    },
+    {
+      "kind": "hdr-gaussian",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.230116,
+        1.155513,
+        1.18475,
+        1.252447,
+        1.063126
+      ],
+      "median_ms": 1.18475,
+      "checksum": 80902320.0,
+      "imagery_to_reference": 6.177421396919181
+    },
+    {
+      "kind": "hdr-gaussian",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.321234,
+        1.057567,
+        0.994483,
+        1.135361,
+        1.022874
+      ],
+      "median_ms": 1.057567,
+      "checksum": 80902320.0,
+      "imagery_to_reference": 6.764866906777538
+    },
+    {
+      "kind": "hdr-gaussian",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.27633,
+        1.518412,
+        1.546621,
+        1.941338,
+        1.864087
+      ],
+      "median_ms": 1.546621,
+      "checksum": 51024480.0,
+      "imagery_to_reference": 15.406812658046151
+    },
+    {
+      "kind": "hdr-gaussian",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        4.563807,
+        3.255853,
+        1.434641,
+        1.435131,
+        1.660693
+      ],
+      "median_ms": 1.660693,
+      "checksum": 51024480.0,
+      "imagery_to_reference": 14.35539259815029
+    },
+    {
+      "kind": "hdr-gaussian",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        1.982219,
+        1.96141,
+        1.910188,
+        2.012881,
+        2.405989
+      ],
+      "median_ms": 1.982219,
+      "checksum": 51024480.0,
+      "imagery_to_reference": 24.051631025633395
+    },
+    {
+      "kind": "hdr-gaussian",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        2.248065,
+        2.186457,
+        2.442282,
+        3.273521,
+        2.710658
+      ],
+      "median_ms": 2.442282,
+      "checksum": 51024480.0,
+      "imagery_to_reference": 19.790016058751608
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        3.457317,
+        3.411605,
+        3.081766,
+        3.051733,
+        3.455124
+      ],
+      "median_ms": 3.411605,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 3.2840847636229866
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.558982,
+        3.705654,
+        3.643905,
+        3.790199,
+        3.864154
+      ],
+      "median_ms": 3.705654,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 3.0234878917459644
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        3.135663,
+        3.850875,
+        3.408406,
+        3.277304,
+        3.315537
+      ],
+      "median_ms": 3.315537,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 3.28827577553802
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        3.771291,
+        2.893751,
+        2.734635,
+        2.637488,
+        2.52551
+      ],
+      "median_ms": 2.734635,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 3.9867843423345346
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        2.637475,
+        2.534537,
+        2.564438,
+        3.283857,
+        3.568482
+      ],
+      "median_ms": 2.637475,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 15.008900558299132
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        4.822079,
+        4.105051,
+        4.886681,
+        5.005528,
+        4.95362
+      ],
+      "median_ms": 4.886681,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 8.100712937881559
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        3.036598,
+        3.12636,
+        3.341685,
+        3.008512,
+        2.531173
+      ],
+      "median_ms": 3.036598,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 14.8423004954887
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        4.842626,
+        5.274002,
+        4.148716,
+        3.722554,
+        4.79512
+      ],
+      "median_ms": 4.79512,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 9.3991599793123
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        2.248568,
+        2.261213,
+        2.995296,
+        2.706465,
+        2.581603
+      ],
+      "median_ms": 2.581603,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 35.507434721760085
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        5.809307,
+        6.276013,
+        5.927644,
+        6.945389,
+        6.626836
+      ],
+      "median_ms": 6.276013,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 14.605785552069444
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        3.191579,
+        3.093083,
+        3.100973,
+        3.204163,
+        2.791267
+      ],
+      "median_ms": 3.100973,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 27.113522110640755
+    },
+    {
+      "kind": "hdr-sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        6.474915,
+        5.665348,
+        6.063674,
+        5.510029,
+        4.86771
+      ],
+      "median_ms": 5.665348,
+      "checksum": 100270080.0,
+      "imagery_to_reference": 14.840800600422074
+    },
+    {
+      "kind": "luma-fixed",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        6.721229,
+        6.847165,
+        5.424435,
+        6.198392,
+        6.182856
+      ],
+      "median_ms": 6.198392,
+      "checksum": 24675840.0,
+      "imagery_to_reference": 0.6685282247395775
+    },
+    {
+      "kind": "luma-fixed",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        5.997687,
+        6.803798,
+        5.86434,
+        5.791155,
+        6.584672
+      ],
+      "median_ms": 5.997687,
+      "checksum": 24675840.0,
+      "imagery_to_reference": 0.8186989417753878
+    },
+    {
+      "kind": "luma-otsu",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        6.099296,
+        5.05439,
+        5.887189,
+        6.03665,
+        5.761338
+      ],
+      "median_ms": 5.887189,
+      "checksum": 3.0687001740627124,
+      "imagery_to_reference": 1.9015526764980708
+    },
+    {
+      "kind": "luma-otsu",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        6.585822,
+        6.943704,
+        7.391604,
+        7.780663,
+        6.53434
+      ],
+      "median_ms": 6.943704,
+      "checksum": 3.0687001740627124,
+      "imagery_to_reference": 1.6166875776962841
+    },
+    {
+      "kind": "luma-gaussian",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        7.855218,
+        7.809092,
+        6.223317,
+        5.894723,
+        6.904663
+      ],
+      "median_ms": 6.904663,
+      "checksum": 69213120.0,
+      "imagery_to_reference": 1.9340987387798652
+    },
+    {
+      "kind": "luma-gaussian",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        6.881563,
+        7.462662,
+        6.055924,
+        5.455029,
+        7.152779
+      ],
+      "median_ms": 6.881563,
+      "checksum": 69213120.0,
+      "imagery_to_reference": 1.9296052364847929
+    },
+    {
+      "kind": "luma-gaussian",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        8.023517,
+        7.220328,
+        6.132877,
+        7.448491,
+        7.678839
+      ],
+      "median_ms": 7.448491,
+      "checksum": 43097040.0,
+      "imagery_to_reference": 2.9694068234760573
+    },
+    {
+      "kind": "luma-gaussian",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        8.38778,
+        7.768977,
+        8.184396,
+        6.037475,
+        7.587684
+      ],
+      "median_ms": 7.768977,
+      "checksum": 43097040.0,
+      "imagery_to_reference": 2.917475492590595
+    },
+    {
+      "kind": "luma-gaussian",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "native",
+      "rounds_ms": [
+        7.402187,
+        8.516671,
+        9.054386,
+        7.494876,
+        9.229439
+      ],
+      "median_ms": 8.516671,
+      "checksum": 43097040.0,
+      "imagery_to_reference": 4.434537861096196
+    },
+    {
+      "kind": "luma-gaussian",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "native",
+      "rounds_ms": [
+        6.605643,
+        8.842331,
+        7.903443,
+        9.246716,
+        7.924432
+      ],
+      "median_ms": 7.924432,
+      "checksum": 43097040.0,
+      "imagery_to_reference": 4.4452775921353105
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        8.13047,
+        6.124748,
+        8.789811,
+        9.029476,
+        8.37567
+      ],
+      "median_ms": 8.37567,
+      "checksum": 76073640.0,
+      "imagery_to_reference": 0.9755398672583806
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 1,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        8.01543,
+        7.882394,
+        5.955442,
+        6.884774,
+        7.518289
+      ],
+      "median_ms": 7.518289,
+      "checksum": 76073640.0,
+      "imagery_to_reference": 1.0867898267810667
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        7.355085,
+        7.772894,
+        7.840279,
+        6.218539,
+        6.820379
+      ],
+      "median_ms": 7.355085,
+      "checksum": 76073640.0,
+      "imagery_to_reference": 1.087125437707382
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 1,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        6.387606,
+        7.482297,
+        7.747368,
+        7.725147,
+        9.302585
+      ],
+      "median_ms": 7.725147,
+      "checksum": 76073640.0,
+      "imagery_to_reference": 1.0350482651009747
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        8.69021,
+        7.287301,
+        6.750863,
+        7.362512,
+        8.052234
+      ],
+      "median_ms": 7.362512,
+      "checksum": 45071760.0,
+      "imagery_to_reference": 1.1890099466051804
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 7,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        7.461369,
+        9.018475,
+        8.989669,
+        8.603012,
+        7.111977
+      ],
+      "median_ms": 8.603012,
+      "checksum": 45071760.0,
+      "imagery_to_reference": 1.0175622212313546
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        6.501592,
+        6.497982,
+        7.943278,
+        7.589158,
+        8.333223
+      ],
+      "median_ms": 7.589158,
+      "checksum": 45071760.0,
+      "imagery_to_reference": 1.1483487364474425
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 7,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        8.719183,
+        7.169737,
+        9.733839,
+        8.897551,
+        8.69229
+      ],
+      "median_ms": 8.719183,
+      "checksum": 45071760.0,
+      "imagery_to_reference": 0.9995202532163852
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "running",
+      "rounds_ms": [
+        7.355376,
+        8.567372,
+        7.068709,
+        7.714135,
+        7.795983
+      ],
+      "median_ms": 7.714135,
+      "checksum": 45147240.0,
+      "imagery_to_reference": 1.45138761507285
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 15,
+      "one_shot": false,
+      "algorithm": "separable",
+      "rounds_ms": [
+        9.362254,
+        11.304659,
+        11.209951,
+        10.625745,
+        9.16733
+      ],
+      "median_ms": 10.625745,
+      "checksum": 45147240.0,
+      "imagery_to_reference": 1.0536861180086665
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "running",
+      "rounds_ms": [
+        8.060201,
+        7.76742,
+        7.660651,
+        8.354357,
+        7.210318
+      ],
+      "median_ms": 7.76742,
+      "checksum": 45147240.0,
+      "imagery_to_reference": 1.2839012181651048
+    },
+    {
+      "kind": "luma-sauvola",
+      "radius": 15,
+      "one_shot": true,
+      "algorithm": "separable",
+      "rounds_ms": [
+        11.467198,
+        9.558958,
+        11.20112,
+        11.104962,
+        9.481321
+      ],
+      "median_ms": 11.104962,
+      "checksum": 45147240.0,
+      "imagery_to_reference": 0.8980309883095502
+    }
+  ]
+}

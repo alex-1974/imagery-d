@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-07",
+  "production_commit": "8b20b56715b8b2fc16a7acf4ffe59769f9246daf",
+  "source_sha256": "108e3778e3a10f51da129a29000c748ddef2d670a75a3197e86201083d516762",
+  "build": "optimized-checks, assertions and safe bounds checks retained; v3 is LDC 1.43.0 x86-64-v3",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "skimage": "0.26.0",
+  "reports": {
+    "dmd-2.111.0": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    },
+    "dmd-2.112.1": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    },
+    "dmd-2.113.0": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    },
+    "ldc-1.41.0": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    },
+    "ldc-1.42.0": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    },
+    "ldc-1.43.0": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    },
+    "v3": {
+      "gates": {
+        "otsu_scaled": 4e-16,
+        "field_scaled": 3e-15,
+        "local_reference_scaled": 5e-15
+      },
+      "cases": 1099,
+      "expected_failures": 46,
+      "exact_otsu_cases": 169,
+      "otsu_scaled_error": 1.1102230246251568e-16,
+      "field_scaled_error": 6.167905692361981e-16,
+      "boundary_mask_differences": 0,
+      "skimage_histogram_controls": 86,
+      "skimage_sauvola_controls": 8,
+      "local_reference_controls": 138,
+      "local_reference_max_error": 2.0970879354030735e-15
+    }
+  }
+}
