@@ -19,6 +19,15 @@ Params:
  tolerance = Finite nonnegative computed point-to-segment threshold, in pixels.
  limits = New immutable geometry, explicit staging/provider buffers and output caps.
 Returns: Immutable polygonal/path output, or error with no partial result.
+See the <a href="../contours/ContourSet.html">successful extraction and
+simplification example</a>: extract with positive limits, then call
+`rings.trySimplifyContoursOwned(.2, limits)`. An external DUB consumer selects
+`"subConfigurations": {"imagery-d": "geometry"}` on its dependency; selecting
+only the consumer's own `--config` does not enable this adapter.
+Invalid source/already simplified source/tolerance or disabled configuration
+returns invalidParameter; insufficient caps yield budgetExceeded, a positive
+query cancelled, and provider rejection invalidSample. No failure contains a
+partial set and no priority among simultaneous invalid conditions is promised.
 The optional `geometry` configuration is required; otherwise invalidParameter is
 returned. Each output uses an ordered subset of source vertices and retains
 endpoints/closure. A closed simplification with fewer than three vertices, zero

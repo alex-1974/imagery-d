@@ -64,6 +64,21 @@ The default and `no-io` configurations expose the adapter call and report
 `invalidParameter` because geo-d is disabled. Choose imagery-d's `geometry`
 configuration to depend on published geo-d 3.x and enable it; this configuration
 has no automatic image ingestion. Extraction itself has no geo dependency.
+An external consumer enables the dependency configuration explicitly, for example:
+
+```json
+{
+  "name": "contour-consumer", "targetType": "executable",
+  "dependencies": {"imagery-d": {"path": "/path/to/imagery-d"}},
+  "subConfigurations": {"imagery-d": "geometry"}
+}
+```
+
+This selects imagery-d's adapter; `--config=geometry` alone selects a
+configuration of the consumer package. In an enabled consumer, require
+`adapted.hasValue` rather than accepting the disabled branch of the portable
+example. The adapter's reference links to its successful shared UFCS example.
+
 Geometry values copy immutable arrays and remain usable after input owners and
 Result carriers go away. Copies share immutable storage. `ContourSet.init` is
 invalid; a successful empty set has a valid sourceRegion and no paths.
@@ -75,8 +90,10 @@ centers have cell edges at plus/minus half a pixel. Rings repeat the first point
 and start at the lowest row, then column. Foreground lies on the right, so image
 exteriors have positive signed area and holes negative area. Area is exactly the
 number of enclosed signed cells; perimeter counts unit cell edges, not a smoothed
-physical perimeter. Source spans end at 2^24; grid/edge indexing is bounded before
-allocation. Extracted paths retain all unit edges.
+physical perimeter. The ROI's one-past endpoints `roi.x + roi.width` and
+`roi.y + roi.height` must each be at most 2^24; a small ROI with a larger absolute
+offset is rejected with `invalidRegion`. The full source may be larger if this
+ROI fits. Grid/edge indexing is bounded before allocation. Extracted paths retain all unit edges.
 
 Foreground interiors use four-connectivity and exclusions eight-connectivity.
 Diagonal contacts split interiors; weak rings may revisit a vertex. Shared label
@@ -134,3 +151,18 @@ is linear. The optional provider can cost quadratic time per path; its calls are
 allocation-free but cannot be cancelled mid-call. Cancellation is cooperative
 between rows/blocks/paths and before publication. No failed Result contains a
 partial set and inputs stay unchanged. Allocation/query exceptions propagate.
+
+
+## Handle errors
+
+Extraction returns invalidSource for an unusable source, invalidRegion for an
+empty/outside/unrepresentable ROI (including the endpoint bound), invalidChannels
+for bad value/label/availability-plane choices, and invalidMask for incompatible external
+availability. Isolines use invalidParameter for unsupported measurement/options
+or nonfinite levels and invalidSample for missing-reject observations. Caps
+return budgetExceeded, positive cancellation queries cancelled, and failed
+checked raster reads sampleFailure. The adapter uses invalidParameter for an
+invalid/already simplified set, invalid tolerance or disabled configuration;
+provider rejection uses invalidSample. No simultaneous-error priority is promised.
+Allocation/query exceptions are separate from these Result errors; no partial
+set or owner is published on failure.

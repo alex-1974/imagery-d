@@ -314,7 +314,7 @@ private Result!(ContourSet,RasterImageError) cellContours(scope Domain d,scope C
 Trace exact closed boundaries of available nonzero mask cells.
 Params:
     source = Stable byte raster; alpha is not inferred.
-    roi = Complete source-view analysis domain; changing it can change holes/closure.
+    roi = Complete source-view domain; x+width and y+height must each be at most 2^24. Changing it can change holes/closure.
     input = Value and optional nonzero availability planes.
     limits = Immutable result, dynamic construction, vertex/path caps and cancellation.
     validity = Optional one-plane full-source availability, combined with input validity.
@@ -322,7 +322,13 @@ Returns: Owned immutable geometry or an error without a partial value. Binary
 membership maps to label one. Coordinates stay source-view-relative, with half-cell
 edges and repeated closure. Foreground is right of each directed edge; diagonal
 interiors split. Hole/parent records are per label, with nested islands separate.
-Source pixels remain unchanged; keep all backing stable throughout the call.
+An empty/unusable source yields invalidSource, an empty/outside/unrepresentable
+ROI (including the 2^24 endpoint bound) invalidRegion, wrong value/availability
+plane indices invalidChannels, and an incompatible external validity view
+invalidMask. Caps yield budgetExceeded, a positive query cancelled, and failed
+checked reads sampleFailure. No priority among simultaneous invalid conditions
+is promised. Source pixels remain unchanged; keep all backing stable throughout the call.
+See the <a href="ContourSet.html">successful shared UFCS example</a>.
 Work is linear in pixels/edges plus O(paths*edges) worst-case parent lookup.
 Caps exclude metadata, fixed stack, allocator overhead, old results and RSS.
 Throws: Allocation and cancellation-query exceptions propagate. Cancellation is
@@ -338,15 +344,15 @@ Result!(ContourSet,RasterImageError) tryMaskContoursOwned(scope RasterView!ubyte
 Trace each positive uint label with its original label-to-boundary provenance.
 Params:
     source = Stable uint raster; label zero is available background, not missing data.
-    roi = Complete source-view label domain.
+    roi = Complete source-view label domain, with x+width and y+height each at most 2^24.
     plane = Explicit uint label plane.
     limits = Geometry/work/vertex/path caps and cancellation.
     validity = Optional full-source one-plane byte availability.
 Returns: Owned cell-edge rings, or error without a partial value. Shared label
 boundaries appear twice in opposite directions. A hole of one label may contain
 another label. Parent indices refer only to containing rings of the same label.
-Other coordinates, closure, four-connected-interior, lifetime and failure rules
-are those of tryMaskContoursOwned; no source is changed.
+Other coordinates, closure, four-connected-interior, lifetime and concrete error
+rules (including invalidChannels for plane) are those of tryMaskContoursOwned; no source is changed.
 Throws: Allocation and query exceptions propagate.
 +/
 Result!(ContourSet,RasterImageError) tryLabelContoursOwned(scope RasterView!uint source,Region2D roi,
@@ -435,7 +441,7 @@ Trace directed scalar level curves with marching squares on pixel centers.
 Params:
     T = Source sample type: ubyte, ushort, float or double.
     source = Stable typed observations; color/alpha are not inferred.
-    roi = Complete center-grid analysis domain; fewer than two rows/columns produces no curves.
+    roi = Complete center-grid domain, x+width and y+height each at most 2^24; fewer than two rows/columns produces no curves.
     input = Explicit scalar plane/units or straight-RGB luminance measurement.
     options = Finite level, strict/inclusive high classification, saddle connectivity and missing policy.
     limits = Immutable result, explicit dynamic work, vertices/paths and cancellation caps.
@@ -451,7 +457,11 @@ edge-graph separation. No epsilon joins are used. Adjacent coincident coordinate
 zero-dimensional paths and closed paths with fewer than three distinct vertices
 are omitted. Interpolation is linear on edges, not a bilinear curved level set.
 Coordinates/length/area are binary64 approximations in source-view pixel units;
-geometry validity is not asserted. Inputs stay stable/unchanged; no input borrow
+geometry validity is not asserted. Bad measurement/options/level yield
+invalidParameter; missing reject yields invalidSample. Source/ROI/external
+validity, caps, cancellation and checked-read errors follow tryMaskContoursOwned.
+See the <a href="ContourSet.html">successful shared UFCS example</a>.
+Inputs stay stable/unchanged; no input borrow
 survives. Working/result caps exclude metadata, stack, allocator overhead and RSS.
 Throws: Allocation and cancellation-query exceptions propagate. Work/storage are
 linear in source pixels and emitted graph nodes; cooperative checks occur per
