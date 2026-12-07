@@ -1,0 +1,23 @@
+{
+  "commit": "374a10ddeb418c002b08981a957429845e409ba7",
+  "utc": "2026-12-07T21:52:46.780023+00:00",
+  "findings": {
+    "R1": "resolved",
+    "R2": "resolved",
+    "R3": "resolved"
+  },
+  "json_recipe_valid": true,
+  "source_guide_match_commit": true,
+  "implementation_unchanged_vs_parent_ignoring_Ddoc": true,
+  "numerical_retests": false,
+  "own_ddox_build": false,
+  "source_sha256": {
+    "source/imagery/contours.d": "8095078819f7fa3cba2f66509ccecba7671f5acb61373326efe86233943bb891",
+    "source/imagery/contour_geometry.d": "025ffd53fcf366972d38ff1c66f08e7a7eee6c63263681f84bbba814b64f12d2",
+    "docs/how-to/contours.md": "b9987cdf66ec02bbcd4d40f66a6b1054c277dea8dac4d57be191b7e62be2f3c0"
+  },
+  "report_path": "/tmp/imagery-contours-reader-review.md",
+  "report_prefix_sha256": "a0cfdf70d8d609c77098aff14fdb91a197e6e8e1112cda3680f884b6ca282426",
+  "report_append_sha256": "20dec3075af1c8e5c3653a19a3bc3c2eaffb430d009ce357e3d80c153d945ca9",
+  "report_sha256": "f84add2cdd459e4e20f949dcd1cfdd2df63652b05d452b3a28a7bb68cdb7d108"
+}

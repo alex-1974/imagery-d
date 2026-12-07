@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-07",
+  "revision": "468deefe2f2dd83926a9fbf0e6eae48d1a990339",
+  "source_sha256": {
+    "source/imagery/contours.d": "0f9df31ff07f8c3e2ff05ceb18f5b0643cc123282bdc4e4eb229938dae3cba1c",
+    "source/imagery/contour_geometry.d": "27ae37048ee4f60492053358276a755199c0a118e34ebe2c3643fae04d723231"
+  },
+  "compiler": "LDC 1.43.0 ordinary DUB release; default portable ISA/bounds",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, no thermal/frequency lock",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "warmups": 3,
+  "measured_rounds": 5,
+  "workload": "128x96 padded one-plane sources, 16 holed rectangles with shared binary or distinct uint labels; radial raw double scalar level400.5; reused immutable contour input for tolerance0.8",
+  "versions": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0",
+    "shapely": "2.1.2",
+    "geos": "3.13.1"
+  },
+  "allocation_scope": "GC delta includes immutable geometry, snapshots/maps/staging/provider arrays and metadata; not RSS. Source malloc and retained geometry input reported separately. Native controls use dense arrays/GEOS geometry and do not implement raster leases, admission/cancellation or all image topology/validation policies.",
+  "results": [
+    {
+      "gc_bytes_per_round": 358400,
+      "kind": "mask",
+      "median_ms": 0.2857,
+      "paths": 32,
+      "result_payload_bytes": 26368,
+      "retained_geometry_input_bytes": 0,
+      "rounds_ms": [
+        0.2857,
+        0.2857,
+        0.2947,
+        0.2853,
+        0.2855
+      ],
+      "source_pixel_bytes": 12576,
+      "vertices": 1440,
+      "reference_input_preparation_ms": 2.431056,
+      "reference_rounds_ms": [
+        148.193995,
+        136.91104,
+        137.422141,
+        136.229706,
+        187.8436
+      ],
+      "reference_median_ms": 137.422141,
+      "D_over_reference": 0.0020789954072975765,
+      "reference_scope": "GEOS union of prebuilt member-cell boxes and boundary, no digital hierarchy"
+    },
+    {
+      "gc_bytes_per_round": 358400,
+      "kind": "labels",
+      "median_ms": 0.2694,
+      "paths": 32,
+      "result_payload_bytes": 26368,
+      "retained_geometry_input_bytes": 0,
+      "rounds_ms": [
+        0.2694,
+        0.2691,
+        0.317,
+        0.271,
+        0.2692
+      ],
+      "source_pixel_bytes": 50304,
+      "vertices": 1440,
+      "reference_input_preparation_ms": 4.044445,
+      "reference_rounds_ms": [
+        143.462908,
+        133.1528,
+        132.937538,
+        135.582691,
+        133.545204
+      ],
+      "reference_median_ms": 133.545204,
+      "D_over_reference": 0.002017294458586472,
+      "reference_scope": "per-label GEOS union of prebuilt member-cell boxes and boundary, no digital hierarchy"
+    },
+    {
+      "gc_bytes_per_round": 235712,
+      "kind": "isoline",
+      "median_ms": 0.6288,
+      "paths": 1,
+      "result_payload_bytes": 2744,
+      "retained_geometry_input_bytes": 0,
+      "rounds_ms": [
+        0.6288,
+        0.6315,
+        0.6294,
+        0.6266,
+        0.6263
+      ],
+      "source_pixel_bytes": 100608,
+      "vertices": 165,
+      "reference_rounds_ms": [
+        0.19058,
+        0.184618,
+        0.183554,
+        0.182557,
+        0.182309
+      ],
+      "reference_median_ms": 0.183554,
+      "D_over_reference": 3.4256948908767995,
+      "reference_scope": "scikit-image marching squares, matching orientation/connectivity/level on dense float64 input"
+    },
+    {
+      "gc_bytes_per_round": 40400,
+      "kind": "geometry",
+      "median_ms": 0.18,
+      "paths": 32,
+      "result_payload_bytes": 5888,
+      "retained_geometry_input_bytes": 26368,
+      "rounds_ms": [
+        0.1797,
+        0.18,
+        0.1859,
+        0.1826,
+        0.1796
+      ],
+      "source_pixel_bytes": 12576,
+      "vertices": 160,
+      "reference_rounds_ms": [
+        0.365316,
+        0.366123,
+        0.370271,
+        0.367103,
+        0.371683
+      ],
+      "reference_median_ms": 0.367103,
+      "D_over_reference": 0.49032560344099607,
+      "reference_scope": "GEOS simplify then LineString is_valid, weaker than geo individual closed-ring validity; no fallback or source metrics"
+    }
+  ]
+}

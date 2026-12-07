@@ -1,0 +1,61 @@
+{
+  "imagery/contours/tryMaskContoursOwned.html": {
+    "sha256": "b68fd6a3da5863f1d783df15bcbd2345329a669617ede59e313c6bbcf0ad360a",
+    "modified_utc": "2026-12-07T21:52:13.083953+00:00",
+    "has_roi_bound": true,
+    "has_budget_code": true,
+    "has_adapter_recipe": false,
+    "example_links": [
+      [
+        "ContourSet.html",
+        true
+      ]
+    ]
+  },
+  "imagery/contours/tryLabelContoursOwned.html": {
+    "sha256": "813ab3017f7c5fdd2645b4e85086107d21575fcfb8c7180fe5589eb8361e5bc2",
+    "modified_utc": "2026-12-07T21:52:13.112953+00:00",
+    "has_roi_bound": true,
+    "has_budget_code": false,
+    "has_adapter_recipe": false,
+    "example_links": []
+  },
+  "imagery/contours/tryIsolinesOwned.html": {
+    "sha256": "0b0e573d866c5058bef1e667ef53eba3698a53549ead868c7c6c113ed4bf3594",
+    "modified_utc": "2026-12-07T21:52:13.091953+00:00",
+    "has_roi_bound": true,
+    "has_budget_code": false,
+    "has_adapter_recipe": false,
+    "example_links": [
+      [
+        "ContourSet.html",
+        true
+      ]
+    ]
+  },
+  "imagery/contour_geometry/trySimplifyContoursOwned.html": {
+    "sha256": "53ae655dcf3a7fab7cf2c0c730f786fd367b62d7f873f16bcf3f32da99796b72",
+    "modified_utc": "2026-12-07T21:52:13.074953+00:00",
+    "has_roi_bound": false,
+    "has_budget_code": true,
+    "has_adapter_recipe": true,
+    "example_links": [
+      [
+        "../../imagery/contours/ContourSet.html",
+        true
+      ],
+      [
+        "../contours/ContourSet.html",
+        true
+      ]
+    ]
+  },
+  "imagery/contours/ContourSet.html": {
+    "sha256": "45b2b65b9090bb48cdf1c9bab6c0ef1bcb4aba55f5ec01bb2637c7aa9e016801",
+    "modified_utc": "2026-12-07T21:52:13.097953+00:00",
+    "has_roi_bound": false,
+    "has_budget_code": false,
+    "has_adapter_recipe": false,
+    "example_links": []
+  }
+}

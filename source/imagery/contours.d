@@ -459,7 +459,9 @@ are omitted. Interpolation is linear on edges, not a bilinear curved level set.
 Coordinates/length/area are binary64 approximations in source-view pixel units;
 geometry validity is not asserted. Bad measurement/options/level yield
 invalidParameter; missing reject yields invalidSample. Source/ROI/external
-validity, caps, cancellation and checked-read errors follow tryMaskContoursOwned.
+validity, caps and cancellation errors follow tryMaskContoursOwned. Failed
+measurement reads follow missing policy; a failed external availability read
+yields sampleFailure.
 See the <a href="ContourSet.html">successful shared UFCS example</a>.
 Inputs stay stable/unchanged; no input borrow
 survives. Working/result caps exclude metadata, stack, allocator overhead and RSS.
