@@ -69,7 +69,7 @@ package(imagery) Result!(RasterLease!Sample, E)
 rasterSuccess(E, Sample)(RasterLease!Sample owner)
 @safe nothrow @nogc
 if ((is(Sample == ubyte) || is(Sample == ushort) ||
-     is(Sample == float) || is(Sample == double)) &&
+     is(Sample == float) || is(Sample == double) || is(Sample == uint)) &&
     is(E == enum) && std.traits.isIntegral!(std.traits.OriginalType!E))
 {
     import std.algorithm.mutation : move;
@@ -101,6 +101,8 @@ private import std.traits;
     enum Error : ubyte { rejected }
     auto result = rasterSuccess!Error(RasterLease!float.init);
     assert(result.hasValue); // A successful empty lease is a factory probe only.
+    auto integerLabels = rasterSuccess!Error(RasterLease!uint.init);
+    assert(integerLabels.hasValue);
     auto owner = result.value();
     assert(owner.view().planeCount == 0);
     static assert(!__traits(compiles, rasterSuccess!Error(17)));
