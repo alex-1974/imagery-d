@@ -1,0 +1,142 @@
+{
+  "dmd-2.111.0": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 1.6276493091441567e-16,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 2.1529241455880097e-16,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "dmd-2.112.1": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 0.0,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 0.0,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "dmd-2.113.0": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 0.0,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 0.0,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "ldc-1.41.0": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 1.6276493091441567e-16,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 2.1529241455880097e-16,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "ldc-1.42.0": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 1.6276493091441567e-16,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 2.1529241455880097e-16,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "ldc-1.43.0": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 1.6276493091441567e-16,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 2.1529241455880097e-16,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "ldc-1.43.0-x86-64-v3": {
+    "cases": 2665,
+    "families": {
+      "distance": 552,
+      "thin": 545,
+      "cleanup": 544,
+      "morph": 512,
+      "reconstruct": 512
+    },
+    "expected_failures": 1,
+    "distance_scaled_error": 1.6276493091441567e-16,
+    "distance_gate": 5e-16,
+    "distance_relative_error": 2.1529241455880097e-16,
+    "distance_relative_gate": 1e-15,
+    "scipy_distance_controls": 519,
+    "topology_laws": 1090,
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  }
+}

@@ -21,3 +21,8 @@ docs/benchmarks/resize-performance/*.json linguist-generated=true
 
 # Optional numerical research driver is not a consumer runtime tool.
 tools/research-image-expansions.py export-ignore
+
+# Mask qualification drivers are repository evidence, not consumer runtime files.
+tools/verify-mask-topology.py export-ignore
+tools/benchmark-mask-topology.py export-ignore
+tools/verify-mask-topology-archive.sh export-ignore

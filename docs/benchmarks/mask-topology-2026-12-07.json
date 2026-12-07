@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-07",
+  "baseline": "2c5fb217af3c5ff6ef8497242a0f23d3e246bbe9",
+  "compiler": "LDC 1.43.0 ordinary DUB release, bounds checks at safe boundaries; no ISA override",
+  "consumer_sha256": "24eb45bc13c6e1cec2a6334301404486b96d66c37ceff211a2911c0123879033",
+  "source_sha256": "0c323e1e6fbda26fb845522211e03febc890550ec01f5835b92985cc263e66e3",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, no thermal/frequency lock",
+  "warmups": 3,
+  "measured_rounds": 5,
+  "workload": "128x96 padded interleaved byte value/validity; annulus plus sparse isolated pixels; all available; anisotropic spacing x2 y1; cleanup min3/hole4, 8/4 connectivity; Guo-Hall; 8-connected reconstruction; cross opening; false outside",
+  "reference": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0",
+    "scope": "Native algorithms plus result plane materialization. Includes labels/counts for cleanup, typed conversion for reconstruction and distance/indices conversion. Reference distance nearest tie differs; preflight verifies distance and provenance laws, exhaustive separate exact oracle verifies canonical tie."
+  },
+  "allocation_scope": "D GC bytes exclude malloc-owned result pixel payload (reported separately), runtime/allocator metadata and stacks. Work payload is conservative admitted explicit storage, not peak RSS; no zero-allocation claim. All operations here are call-local, no prepared/reuse speedup claimed.",
+  "results": [
+    {
+      "checksum": 1404250.6662510852,
+      "gc_bytes_per_round": 136928,
+      "kind": "distance",
+      "median_ms": 1.2167,
+      "result_bytes": 393216,
+      "rounds_ms": [
+        1.2167,
+        1.289,
+        1.2021,
+        1.1959,
+        1.2283
+      ],
+      "work_payload_bytes": 124424,
+      "reference_rounds_ms": [
+        0.671675,
+        0.640558,
+        0.691575,
+        0.691671,
+        0.666305
+      ],
+      "reference_median_ms": 0.671675,
+      "D_over_reference": 1.8114415453902555
+    },
+    {
+      "checksum": 3184950.0,
+      "gc_bytes_per_round": 49216,
+      "kind": "thin",
+      "median_ms": 1.5974,
+      "result_bytes": 24576,
+      "rounds_ms": [
+        1.635,
+        1.5892,
+        1.5974,
+        1.5961,
+        1.6404
+      ],
+      "work_payload_bytes": 36864,
+      "reference_rounds_ms": [
+        7.613866,
+        8.294059,
+        7.488748,
+        7.777514,
+        7.475535
+      ],
+      "reference_median_ms": 7.613866,
+      "D_over_reference": 0.20980143333229137
+    },
+    {
+      "checksum": 3922155.0,
+      "gc_bytes_per_round": 237808,
+      "kind": "cleanup",
+      "median_ms": 1.305,
+      "result_bytes": 24576,
+      "rounds_ms": [
+        1.2646,
+        1.305,
+        1.3017,
+        1.4409,
+        1.3688
+      ],
+      "work_payload_bytes": 183097,
+      "reference_rounds_ms": [
+        0.376194,
+        0.426131,
+        0.310534,
+        0.383263,
+        0.30542
+      ],
+      "reference_median_ms": 0.376194,
+      "D_over_reference": 3.468954847764717
+    },
+    {
+      "checksum": 3922155.0,
+      "gc_bytes_per_round": 168000,
+      "kind": "reconstruct",
+      "median_ms": 0.432,
+      "result_bytes": 24576,
+      "rounds_ms": [
+        0.4387,
+        0.4469,
+        0.432,
+        0.4285,
+        0.4291
+      ],
+      "work_payload_bytes": 147456,
+      "reference_rounds_ms": [
+        2.309448,
+        2.552298,
+        2.293858,
+        2.213564,
+        2.313768
+      ],
+      "reference_median_ms": 2.309448,
+      "D_over_reference": 0.18705768651210158
+    },
+    {
+      "checksum": 3922155.0,
+      "gc_bytes_per_round": 49264,
+      "kind": "morph",
+      "median_ms": 0.4026,
+      "result_bytes": 24576,
+      "rounds_ms": [
+        0.4026,
+        0.4002,
+        0.4434,
+        0.4019,
+        0.4027
+      ],
+      "work_payload_bytes": 36904,
+      "reference_rounds_ms": [
+        0.248951,
+        0.248671,
+        0.266378,
+        0.250709,
+        0.251323
+      ],
+      "reference_median_ms": 0.250709,
+      "D_over_reference": 1.6058458212509323
+    }
+  ]
+}
