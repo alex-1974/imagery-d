@@ -12,6 +12,8 @@ result can use your existing buffers or needs an independently owned raster.
 | How do I apply custom kernels or sharpen an image? | [Convolution and unsharp (develop addition)](how-to/convolution.md) |
 | Classify scalar measurements and build masks | [Thresholding](how-to/thresholding.md) |
 | Measure distances, thin and clean binary regions | [Mask topology](how-to/mask-topology.md) |
+
+| Correct RGB, apply lookup tables or colorize measurements | [Color operations (develop addition)](how-to/color-operations.md) |
 | Orient, deskew or warp an image | [Image transforms](how-to/transforming.md) |
 | How do I resize, crop a thumbnail or generate overviews? | [Resizing (develop addition)](how-to/resizing.md) |
 | How do I find the original of a cropped/edited image? | [Local matching (develop addition)](how-to/local-matching.md) |

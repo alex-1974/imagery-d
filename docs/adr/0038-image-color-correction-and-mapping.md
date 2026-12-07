@@ -44,3 +44,11 @@ Qualify neutral/achromatic/periodic hue behavior, channel/alpha/NaN preservation
 LUT cells/endpoints and scalar NoData, independent color/interpolation formulas,
 ROI/layout laws, work/result admission, DMD/LDC and lifetime probes, real archives,
 executable/rendered UFCS photo/pseudocolor examples and release performance costs.
+
+Numeric outputDomain specifies table-result units. Coverage blends those mapped
+storage values with original storage values; it does not globally normalize
+unselected/partially retained source samples. Normalized table results must be
+unit values before conversion. Plans have private constructors as well as
+private immutable fields; consumers cannot inject unvalidated table metadata.
+Hue periodicity uses the declared binary64 period 2*double(pi), including exact
+neutral copying for an integral cycle represented by that same value.

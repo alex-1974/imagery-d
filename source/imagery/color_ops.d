@@ -23,6 +23,7 @@ import color : SRgbd,LinearSRgbd,Oklabd,toLinear,toSRgb,toXyzD65,toOklab,toLinea
 import std.math : isFinite,cos,sin,fmod,PI,floor;
 import std.algorithm : min,max;
 @safe:
+private enum huePeriod=2*cast(double)PI;
 private enum supported(T)=is(T==ubyte)||is(T==ushort)||is(T==float)||is(T==double);
 private alias Status=Result!(void,RasterImageError);
 
@@ -62,6 +63,38 @@ struct ColorInput
     /// Source/output transfer; never an implicit ICC profile conversion.
     ColorTransfer transfer=ColorTransfer.srgb;
 }
+/// Compose manual correction, numeric/color LUTs and scalar display with UFCS.
+@system unittest
+{
+    import imagery.color_ops;
+    import imagery.raster_ops : ImageOperationLimits,ImageSampleDomain;
+    import imagery.threshold : ThresholdInput;
+    import raster : RasterLease,Region2D,OwnedByteResource,PlaneByteLayout,tryAdoptMallocResource,tryImportOwnedRaster;
+    import core.stdc.stdlib : malloc,free;
+    import std.exception : enforce;
+    auto memory=cast(ubyte*)malloc(4);enforce(memory !is null);
+    memory[0..4]=[ubyte(32),64,96,128];OwnedByteResource backing;
+    if(!tryAdoptMallocResource(memory,4,backing)){free(memory);enforce(false);}
+    RasterLease!ubyte source;
+    enforce(tryImportOwnedRaster!ubyte(backing,[PlaneByteLayout(0,4,4),PlaneByteLayout(1,4,4),PlaneByteLayout(2,4,4),PlaneByteLayout(3,4,4)],Region2D(0,0,1,1),source).ok);
+    const roi=Region2D(0,0,1,1);auto limits=ImageOperationLimits(4096,0);auto plans=ColorPlanLimits(4096,8192);
+    ColorCorrection correction;correction.gains=[1.1,1,.9];
+    auto correctedStatus=source.view.tryCorrectColorOwned(roi,ColorInput.init,correction,limits);
+    enforce(correctedStatus.hasValue);auto corrected=correctedStatus.value();ubyte alpha;
+    enforce(corrected.view.trySample(3,0,0,alpha)&&alpha==128);
+    double[][] table=[[0.,1.]];LutOptions options;options.inputDomain=ImageSampleDomain.normalized;options.outputDomain=ImageSampleDomain.normalized;
+    LutPlan lut;enforce(table.tryPrepareLut(options,plans,lut).hasValue);
+    bool[4] affected=[true,true,true,false];auto numeric=corrected.view.tryApplyLutOwned(roi,affected[],lut,limits);enforce(numeric.hasValue);
+    double[24] cube=0;foreach(b;0..2)foreach(g;0..2)foreach(r;0..2){const i=3*(4*b+2*g+r);cube[i]=r;cube[i+1]=g;cube[i+2]=b;}
+    ColorLutPlan colorLut;enforce(cube[].tryPrepareColorLut(2,ColorTransfer.linear,plans,colorLut).hasValue);
+    auto mapped=source.view.tryApplyColorLutOwned(roi,ColorInput.init,colorLut,ColorGamut.clip,limits);enforce(mapped.hasValue);
+    double[8] rgba=[0.,0,1,0,1,1,0,1];PalettePlan palette;enforce(rgba[].tryPreparePalette(plans,palette).hasValue);
+    ThresholdInput input;input.domain=ImageSampleDomain.normalized;
+    auto displayStatus=source.view.tryPseudocolorOwned(roi,input,palette,PseudocolorOptions.init,limits);
+    enforce(displayStatus.hasValue);auto display=displayStatus.value();float available;
+    enforce(display.view.trySample(4,0,0,available)&&available==1);
+}
+
 /// Caller-chosen linear RGB and OKLab correction; `.init` is exact identity.
 struct ColorCorrection
 {
@@ -113,7 +146,7 @@ struct LutOptions
     double upper=1;
     /// Raw input or unsigned/max and unit floating input.
     ImageSampleDomain inputDomain=ImageSampleDomain.raw;
-    /// Raw output or unsigned/max and unit floating output.
+    /// Table-result units: raw storage, or normalized values converted to unsigned/max storage.
     ImageSampleDomain outputDomain=ImageSampleDomain.raw;
     /// Finite outlier handling.
     LutOutside outside=LutOutside.clamp;
@@ -126,9 +159,13 @@ struct LutPlan
     private immutable(double)[] values;
     private size_t nodes,tables;
     private LutOptions options;
-    /// True only after successful preparation.
+    private this(immutable(double)[] data,size_t nodeCount,size_t tableCount,LutOptions policy)
+    {values=data;nodes=nodeCount;tables=tableCount;options=policy;}
+    /// Inspect plan validity.
+    /// Returns: True only after successful preparation.
     bool isValid() const pure nothrow @nogc{return nodes>=2&&tables!=0;}
-    /// Retained table payload bytes, excluding metadata/allocator overhead.
+    /// Measure retained numeric table storage.
+    /// Returns: Double payload bytes, excluding metadata/allocator overhead.
     size_t payloadBytes() const pure nothrow @nogc{return values.length*double.sizeof;}
 }
 /// Immutable copied cubic RGB table; `.init` is invalid, copies share immutable data.
@@ -137,18 +174,25 @@ struct ColorLutPlan
     private immutable(double)[] values;
     private size_t edge;
     private ColorTransfer transfer;
-    /// True only after successful preparation.
+    private this(immutable(double)[] data,size_t size,ColorTransfer working)
+    {values=data;edge=size;transfer=working;}
+    /// Inspect plan validity.
+    /// Returns: True only after successful preparation.
     bool isValid() const pure nothrow @nogc{return edge>=2;}
-    /// Retained double payload bytes, excluding metadata/allocator overhead.
+    /// Measure retained cubic table storage.
+    /// Returns: Double payload bytes, excluding metadata/allocator overhead.
     size_t payloadBytes() const pure nothrow @nogc{return values.length*double.sizeof;}
 }
 /// Immutable linear-premultiplied palette; `.init` is invalid, copies share immutable data.
 struct PalettePlan
 {
     private immutable(double)[] values;
-    /// True only after successful preparation.
+    private this(immutable(double)[] data){values=data;}
+    /// Inspect plan validity.
+    /// Returns: True only after successful preparation.
     bool isValid() const pure nothrow @nogc{return values.length>=8;}
-    /// Retained decoded RGBA payload bytes, excluding metadata/allocator overhead.
+    /// Measure retained decoded palette storage.
+    /// Returns: RGBA double payload bytes, excluding metadata/allocator overhead.
     size_t payloadBytes() const pure nothrow @nogc{return values.length*double.sizeof;}
 }
 /// Scalar range mapping; `.init` clamps [0,1] and excludes missing observations.
@@ -311,13 +355,13 @@ private struct Correction
         double[3] gained,mapped;
         foreach(i;0..3)gained[i]=rgb[i]*options.gains[i];if(!finite3(gained))return false;
         foreach(i;0..3){mapped[i]=options.offsets[i];foreach(j;0..3)mapped[i]+=options.matrix[3*i+j]*gained[j];}if(!finite3(mapped))return false;
-        if(options.saturation!=1||(options.hueRadians % (2*PI))!=0)
+        if(options.saturation!=1||(options.hueRadians % huePeriod)!=0)
         {
             // Achromatic RGB has no hue. Preserve it without a noisy matrix round trip.
             if(mapped[0]!=mapped[1]||mapped[1]!=mapped[2])
             {
                 const lab=LinearSRgbd(mapped[0],mapped[1],mapped[2]).toXyzD65.toOklab;
-                const angle=(options.hueRadians % (2*PI)),c=cos(angle),s=sin(angle);
+                const angle=(options.hueRadians % huePeriod),c=cos(angle),s=sin(angle);
                 const a=(lab.a*c-lab.b*s)*options.saturation,b=(lab.a*s+lab.b*c)*options.saturation;
                 if(!isFinite(a)||!isFinite(b)||!isFinite(lab.l))return false;
                 const changed=Oklabd(lab.l,a,b).toXyzD65.toLinearSRgb;mapped=[changed.r,changed.g,changed.b];
@@ -405,7 +449,7 @@ Result!(RasterLease!T,RasterImageError) tryCorrectColorOwned(T)(scope RasterView
     scope RasterView!ubyte validity=RasterView!ubyte.init) if(supported!T)
 {
     alias R=Result!(RasterLease!T,RasterImageError);if(!correctionOK(correction))return R.failure(RasterImageError.invalidParameter);
-    Correction op;op.options=correction;op.neutral=correction.gains==[1.,1,1]&&correction.matrix==[1.,0,0,0,1,0,0,0,1]&&correction.offsets==[0.,0,0]&&correction.saturation==1&&(correction.hueRadians % (2*PI))==0;
+    Correction op;op.options=correction;op.neutral=correction.gains==[1.,1,1]&&correction.matrix==[1.,0,0,0,1,0,0,0,1]&&correction.offsets==[0.,0,0]&&correction.saturation==1&&(correction.hueRadians % huePeriod)==0;
     return renderColor(source,roi,input,op,limits,missing,coverage,validity);
 }
 /// Preserve alpha and choose RGB roles explicitly when correcting a borrowed image.

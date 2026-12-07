@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULTS = ("README.md", "docs/tutorial/levels.md", "docs/how-to/features.md",
-            "docs/how-to/migrate-0.5.md", "docs/how-to/ufcs-and-ranges.md", "docs/how-to/raster-operators.md", "docs/how-to/resizing.md", "docs/how-to/convolution.md", "docs/how-to/thresholding.md", "docs/how-to/transforming.md", "docs/how-to/mask-topology.md")
+            "docs/how-to/migrate-0.5.md", "docs/how-to/ufcs-and-ranges.md", "docs/how-to/raster-operators.md", "docs/how-to/resizing.md", "docs/how-to/convolution.md", "docs/how-to/thresholding.md", "docs/how-to/transforming.md", "docs/how-to/mask-topology.md", "docs/how-to/color-operations.md")
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("documents", nargs="*", default=list(DEFAULTS))
 parser.add_argument("--compiler", default=os.environ.get("DC", "dmd"))

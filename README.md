@@ -103,7 +103,8 @@ For configurable spatial kernels and channel/luminance sharpening, see
 [convolution and unsharp](docs/how-to/convolution.md).
 For scalar fixed/Otsu/adaptive masks and connected-component composition, see
 [thresholding](docs/how-to/thresholding.md). For distances, thinning, reconstruction
-and component cleanup, see [binary region analysis](docs/how-to/mask-topology.md).
+and component cleanup, see [binary region analysis](docs/how-to/mask-topology.md). For manual RGB gains/mixing, immutable
+LUTs and scalar palettes, see [color operations](docs/how-to/color-operations.md).
 For edited-image original search, see [local matching](docs/how-to/local-matching.md).
 Its optional `opencv` configuration requires a caller-installed native runtime;
 descriptor import and pair matching also work without that dependency.

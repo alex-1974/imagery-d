@@ -7,6 +7,10 @@
 - Add `imagery.mask_topology`: typed byte masks with separate availability,
   anisotropic Euclidean distances and exact nearest-seed ties, Guo–Hall thinning,
   component/hole cleanup, marker reconstruction and sparse binary footprints.
+
+- Add `imagery.color_ops`: caller-chosen linear RGB gains/mixing and OKLab
+  hue/chroma correction, immutable numeric/3D LUTs and scalar pseudocolor with
+  separate validity; alpha and unrelated planes retain their exact storage.
 - Add `imagery.transform`: exact image orientations and metadata geometry,
   explicit affine/projective canvases, rotation, target-region rendering and
   bounded reconstruction with shared resize color/alpha policies (#240).

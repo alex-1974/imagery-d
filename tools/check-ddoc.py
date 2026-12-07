@@ -228,6 +228,8 @@ def check_example_pages(site):
         'mask_topology/trySkeletonizeOwned': 'Skeleton output keeps validity',
         'mask_topology/tryReconstructMaskOwned': 'Keep marker/mask roles',
         'mask_topology/tryMaskMorphologyOwned': 'Declare a sparse cross',
+
+        'color_ops/ColorInput': 'Compose manual correction',
         'transform/tryOrientOwned': 'Orient a borrowed raster',
         'transform/tryPrepareWarp': 'Prepare identity geometry',
         'transform/tryWarpOwned': 'Reuse geometry and scratch',
@@ -298,6 +300,8 @@ def check_ufcs_example_pages(site, examples=None):
             'mask_topology/trySkeletonizeOwned': ['RasterView!ubyte.init.trySkeletonizeOwned('],
             'mask_topology/tryReconstructMaskOwned': ['source.tryReconstructMaskOwned('],
             'mask_topology/tryMaskMorphologyOwned': ['RasterView!ubyte.init.tryMaskMorphologyOwned('],
+
+            'color_ops/ColorInput': ['source.view.tryCorrectColorOwned(', 'corrected.view.tryApplyLutOwned(', 'source.view.tryApplyColorLutOwned(', 'source.view.tryPseudocolorOwned('],
             'transform/tryOrientOwned': ['RasterView!ubyte.init.tryOrientOwned('],
             'transform/tryPrepareWarp': ['request.tryPrepareWarp('],
             'transform/tryWarpOwned': ['source.view.tryWarpOwned('],

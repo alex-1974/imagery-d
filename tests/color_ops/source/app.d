@@ -51,6 +51,9 @@ private void contracts(T)() @safe
     foreach(y;0..2)foreach(x;0..3){set(source,0,x,y,cast(T)(.2*scale));set(source,1,x,y,cast(T)(.4*scale));set(source,2,x,y,cast(T)(.6*scale));}
     auto neutral=source.view.tryCorrectColorOwned(roi,ColorInput.init,ColorCorrection.init,limits());enforce(neutral.hasValue);auto copied=neutral.value();
     foreach(c;0..4)foreach(y;0..2)foreach(x;0..3)enforce(get(source.view,c,x,y)==get(copied.view,c,x,y));
+    ColorCorrection periodic;periodic.hueRadians=2*cast(double)PI;
+    auto cycle=source.view.tryCorrectColorOwned(roi,ColorInput.init,periodic,limits());enforce(cycle.hasValue);auto cycled=cycle.value();
+    foreach(c;0..4)foreach(y;0..2)foreach(x;0..3)enforce(get(source.view,c,x,y)==get(cycled.view,c,x,y));
     ColorCorrection correction;correction.gains=[1.2,1,.8];
     auto changed=source.view.tryCorrectColorOwned(roi,ColorInput.init,correction,limits());enforce(changed.hasValue);auto corrected=changed.value();
     foreach(y;0..2)foreach(x;0..3)enforce(get(corrected.view,3,x,y)==get(source.view,3,x,y));

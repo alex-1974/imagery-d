@@ -26,3 +26,7 @@ tools/research-image-expansions.py export-ignore
 tools/verify-mask-topology.py export-ignore
 tools/benchmark-mask-topology.py export-ignore
 tools/verify-mask-topology-archive.sh export-ignore
+
+# Color qualification drivers are repository evidence.
+tools/verify-color-ops.py export-ignore
+tools/verify-color-ops-archive.sh export-ignore
