@@ -18,3 +18,6 @@ docs/benchmarks/local-matching/*.json linguist-generated=true
 tests/corpus/local-matching-photo-v1.json linguist-generated=true
 tests/corpus/local-matching-ci-v1.json linguist-generated=true
 docs/benchmarks/resize-performance/*.json linguist-generated=true
+
+# Optional numerical research driver is not a consumer runtime tool.
+tools/research-image-expansions.py export-ignore

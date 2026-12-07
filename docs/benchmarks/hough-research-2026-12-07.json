@@ -1,0 +1,383 @@
+{
+  "date": "2026-12-07",
+  "baseline": "be828ae9ef6198357f8575f3c1a2d002e1e301ef",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "skimage": "0.26.0",
+  "python": "3.14.8",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, background/thermal movement not controlled",
+  "warmups": 3,
+  "measured_rounds": 5,
+  "memory_scope": "Python traced peak may omit C/native allocations. Process highwater RSS includes interpreter, inputs, imports and earlier cases; it is a conservative process observation, not per-call scratch or an enforceable native budget.",
+  "results": [
+    {
+      "kind": "line",
+      "size": [
+        128,
+        128
+      ],
+      "retained_fraction": 1.0,
+      "noise_density": 0.0,
+      "missing_band": false,
+      "theta_bins": 360,
+      "rho_quantum_pixels": 1,
+      "threshold_fraction": 0.35,
+      "estimates": [
+        [
+          0.0,
+          80.0
+        ],
+        [
+          -1.5707963267948966,
+          -32.0
+        ]
+      ],
+      "ground_truth_errors": [
+        {
+          "angle_degrees": 0.0,
+          "rho_pixels": 0.0
+        },
+        {
+          "angle_degrees": 0.0,
+          "rho_pixels": 0.0
+        }
+      ],
+      "false_peaks": 0,
+      "accumulator_bytes": 1051200,
+      "confidence": "vote count, not a probability; masked denominator is not renormalized",
+      "rounds_ms": [
+        0.281421,
+        0.278936,
+        0.276901,
+        0.32337,
+        0.277757
+      ],
+      "median_ms": 0.278936,
+      "python_traced_peak_bytes": 1065200,
+      "process_highwater_rss_bytes": 105132032,
+      "result_array_bytes": 1057000
+    },
+    {
+      "kind": "circle",
+      "size": [
+        128,
+        128
+      ],
+      "retained_fraction": 1.0,
+      "noise_density": 0.0,
+      "missing_band": false,
+      "radii": [
+        12,
+        18,
+        24
+      ],
+      "threshold_fraction": 0.25,
+      "estimates": [
+        [
+          70,
+          64,
+          18,
+          0.9999999999999987
+        ]
+      ],
+      "ground_truth_errors": [
+        [
+          0.0,
+          0
+        ]
+      ],
+      "false_peaks": 0,
+      "accumulator_bytes": 393216,
+      "confidence": "fraction of full discrete circle perimeter, not mask-adjusted probability",
+      "rounds_ms": [
+        0.154724,
+        0.162138,
+        0.156737,
+        0.153379,
+        0.153268
+      ],
+      "median_ms": 0.154724,
+      "python_traced_peak_bytes": 404584,
+      "process_highwater_rss_bytes": 112119808,
+      "result_array_bytes": 393216
+    },
+    {
+      "kind": "line",
+      "size": [
+        128,
+        128
+      ],
+      "retained_fraction": 0.5,
+      "noise_density": 0.01,
+      "missing_band": false,
+      "theta_bins": 360,
+      "rho_quantum_pixels": 1,
+      "threshold_fraction": 0.35,
+      "estimates": [
+        [
+          0.0,
+          80.0
+        ],
+        [
+          -1.5707963267948966,
+          -32.0
+        ]
+      ],
+      "ground_truth_errors": [
+        {
+          "angle_degrees": 0.0,
+          "rho_pixels": 0.0
+        },
+        {
+          "angle_degrees": 0.0,
+          "rho_pixels": 0.0
+        }
+      ],
+      "false_peaks": 0,
+      "accumulator_bytes": 1051200,
+      "confidence": "vote count, not a probability; masked denominator is not renormalized",
+      "rounds_ms": [
+        0.308878,
+        0.283675,
+        0.319132,
+        0.28822,
+        0.276105
+      ],
+      "median_ms": 0.28822,
+      "python_traced_peak_bytes": 1065712,
+      "process_highwater_rss_bytes": 112578560,
+      "result_array_bytes": 1057000
+    },
+    {
+      "kind": "circle",
+      "size": [
+        128,
+        128
+      ],
+      "retained_fraction": 0.5,
+      "noise_density": 0.01,
+      "missing_band": false,
+      "radii": [
+        12,
+        18,
+        24
+      ],
+      "threshold_fraction": 0.25,
+      "estimates": [
+        [
+          70,
+          64,
+          18,
+          0.39423076923076944
+        ],
+        [
+          105,
+          70,
+          18,
+          0.10576923076923075
+        ]
+      ],
+      "ground_truth_errors": [
+        [
+          0.0,
+          0
+        ],
+        [
+          35.510561809129406,
+          0
+        ]
+      ],
+      "false_peaks": 1,
+      "accumulator_bytes": 393216,
+      "confidence": "fraction of full discrete circle perimeter, not mask-adjusted probability",
+      "rounds_ms": [
+        0.240631,
+        0.238623,
+        0.387923,
+        0.238804,
+        0.237203
+      ],
+      "median_ms": 0.238804,
+      "python_traced_peak_bytes": 406680,
+      "process_highwater_rss_bytes": 113364992,
+      "result_array_bytes": 393216
+    },
+    {
+      "kind": "line",
+      "size": [
+        128,
+        128
+      ],
+      "retained_fraction": 0.25,
+      "noise_density": 0.02,
+      "missing_band": true,
+      "theta_bins": 360,
+      "rho_quantum_pixels": 1,
+      "threshold_fraction": 0.35,
+      "estimates": [
+        [
+          0.0,
+          80.0
+        ],
+        [
+          -1.5707963267948966,
+          -32.0
+        ],
+        [
+          -0.12217304763960302,
+          78.0
+        ],
+        [
+          1.0122909661567112,
+          100.0
+        ]
+      ],
+      "ground_truth_errors": [
+        {
+          "angle_degrees": 0.0,
+          "rho_pixels": 0.0
+        },
+        {
+          "angle_degrees": 0.0,
+          "rho_pixels": 0.0
+        }
+      ],
+      "false_peaks": 2,
+      "accumulator_bytes": 1051200,
+      "confidence": "vote count, not a probability; masked denominator is not renormalized",
+      "rounds_ms": [
+        0.357773,
+        0.358113,
+        0.361925,
+        0.359845,
+        0.356097
+      ],
+      "median_ms": 0.358113,
+      "python_traced_peak_bytes": 1066720,
+      "process_highwater_rss_bytes": 113688576,
+      "result_array_bytes": 1057000
+    },
+    {
+      "kind": "circle",
+      "size": [
+        128,
+        128
+      ],
+      "retained_fraction": 0.25,
+      "noise_density": 0.02,
+      "missing_band": true,
+      "radii": [
+        12,
+        18,
+        24
+      ],
+      "threshold_fraction": 0.25,
+      "estimates": [
+        [
+          70,
+          64,
+          18,
+          0.17307692307692302
+        ],
+        [
+          98,
+          72,
+          12,
+          0.11111111111111113
+        ],
+        [
+          95,
+          50,
+          12,
+          0.11111111111111113
+        ],
+        [
+          110,
+          29,
+          12,
+          0.11111111111111113
+        ],
+        [
+          29,
+          77,
+          12,
+          0.09722222222222224
+        ]
+      ],
+      "ground_truth_errors": [
+        [
+          0.0,
+          0
+        ],
+        [
+          29.120439557122072,
+          6
+        ],
+        [
+          28.653097563788805,
+          6
+        ],
+        [
+          53.150729063673246,
+          6
+        ],
+        [
+          43.01162633521314,
+          6
+        ]
+      ],
+      "false_peaks": 4,
+      "accumulator_bytes": 393216,
+      "confidence": "fraction of full discrete circle perimeter, not mask-adjusted probability",
+      "rounds_ms": [
+        0.293537,
+        0.292112,
+        0.296708,
+        0.290724,
+        0.290951
+      ],
+      "median_ms": 0.292112,
+      "python_traced_peak_bytes": 408136,
+      "process_highwater_rss_bytes": 113688576,
+      "result_array_bytes": 393216
+    },
+    {
+      "kind": "line-negative-control",
+      "scene": "empty",
+      "peaks": 0,
+      "false_peaks": 0,
+      "maximum_votes": 0,
+      "ground_truth_shapes": 0
+    },
+    {
+      "kind": "circle-negative-control",
+      "scene": "empty",
+      "peaks": 0,
+      "false_peaks": 0,
+      "maximum_votes": 0.0,
+      "ground_truth_shapes": 0
+    },
+    {
+      "kind": "line-negative-control",
+      "scene": "noise-only",
+      "peaks": 8,
+      "false_peaks": 8,
+      "maximum_votes": 8,
+      "ground_truth_shapes": 0
+    },
+    {
+      "kind": "circle-negative-control",
+      "scene": "noise-only",
+      "peaks": 5,
+      "false_peaks": 5,
+      "maximum_votes": 0.09722222222222224,
+      "ground_truth_shapes": 0
+    }
+  ],
+  "memory_observation": "Tracing is a separate extra call after the timed rounds; it does not contaminate latency."
+}

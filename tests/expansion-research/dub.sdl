@@ -1,0 +1,4 @@
+name "imagery-research-baseline"
+targetType "executable"
+dependency "imagery-d" path="../.."
+subConfiguration "imagery-d" "no-io"

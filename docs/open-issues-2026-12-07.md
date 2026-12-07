@@ -8,21 +8,21 @@ qualified PRs; this task does not itself assign a release or promote main.
 
 | Issue | Required result | Current state |
 | --- | --- | --- |
-| #240 | Exact orientation, rotation, affine/projective grids and sampling | Implemented and locally qualified; exact-head hosted integration pending |
+| #240 | Exact orientation, rotation, affine/projective grids and sampling | Integrated through #269 as f567b25; all five PR and four push workflows pass |
 | #243 | Distances, skeletons, cleanup, reconstruction, footprints | Implemented in isolated mask-topology branch; reference/precision qualification in progress |
 | #244 | Ordered contours, holes, isolines and bounded simplification | Pending; follows mask topology |
 | #245 | Image-level color corrections, channel mixing, 1D/3D LUTs, pseudocolor | Pending |
 | #246 | Deterministic marker-controlled watershed | Pending; follows distance/marker consumer |
-| #247 | Reproducible restoration quality/cost decisions | Measured candidates; evidence-based research disposition pending |
-| #249 | Separate line/circle Hough decisions with exact controls | Measured candidates; evidence-based research disposition pending |
-| #250 | Flow quality/cost and validity/confidence decision | Measured candidates; evidence-based research disposition pending |
+| #247 | Reproducible restoration quality/cost decisions | Measured and documented; defer/reject dispositions in docs/research/image-expansion-decisions-2026-12-07.md; integration pending |
+| #249 | Separate line/circle Hough decisions with exact controls | Measured and documented; defer/reject dispositions in docs/research/image-expansion-decisions-2026-12-07.md; integration pending |
+| #250 | Flow quality/cost and validity/confidence decision | Measured and documented; defer/reject dispositions in docs/research/image-expansion-decisions-2026-12-07.md; integration pending |
 | #74 | Multi-subscriber retained-resource accounting experiment and decision | Pending; no foreign refcount API assumption |
 | #145 | Released decoder and real Dunia metadata handoff | Recheck dependency and deployed consumer |
 | #146 | Complete satellite/orthophoto consumer pipeline | Locate and exercise real consumer |
 | #187 | Reviewed scenes and shared multi-tool acceptance | Locate existing scenes/reviews; do not invent manual approval |
 | #181 | Close feature-program umbrella after #187 acceptance | Dependency on #187 |
 | #16 | Confirm workspace-wide compiler matrix rollout | Audit sibling repositories and evidence |
-| #220 | Unfamiliar-reader documentation review and corrections | Perform actual review; author audit alone does not close it |
+| #220 | Unfamiliar-reader documentation review and corrections | Two authorized unfamiliar-reader agents reviewing separate API areas; findings pending |
 | #237 | Core-feature umbrella with composed consumers | Depends on #240 and #243–#246 |
 
 Implementations must retain the shared channel/domain/alpha/validity, ownership,
