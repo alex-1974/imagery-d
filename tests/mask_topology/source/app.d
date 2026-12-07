@@ -136,20 +136,29 @@ private void benchmark()
         foreach(round;0..8)
         {
             GC.collect();const before=GC.stats.allocatedInCurrentThread;const start=MonoTime.currTime;
-            auto result=operation();enforce(result.hasValue);auto owner=result.value();
+            auto result=operation(limits());enforce(result.hasValue);auto owner=result.value();
             const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;
             const used=GC.stats.allocatedInCurrentThread-before;
             if(round>=3){times~=elapsed;allocated+=used;}
             if(round==7){output=serialized(result);foreach(c;0..owner.view.planeCount)foreach(y;0..h)foreach(x;0..w)checksum+=get(owner.view,c,x,y);}
         }
+        // Discover the exact admitted work cap outside timing. This also checks
+        // both sides of each data-dependent cleanup admission boundary.
+        size_t low=0,high=64_000_000;
+        while(low<high)
+        {
+            const mid=low+(high-low)/2;auto cap=limits();cap.maxWorkBytes=mid;
+            auto probe=operation(cap);if(probe.hasValue)high=mid;else {enforce(probe.error()==RasterImageError.budgetExceeded);low=mid+1;}
+        }
+        work=low;
         JSONValue record;record["kind"]=JSONValue(kind);record["rounds_ms"]=JSONValue(times);times.sort;record["median_ms"]=JSONValue(times[2]);
         record["gc_bytes_per_round"]=JSONValue(allocated/5);record["work_payload_bytes"]=JSONValue(work);record["result_bytes"]=JSONValue(kind=="distance"?n*32:n*2);record["checksum"]=JSONValue(checksum);record["output"]=output;return record;
     }
-    records~=measure("distance",(){return source.view.tryDistanceTransformOwned(roi,input,DistanceOptions(2,1),limits());},2*n+8*n+h*size_t.sizeof+(h+1)*size_t.sizeof);
-    records~=measure("thin",(){return source.view.trySkeletonizeOwned(roi,input,limits());},3*n);
-    records~=measure("cleanup",(){return source.view.tryCleanMaskOwned(roi,input,cleanup,limits());},7*n+1+componentScratchBytes(n));
-    records~=measure("reconstruct",(){return marker.view.tryReconstructMaskOwned(source.view,roi,input,input,MaskReconstruction.dilation,MaskConnectivity.eight,limits());},n*(4+size_t.sizeof));
-    records~=measure("morph",(){return source.view.tryMaskMorphologyOwned(roi,input,offsets[],MaskMorphology.opening,limits());},3*n+offsets.length*MaskOffset.sizeof);
+    records~=measure("distance",(ImageOperationLimits cap){return source.view.tryDistanceTransformOwned(roi,input,DistanceOptions(2,1),cap);},2*n+8*n+h*size_t.sizeof+(h+1)*size_t.sizeof);
+    records~=measure("thin",(ImageOperationLimits cap){return source.view.trySkeletonizeOwned(roi,input,cap);},3*n);
+    records~=measure("cleanup",(ImageOperationLimits cap){return source.view.tryCleanMaskOwned(roi,input,cleanup,cap);},7*n+1+componentScratchBytes(n));
+    records~=measure("reconstruct",(ImageOperationLimits cap){return marker.view.tryReconstructMaskOwned(source.view,roi,input,input,MaskReconstruction.dilation,MaskConnectivity.eight,cap);},n*(4+size_t.sizeof));
+    records~=measure("morph",(ImageOperationLimits cap){return source.view.tryMaskMorphologyOwned(roi,input,offsets[],MaskMorphology.opening,cap);},3*n+offsets.length*MaskOffset.sizeof);
     writeln(JSONValue(records));
 }
 void main(string[] args)

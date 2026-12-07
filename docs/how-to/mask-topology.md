@@ -146,7 +146,10 @@ a size_t queue to four byte snapshots. Footprints use three byte planes plus
 their offset snapshot.
 
 Cleanup reuses the established canonical component engine, including its
-conservative provisional-label storage and statistics machinery. This may need
+conservative provisional-label storage and statistics machinery. A horizontal
+candidate-run count bounds provisional labels before each pass; holes are
+recounted after object removal. This avoids reserving a full statistics record
+for every pixel when a mask has broad solid regions. This may need
 substantially more work memory than a specialized count-only routine. Neutral
 cleanup avoids component work. Neither work nor result caps include metadata,
 allocator overhead, inputs, unreachable GC blocks or independent previous

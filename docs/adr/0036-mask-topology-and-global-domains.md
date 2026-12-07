@@ -48,8 +48,7 @@ dynamic payload admission (not an RSS promise).
 Reference: [Felzenszwalb and Huttenlocher, Distance Transforms of Sampled Functions](https://cs.brown.edu/people/pfelzens/papers/dt-final.pdf).
 
 Hole/component cleanup reuses canonical connected-component labeling where its
-callback/storage contract is applicable. Queue flood is shared by reconstruction
-and bounded component collection, not a new general graph engine. Footprints
+callback/storage contract is applicable. Reconstruction uses a bounded queue flood, not a new general graph engine. Footprints
 declare integer offsets and operation/reflection conventions. Outside values,
 NoData barriers, connectivity, canonical empty/full behavior and cancellation
 must be documented per operation; no alpha interpretation is inferred.
@@ -60,3 +59,16 @@ owned pixels, not metadata/stack/allocator/RSS. Returned failures publish no
 partial owner; input remains stable and unchanged. Allocation and cancellation
 callback exceptions propagate. Independent geometric/reference cases, topology
 laws, external consumers, DMD/LDC, archives and normal-release costs are required.
+
+Normal-release qualification exposed material cleanup cost from reserving a
+complete component-statistics node for every pixel. Each candidate horizontal
+run can introduce at most one provisional label because later pixels always
+have a matching left neighbor. Count those runs before each pass and pass that
+bound to the unchanged component engine; recount holes after object removal.
+This preserves canonical labels/statistics and removes unjustified per-pixel
+node initialization for solid masks. Checkerboards still admit their full run
+count. No heuristic label cap or incomplete fallback is introduced.
+
+The frontend-2.111 tiny-hypot defect uses the shared TC-0004 self-expiring gate;
+frontend 2.112 and newer use native hypot. Numeric distance and exact nearest
+classification remain distinct, independently tested contracts.

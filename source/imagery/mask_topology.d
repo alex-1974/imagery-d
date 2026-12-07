@@ -31,6 +31,33 @@ struct MaskInput
     /// Nonzero availability plane, or size_t.max for no internal availability plane.
     size_t validityPlane=size_t.max;
 }
+/// Compose owned mask operations with UFCS and retain validity independently.
+@system unittest
+{
+    import core.stdc.stdlib : malloc,free;
+    import std.exception : enforce;
+    import raster : OwnedByteResource,PlaneByteLayout,tryAdoptMallocResource,tryImportOwnedRaster;
+    auto memory=cast(ubyte*)malloc(9);enforce(memory !is null);
+    memory[0..9]=[ubyte(0),0,0,0,255,255,0,255,255];
+    OwnedByteResource bytes;
+    if(!tryAdoptMallocResource(memory,9,bytes)){free(memory);enforce(false);}
+    RasterLease!ubyte source;
+    enforce(tryImportOwnedRaster!ubyte(bytes,[PlaneByteLayout(0,3,1)],Region2D(0,0,3,3),source).ok);
+    const roi=Region2D(0,0,3,3);auto limits=ImageOperationLimits(4096,65536);
+    auto cleanedStatus=source.view.tryCleanMaskOwned(roi,MaskInput.init,MaskCleanupOptions.init,limits);
+    enforce(cleanedStatus.hasValue);auto cleaned=cleanedStatus.value();const input=MaskInput(0,1);
+    auto distanceStatus=cleaned.view.tryDistanceTransformOwned(roi,input,DistanceOptions(2,1),limits);
+    enforce(distanceStatus.hasValue);auto distance=distanceStatus.value();double radius,available;
+    enforce(distance.view.trySample(DistancePlane.distance,1,1,radius)&&radius==1);
+    enforce(distance.view.trySample(DistancePlane.validity,1,1,available)&&available==1);
+    auto skeleton=cleaned.view.trySkeletonizeOwned(roi,input,limits);enforce(skeleton.hasValue);
+    MaskOffset[1] center=[MaskOffset(0,0)];
+    auto morphology=cleaned.view.tryMaskMorphologyOwned(roi,input,center[],MaskMorphology.dilate,limits);enforce(morphology.hasValue);
+    auto reconstruction=cleaned.view.tryReconstructMaskOwned(cleaned.view,roi,input,input,MaskReconstruction.dilation,MaskConnectivity.eight,limits);enforce(reconstruction.hasValue);
+    source=RasterLease!ubyte.init;
+    enforce(distance.view.trySample(DistancePlane.distance,0,0,radius)&&radius==0);
+}
+
 /// Neighborhood for connected binary operations; `.init` is four-connected.
 enum MaskConnectivity : ubyte
 {
@@ -468,16 +495,32 @@ private Status cleanupComponents(ref Domain domain,MaskCleanupOptions options,sc
     const n=domain.length,roi=domain.roi;
     if(n>=uint.max)return Status.failure(RasterImageError.budgetExceeded);
     size_t base=0;if(!addBytes(base,n,2+uint.sizeof)||!addBytes(base,n+1,1))return Status.failure(RasterImageError.invalidParameter);
-    size_t scratch;
-    try {scratch=componentScratchBytes(cast(uint)n);}
-    catch(ComponentFailure error){return Status.failure(RasterImageError.budgetExceeded);}
-    if(base>limits.maxWorkBytes||scratch>limits.maxWorkBytes-base)return Status.failure(RasterImageError.budgetExceeded);
+    if(base>limits.maxWorkBytes)return Status.failure(RasterImageError.budgetExceeded);
     auto labels=new uint[n];auto keep=new ubyte[n+1];
     auto values=domain.value,available=domain.valid;
     foreach(pass;0..2)
     {
         const holes=pass==1;
         if((!holes&&options.minObjectPixels<=1)||(holes&&!options.maxHolePixels))continue;
+        // Each candidate horizontal run can introduce at most one provisional
+        // label: every later pixel has the matching candidate immediately left.
+        // Recount after object removal, since that changes background runs.
+        uint runLimit=0;
+        foreach(y;0..roi.height)
+        {
+            if(cancelled(limits))return Status.failure(RasterImageError.cancelled);
+            bool previous=false;
+            foreach(x;0..roi.width)
+            {
+                const i=y*roi.width+x;const member=available[i]&&(holes?!values[i]:values[i]!=0);
+                if(member&&!previous)++runLimit;previous=member;
+            }
+        }
+        if(!runLimit)continue;
+        size_t scratch;
+        try {scratch=componentScratchBytes(runLimit);}
+        catch(ComponentFailure error){return Status.failure(RasterImageError.budgetExceeded);}
+        if(scratch>limits.maxWorkBytes-base)return Status.failure(RasterImageError.budgetExceeded);
         labels[]=0;keep[]=0;
         ComponentReader reader=(Region2D row,scope ComponentSample[] output) @safe
         {
@@ -494,7 +537,7 @@ private Status cleanupComponents(ref Domain domain,MaskCleanupOptions options,sc
         bool inQuery=false;
         try
         {
-            labelComponents(roi,reader,store,policy,cast(uint)n,256,
+            labelComponents(roi,reader,store,policy,runLimit,256,
                 (ComponentStatistics stats) @safe
                 {
                     const border=stats.bounds.x==roi.x||stats.bounds.y==roi.y||
@@ -541,7 +584,7 @@ Returns: Independently owned 0/255 value/validity planes or an error without a
 partial owner. Object removal happens first; hole filling sees that result.
 Neutral options copy available membership. Unavailable centers remain 0/0.
 Working storage includes byte snapshots, labels/decisions and the existing
-component engine's conservative per-pixel provisional-label capacity. It excludes
+component engine's conservative per-horizontal-run provisional-label capacity. It excludes
 metadata, scalar stack, allocator overhead and total-process/RSS memory. Source
 is unchanged; keep all backing stable throughout the synchronous call.
 Throws: Allocation and cancellation-query exceptions propagate. Component
