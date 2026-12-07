@@ -133,7 +133,9 @@ errors still fail. Alpha does not stand in for either mask.
 Pseudocolor instead uses binary application membership: any nonzero byte selects
 one complete measurement. ThresholdMissing excludes missing/nonfinite/domain-invalid
 measurements or rejects them. Coordinate outliers clamp or fail separately.
-Palettes contain finite unit straight-sRGB RGBA, but interpolate in
+Palette stops are uniformly spaced in measurement units: entry zero is at
+`lower`, entry N-1 at `upper`; arbitrary per-entry stop coordinates are not
+accepted. Palettes contain finite unit straight-sRGB RGBA, but interpolate in
 linear-premultiplied light. Results have five float planes: straight-sRGB RGBA,
 then 0/1 availability. Missing/unselected cells are five zeros. Valid zero alpha
 has zero RGBA and availability one; its color does not leak into adjacent stops.

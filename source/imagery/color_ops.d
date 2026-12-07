@@ -196,6 +196,8 @@ struct PalettePlan
     size_t payloadBytes() const pure nothrow @nogc{return values.length*double.sizeof;}
 }
 /// Scalar range mapping; `.init` clamps [0,1] and excludes missing observations.
+/// Palette entries are uniformly spaced: first at lower, last at upper.
+/// Arbitrary per-entry stop coordinates are not accepted.
 struct PseudocolorOptions
 {
     /// Finite scalar lower endpoint in the ThresholdInput measurement units.
@@ -311,6 +313,8 @@ Result!(void,RasterImageError) tryPrepareColorLut(scope const(double)[] values,s
 
 /++
 Prepare finite unit straight-sRGB RGBA entries for scalar pseudocolor.
+Entries are uniformly spaced over the application range: first at lower, last
+at upper; intermediate stops divide that measurement interval equally.
 Params:
     rgba = Flat RGBA quadruples, 2..65536 entries, each component finite [0,1].
     limits = Decoded immutable and conservative construction payload admission.
@@ -426,7 +430,10 @@ private auto renderColor(T,Op)(scope RasterView!T source,Region2D roi,ColorInput
 
 /++
 Apply caller-chosen white-balance gains, channel mixing and OKLab hue/chroma correction.
+See the $(LINK2 ColorInput.html, complete successful owned/UFCS example) for
+checked owner extraction and composition.
 Params:
+    T = Source sample type: ubyte, ushort, float or double.
     source = Stable typed straight RGB raster; unrelated planes are copied bit-for-bit.
     roi = Nonempty output region in full-source pixel coordinates; owned result starts at zero.
     input = Three distinct RGB roles and sRGB/linear transfer; unsigned/max or unit floating color.
@@ -461,7 +468,10 @@ Result!(RasterLease!T,RasterImageError) tryCorrectColorOwned(T)(scope RasterView
 
 /++
 Apply a prepared 3D RGB table with trilinear interpolation in its declared working space.
+See the $(LINK2 ColorInput.html, complete successful owned/UFCS example) for
+checked owner extraction and composition.
 Params:
+    T = Source sample type: ubyte, ushort, float or double.
     source = Stable straight RGB typed view; alpha/unrelated planes copied exactly.
     roi = Complete point-operation output ROI, in source coordinates; output starts at zero.
     input = Explicit RGB roles and source/output transfer, unsigned/max or unit floating.
@@ -494,7 +504,10 @@ Result!(RasterLease!T,RasterImageError) tryApplyColorLutOwned(T)(scope RasterVie
 
 /++
 Map explicitly selected numeric planes through one shared or per-plane table.
+See the $(LINK2 ColorInput.html, complete successful owned/UFCS example) for
+checked owner extraction and composition.
 Params:
+    T = Source sample type: ubyte, ushort, float or double.
     source = Stable u8/u16/f32/f64 raster; active numeric observations must be finite.
     roi = Nonempty full-source ROI; owned result starts at zero.
     affected = Exactly one flag per source plane; alpha changes only when explicitly selected.
@@ -562,7 +575,10 @@ Result!(RasterLease!T,RasterImageError) tryApplyLutOwned(T)(scope RasterView!T s
 
 /++
 Colorize an explicit scalar measurement with a linear-premultiplied palette.
+See the $(LINK2 ColorInput.html, complete successful owned/UFCS example) for
+checked owner extraction and composition.
 Params:
+    T = Source sample type: ubyte, ushort, float or double.
     source = Stable typed numeric or declared straight-RGB-luminance source.
     roi = Output ROI in full-source coordinates; result starts at zero.
     input = ThresholdInput measurement roles/units, not inferred bands.
@@ -572,7 +588,8 @@ Params:
     application = Optional full-source binary byte selection; any nonzero value participates without grading.
     validity = Optional full-source input availability, separate from selection/alpha.
 Returns: Independent float owner with normalized straight-sRGB R,G,B,A and 0/1
-validity at indices 0..4, or error without partial owner. Unselected/excluded
+validity at indices 0..4, or error without partial owner. Palette stops are
+uniformly spaced in the declared measurement interval, from lower to upper. Unselected/excluded
 measurements emit five zeros. Valid transparent output emits zero RGBA and
 validity one. Interpolation blends premultiplied linear RGB and alpha, then
 unpremultiplies positive alpha and encodes sRGB. Source stays unchanged; all
