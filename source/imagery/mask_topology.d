@@ -184,7 +184,7 @@ private struct DistanceGeometry
     }
 }
 private ulong delta(size_t a,size_t b) pure nothrow @nogc{return a>b?a-b:b-a;}
-private double physicalHypot(double x,double y) pure nothrow @nogc
+package(imagery) double physicalHypot(double x,double y) pure nothrow @nogc
 {
     static if(__VERSION__==2111)
     {

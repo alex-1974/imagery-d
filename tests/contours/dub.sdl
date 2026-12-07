@@ -1,0 +1,13 @@
+name "imagery-contour-consumer"
+targetType "executable"
+dependency "imagery-d" path="../.."
+configuration "application" {
+ subConfiguration "imagery-d" "no-io"
+}
+configuration "geometry" {
+ subConfiguration "imagery-d" "geometry"
+ versions "ContourGeometryTest"
+}
+buildType "optimized-checks" {
+ buildOptions "optimize" "inline" "debugInfo"
+}

@@ -500,3 +500,10 @@ and cubic color lookup tables, and scalar/luminance pseudocolor. It reuses
 color-d for RGB/OKLab conversions and existing measurement/owner/error boundaries.
 Input profiles, automatic illuminant estimation, codec handling and application
 metadata remain explicitly outside these point operations.
+
+
+The develop implementation of #244 adds ordered binary/label pixel-cell rings,
+scalar level curves and an optional published geo-d geometry adapter. Immutable
+geometry records source coordinates, labels, holes and source hierarchy; explicit
+whole-domain, budget and validity contracts avoid claiming preserved polygon
+mesh topology after approximate simplification. See the contour guide/ADR 0037.

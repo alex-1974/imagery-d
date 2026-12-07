@@ -30,8 +30,9 @@ bounded caller-capped path/edge work and cooperative cancellation.
 Scalar isolines use marching squares on pixel centers, strict/inclusive high
 classification and explicit four/eight-connected high saddle policy. Missing
 four-corner cells are omitted, so lines can end at domain/unknown boundaries.
-Shared edge IDs join curves without approximate coordinate equality. Coincident
-level-endpoint nodes are joined before zero-length geometry is compacted. Closed
+Shared edge IDs join curves without approximate coordinate equality. Unique open arrivals/departures at coincident level-valued corners are joined
+before zero-length geometry is compacted; ambiguous multiple arrivals/departures
+retain edge-graph separation. Closed
 loops retain orientation; scalar polylines do not invent a polygon nesting tree.
 ThresholdInput/measurement and the shared tiny-hypot workaround are reused.
 

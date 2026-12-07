@@ -31,3 +31,10 @@ tools/verify-mask-topology-archive.sh export-ignore
 tools/verify-color-ops.py export-ignore
 tools/verify-color-ops-archive.sh export-ignore
 tools/benchmark-color-ops.py export-ignore
+
+# Contour qualification drivers are repository evidence.
+tools/verify-contours.py export-ignore
+tools/verify-isolines.py export-ignore
+tools/verify-contour-geometry.py export-ignore
+tools/verify-contours-archive.sh export-ignore
+tools/benchmark-contours.py export-ignore

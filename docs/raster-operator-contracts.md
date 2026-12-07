@@ -107,3 +107,14 @@ are declared, alpha is preserved, edit coverage differs from availability,
 and palettes interpolate in linear-premultiplied light with separate output
 validity. Immutable copied plans carry their own admission limits; point
 applications need no dynamic pixel scratch. See [the complete color guide](how-to/color-operations.md).
+
+
+## Ordered contour geometry
+
+`imagery.contours` accepts byte masks, uint labels and typed scalar measurements.
+It returns copied immutable vertices/path records rather than another raster
+owner. Pixel-cell rings and center-grid isolines declare different geometry;
+labels, holes, domain/unknown contacts and source hierarchy remain explicit.
+Optional `imagery.contour_geometry` uses published geo-d through configuration
+`geometry`, with bounded provider buffers and individual-ring validity. The
+[guide](how-to/contours.md) states simplification/topology/cancellation limits.
