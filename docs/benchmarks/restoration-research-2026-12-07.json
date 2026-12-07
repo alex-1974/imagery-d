@@ -811,7 +811,8 @@
         "median_ms": 6.045994,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 23.82869713791869
       },
       {
         "image": "synthetic-shapes",
@@ -838,7 +839,8 @@
         "median_ms": 17.889719,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 23.82869713791869
       },
       {
         "image": "synthetic-shapes",
@@ -865,7 +867,8 @@
         "median_ms": 17.780802,
         "python_traced_peak_bytes": 492232,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 23.82869713791869
       },
       {
         "image": "synthetic-shapes",
@@ -892,7 +895,8 @@
         "median_ms": 5.919317,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 25.29516326785796
       },
       {
         "image": "synthetic-shapes",
@@ -919,7 +923,8 @@
         "median_ms": 17.843277,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 25.29516326785796
       },
       {
         "image": "synthetic-shapes",
@@ -946,7 +951,8 @@
         "median_ms": 17.568314,
         "python_traced_peak_bytes": 492232,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 25.29516326785796
       },
       {
         "image": "NASA-astronaut",
@@ -973,7 +979,8 @@
         "median_ms": 5.804449,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 18.454574724658347
       },
       {
         "image": "NASA-astronaut",
@@ -1000,7 +1007,8 @@
         "median_ms": 17.540757,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 18.454574724658347
       },
       {
         "image": "NASA-astronaut",
@@ -1027,7 +1035,8 @@
         "median_ms": 17.583787,
         "python_traced_peak_bytes": 492232,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 18.454574724658347
       },
       {
         "image": "NASA-astronaut",
@@ -1054,7 +1063,8 @@
         "median_ms": 5.856269,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 19.10846328112092
       },
       {
         "image": "NASA-astronaut",
@@ -1081,7 +1091,8 @@
         "median_ms": 17.596378,
         "python_traced_peak_bytes": 492392,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 19.10846328112092
       },
       {
         "image": "NASA-astronaut",
@@ -1108,7 +1119,8 @@
         "median_ms": 17.619653,
         "python_traced_peak_bytes": 492232,
         "process_highwater_rss_bytes": 153767936,
-        "result_array_bytes": 65536
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 19.10846328112092
       }
     ]
   },

@@ -35,7 +35,8 @@
       "median_ms": 77.550977,
       "python_traced_peak_bytes": 2063120,
       "process_highwater_rss_bytes": 107958272,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "zero",
@@ -57,7 +58,8 @@
       "median_ms": 23.90531,
       "python_traced_peak_bytes": 1869397,
       "process_highwater_rss_bytes": 108781568,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "translation",
@@ -79,7 +81,8 @@
       "median_ms": 76.904386,
       "python_traced_peak_bytes": 2063018,
       "process_highwater_rss_bytes": 109174784,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "translation",
@@ -101,7 +104,8 @@
       "median_ms": 127.906623,
       "python_traced_peak_bytes": 1974602,
       "process_highwater_rss_bytes": 109174784,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "deformation",
@@ -123,7 +127,8 @@
       "median_ms": 74.820568,
       "python_traced_peak_bytes": 2063074,
       "process_highwater_rss_bytes": 109305856,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "deformation",
@@ -145,7 +150,8 @@
       "median_ms": 146.998534,
       "python_traced_peak_bytes": 1756982,
       "process_highwater_rss_bytes": 109305856,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "occlusion",
@@ -167,7 +173,8 @@
       "median_ms": 75.899377,
       "python_traced_peak_bytes": 2063024,
       "process_highwater_rss_bytes": 109436928,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "occlusion",
@@ -189,7 +196,8 @@
       "median_ms": 131.199918,
       "python_traced_peak_bytes": 1949602,
       "process_highwater_rss_bytes": 109436928,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "flat-ambiguous",
@@ -211,7 +219,8 @@
       "median_ms": 77.749175,
       "python_traced_peak_bytes": 2062874,
       "process_highwater_rss_bytes": 109568000,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "flat-ambiguous",
@@ -233,7 +242,8 @@
       "median_ms": 23.86053,
       "python_traced_peak_bytes": 1869497,
       "process_highwater_rss_bytes": 109568000,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
     },
     {
       "scene": "unavailable observations represented as NaN",
@@ -265,7 +275,12 @@
       "median_ms": 75.223856,
       "python_traced_peak_bytes": 2063400,
       "process_highwater_rss_bytes": 124813312,
-      "result_array_bytes": 131072
+      "result_array_bytes": 131072,
+      "common_support_pixels": 16126,
+      "common_support_fraction": 0.9842529296875,
+      "common_unwarped_mean_absolute_residual": 0.06387782096862793,
+      "common_warped_mean_absolute_residual": 0.047057781368494034,
+      "timing_scope": "forward solver only; warping and residual evaluation excluded"
     }
   ],
   "memory_observation": "Tracing is a separate extra call after the timed rounds; it does not contaminate latency."

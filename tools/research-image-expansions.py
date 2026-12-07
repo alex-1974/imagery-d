@@ -54,7 +54,7 @@ def restoration_cases(consumer):
             for iterations,size in [(10,7),(30,7),(30,3)]:
                 kernel=np.full((size,size),1/(size*size))
                 out,cost=measured(lambda:restoration.richardson_lucy(observation,kernel,num_iter=iterations,clip=False))
-                blur.append(dict(image=name,blur_model='7x7 uniform PSF with reflect synthesis',noise_model='Poisson photon counts',photons=photons,observed_psnr_db=psnr(clean,observation),candidate='Richardson-Lucy',parameters=dict(iterations=iterations,assumed_psf_size=size,clip=False),psnr_db=psnr(clean,out),interior_psnr_db=psnr(clean[8:-8,8:-8],out[8:-8,8:-8]),outside_unit_fraction=float(np.mean((out<0)|(out>1))),**cost))
+                blur.append(dict(image=name,blur_model='7x7 uniform PSF with reflect synthesis',noise_model='Poisson photon counts',photons=photons,observed_psnr_db=psnr(clean,observation),observed_interior_psnr_db=psnr(clean[8:-8,8:-8],observation[8:-8,8:-8]),candidate='Richardson-Lucy',parameters=dict(iterations=iterations,assumed_psf_size=size,clip=False),psnr_db=psnr(clean,out),interior_psnr_db=psnr(clean[8:-8,8:-8],out[8:-8,8:-8]),outside_unit_fraction=float(np.mean((out<0)|(out>1))),**cost))
     return dict(denoising=records,deconvolution=blur)
 
 def hough_cases():
@@ -74,7 +74,7 @@ def hough_cases():
             best=min(candidates,key=lambda x:x[0]+x[1]) if candidates else (90.,128.,-1)
             errors.append(dict(angle_degrees=best[0],rho_pixels=best[1]));
             if best[0]<=1 and best[1]<=2:matched.add(best[2])
-        records.append(dict(kind='line',size=[128,128],retained_fraction=fraction,noise_density=noise,missing_band=masked,theta_bins=360,rho_quantum_pixels=1,threshold_fraction=.35,estimates=estimates,ground_truth_errors=errors,false_peaks=len(estimates)-len(matched),accumulator_bytes=space.nbytes,confidence='vote count, not a probability; masked denominator is not renormalized',**cost))
+        records.append(dict(kind='line',size=[128,128],retained_fraction=fraction,noise_density=noise,missing_band=masked,theta_bins=360,rho_quantum_pixels=1,threshold_fraction=.35,estimates=estimates,ground_truth_errors=errors,false_peaks=len(estimates)-len(matched),accumulator_bytes=space.nbytes,confidence='vote count, not a probability; masked denominator is not renormalized',timing_scope='accumulator only; peak extraction excluded',**cost))
         edges=np.zeros((128,128),bool);rr,cc=draw.circle_perimeter(64,70,18,shape=edges.shape);edges[rr,cc]=True
         edges&=rng.random(edges.shape)<fraction;edges|=rng.random(edges.shape)<noise
         if masked:edges[:,50:65]=False
@@ -82,7 +82,7 @@ def hough_cases():
         scores,cx,cy,rs=peaks;estimates=list(zip(cx.tolist(),cy.tolist(),rs.tolist(),scores.tolist()))
         good=[(math.hypot(x-70,y-64),abs(r-18)) for x,y,r,_ in estimates]
         matched=sum(e<=2 and r==0 for e,r in good)
-        records.append(dict(kind='circle',size=[128,128],retained_fraction=fraction,noise_density=noise,missing_band=masked,radii=radii.tolist(),threshold_fraction=.25,estimates=estimates,ground_truth_errors=good,false_peaks=len(estimates)-matched,accumulator_bytes=space.nbytes,confidence='fraction of full discrete circle perimeter, not mask-adjusted probability',**cost))
+        records.append(dict(kind='circle',size=[128,128],retained_fraction=fraction,noise_density=noise,missing_band=masked,radii=radii.tolist(),threshold_fraction=.25,estimates=estimates,ground_truth_errors=good,false_peaks=len(estimates)-matched,accumulator_bytes=space.nbytes,confidence='fraction of full discrete circle perimeter, not mask-adjusted probability',peak_ranking='perimeter-normalized accumulator divided by radius (hough_circle_peaks normalize=True)',timing_scope='accumulator only; peak extraction excluded',**cost))
     for name,edges in [('empty',np.zeros((128,128),bool)),('noise-only',rng.random((128,128))<.01)]:
         space,theta,rho=transform.hough_line(edges,theta=np.linspace(-np.pi/2,np.pi/2,360,endpoint=False))
         peaks=transform.hough_line_peaks(space,theta,rho,threshold=.35*space.max(),min_distance=5,min_angle=5,num_peaks=8)
@@ -111,7 +111,7 @@ def flow_cases():
             call=(lambda:registration.optical_flow_ilk(reference,moving,radius=7,num_warp=10,dtype=np.float32)) if algorithm=='ilk' else (lambda:registration.optical_flow_tvl1(reference,moving,attachment=15,tightness=.3,num_warp=5,num_iter=10,dtype=np.float32))
             flow,cost=measured(call);back=registration.optical_flow_ilk(moving,reference,radius=7,num_warp=10,dtype=np.float32) if algorithm=='ilk' else registration.optical_flow_tvl1(moving,reference,attachment=15,tightness=.3,num_warp=5,num_iter=10,dtype=np.float32)
             mapped=[yy+flow[0],xx+flow[1]];returned=np.array([ndimage.map_coordinates(b,mapped,order=1,mode='constant',cval=np.nan) for b in back]);fb=np.linalg.norm(flow+returned,axis=0);epe=np.linalg.norm(flow-gt,axis=0)
-            records.append(dict(scene=name,algorithm=algorithm,direction='reference integer center -> moving center = p + (dy,dx)',units='pixels on supplied pair, no time normalization',mean_endpoint_error_pixels=float(epe[truth].mean()),p95_endpoint_error_pixels=float(np.quantile(epe[truth],.95)),fb_consistency_mean_pixels=float(np.nanmean(fb[truth])),occluded_false_confident_fraction=float(np.mean(fb[occluded]<1)) if occluded.any() else None,confidence_rule='forward/backward discrepancy < 1 pixel, heuristic only',**cost))
+            records.append(dict(scene=name,algorithm=algorithm,direction='reference integer center -> moving center = p + (dy,dx)',units='pixels on supplied pair, no time normalization',mean_endpoint_error_pixels=float(epe[truth].mean()),p95_endpoint_error_pixels=float(np.quantile(epe[truth],.95)),fb_consistency_mean_pixels=float(np.nanmean(fb[truth])),occluded_false_confident_fraction=float(np.mean(fb[occluded]<1)) if occluded.any() else None,confidence_rule='forward/backward discrepancy < 1 pixel, heuristic only',timing_scope='forward solver only; reverse solver and confidence evaluation excluded',**cost))
     invalid=base_reference.copy();invalid[40:80,40:80]=np.nan
     try:
         import warnings
@@ -121,7 +121,8 @@ def flow_cases():
     except Exception as error:records.append(dict(scene='unavailable observations represented as NaN',algorithm='ilk',exception=type(error).__name__,scope='backend rejects this representation; no public validity API'))
     first,second=data.vortex();a=transform.resize(first,(128,128),anti_aliasing=True).astype(np.float32);b=transform.resize(second,(128,128),anti_aliasing=True).astype(np.float32)
     flow,cost=measured(lambda:registration.optical_flow_ilk(a,b,radius=7,num_warp=10,dtype=np.float32));warped=ndimage.map_coordinates(b,[yy+flow[0],xx+flow[1]],order=1,mode='constant',cval=np.nan)
-    records.append(dict(scene='public PIV challenge B1 vortex pair, skimage.data.vortex',algorithm='ilk',sha256=[hashlib.sha256(first.tobytes()).hexdigest(),hashlib.sha256(second.tobytes()).hexdigest()],downsampled_shape=[128,128],unwarped_mean_absolute_residual=float(np.mean(abs(a-b))),warped_mean_absolute_residual=float(np.nanmean(abs(a-warped))),ground_truth='not supplied by this loader; residual is not endpoint-error ground truth',**cost))
+    common=np.isfinite(warped)
+    records.append(dict(scene='public PIV challenge B1 vortex pair, skimage.data.vortex',algorithm='ilk',sha256=[hashlib.sha256(first.tobytes()).hexdigest(),hashlib.sha256(second.tobytes()).hexdigest()],downsampled_shape=[128,128],unwarped_mean_absolute_residual=float(np.mean(abs(a-b))),common_support_pixels=int(common.sum()),common_support_fraction=float(common.mean()),common_unwarped_mean_absolute_residual=float(np.mean(abs(a[common]-b[common]))),warped_mean_absolute_residual=float(np.nanmean(abs(a-warped))),common_warped_mean_absolute_residual=float(np.mean(abs(a[common]-warped[common]))),ground_truth='not supplied by this loader; residual is not endpoint-error ground truth',timing_scope='forward solver only; warping and residual evaluation excluded',**cost))
     return records
 
 def main():

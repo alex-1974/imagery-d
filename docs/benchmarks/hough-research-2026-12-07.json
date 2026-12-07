@@ -60,7 +60,8 @@
       "median_ms": 0.278936,
       "python_traced_peak_bytes": 1065200,
       "process_highwater_rss_bytes": 105132032,
-      "result_array_bytes": 1057000
+      "result_array_bytes": 1057000,
+      "timing_scope": "accumulator only; peak extraction excluded"
     },
     {
       "kind": "circle",
@@ -104,7 +105,9 @@
       "median_ms": 0.154724,
       "python_traced_peak_bytes": 404584,
       "process_highwater_rss_bytes": 112119808,
-      "result_array_bytes": 393216
+      "result_array_bytes": 393216,
+      "timing_scope": "accumulator only; peak extraction excluded",
+      "peak_ranking": "perimeter-normalized accumulator divided by radius (hough_circle_peaks normalize=True)"
     },
     {
       "kind": "line",
@@ -151,7 +154,8 @@
       "median_ms": 0.28822,
       "python_traced_peak_bytes": 1065712,
       "process_highwater_rss_bytes": 112578560,
-      "result_array_bytes": 1057000
+      "result_array_bytes": 1057000,
+      "timing_scope": "accumulator only; peak extraction excluded"
     },
     {
       "kind": "circle",
@@ -205,7 +209,9 @@
       "median_ms": 0.238804,
       "python_traced_peak_bytes": 406680,
       "process_highwater_rss_bytes": 113364992,
-      "result_array_bytes": 393216
+      "result_array_bytes": 393216,
+      "timing_scope": "accumulator only; peak extraction excluded",
+      "peak_ranking": "perimeter-normalized accumulator divided by radius (hough_circle_peaks normalize=True)"
     },
     {
       "kind": "line",
@@ -260,7 +266,8 @@
       "median_ms": 0.358113,
       "python_traced_peak_bytes": 1066720,
       "process_highwater_rss_bytes": 113688576,
-      "result_array_bytes": 1057000
+      "result_array_bytes": 1057000,
+      "timing_scope": "accumulator only; peak extraction excluded"
     },
     {
       "kind": "circle",
@@ -344,7 +351,9 @@
       "median_ms": 0.292112,
       "python_traced_peak_bytes": 408136,
       "process_highwater_rss_bytes": 113688576,
-      "result_array_bytes": 393216
+      "result_array_bytes": 393216,
+      "timing_scope": "accumulator only; peak extraction excluded",
+      "peak_ranking": "perimeter-normalized accumulator divided by radius (hough_circle_peaks normalize=True)"
     },
     {
       "kind": "line-negative-control",

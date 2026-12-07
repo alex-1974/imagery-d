@@ -86,7 +86,8 @@ Blur synthesis uses reflect borders while the tested solver supplies its own
 boundary convention. This intentional mismatch probes boundary artifacts; it
 precludes attributing every loss to the iterative method itself. Interior PSNR
 (excluding eight border pixels) is retained separately; observation PSNR below
-is over the complete image and is not an interior baseline.
+is over the complete image. Matching interior observation baselines are also
+retained for comparison on the same support.
 
 | Image | Counts | Observed PSNR | Correct PSF, 10 iter | Correct PSF, 30 iter | Wrong PSF, 30 iter |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -95,7 +96,10 @@ is over the complete image and is not an interior baseline.
 | NASA-astronaut | 200 | 18.64 | 12.55 | 7.34 | 12.34 |
 | NASA-astronaut | 2000 | 19.31 | 12.63 | 7.51 | 13.28 |
 
-The tested complete-image outputs all lose PSNR versus observation; photo
+Ten-iteration interior results show real gains: NASA/200 counts improves from
+18.4546 to 21.3494 dB and shapes/2000 from 25.2952 to 28.9327 dB. The boundary
+policy therefore matters materially; these are not evidence of universal solver
+failure. The tested complete-image outputs all lose PSNR versus observation; photo
 overshoots reach 4.3% of pixels outside [0,1]. Ten iterations cost about 5.8–6.0
 ms and thirty about 17.5–17.9 ms. Reject an unregularized default RL convenience
 wrapper on this evidence. Defer a general deconvolution API pending matched
@@ -123,7 +127,9 @@ and five angle bins, at most eight peaks, threshold 0.35 times the maximum vote.
 Circle truth is center (x=70,y=64), radius 18; candidates search radii [12,18,24],
 full-discrete-perimeter normalized votes, center suppression ten pixels, at most
 five peaks and threshold 0.25 times the maximum. All choices are explicit and
-reproducible, not statistically calibrated confidence.
+reproducible, not statistically calibrated confidence. Circle peak ranking also
+divides the already perimeter-normalized accumulator by radius
+(`hough_circle_peaks(normalize=True)`), favoring smaller radii.
 
 | Retained shape edges | Extra noise | Missing band | Line false peaks | Circle false peaks |
 | ---: | ---: | --- | ---: | ---: |
@@ -138,6 +144,9 @@ peak, not only the selected truth match. That success coexists with false shapes
 none. The noise-only maximum is eight votes for lines and about 0.0972 for the
 normalized circle accumulator. A relative-to-maximum threshold alone therefore
 always offers plausible-looking shapes even in this negative example.
+
+Hough timing/tracing measures accumulator construction only; peak extraction
+and suppression are excluded. It is not complete detector cost.
 
 Line/circle accumulator storage is recorded separately from all returned arrays
 and Python traced memory. Missing columns [50,65) remove observations but do not
@@ -179,6 +188,10 @@ examines occluded coordinates; it must not be hidden by that quality exclusion.
 | flat-ambiguous | ilk | 3.60555 | 3.60555 | 77.75 |
 | flat-ambiguous | tvl1 | 3.60555 | 3.60555 | 23.86 |
 
+Flow timing/tracing measures the forward solver only. Reverse flow, warping
+and consistency/confidence evaluation are excluded and require additional time
+and storage. These are not measurements of the complete confidence workflow.
+
 Forward/backward discrepancy below one pixel is only a heuristic. It labels
 65.4% (iLK) and 97.2% (TV-L1) of occluded correspondences as confident here.
 A constant pair with deliberately unobservable translation returns zero flow
@@ -189,8 +202,10 @@ rule alone establishes availability/confidence. A separate iLK NaN probe produce
 implementation.
 
 The public PIV Challenge B1 vortex pair comes through `skimage.data.vortex`,
-resized to 128x128. iLK reduces mean absolute photometric residual from 0.06362 to
-0.04706. That loader supplies no displacement ground truth, so this is not an
+resized to 128x128. On the same 16126/16384 in-bounds warped pixels
+(98.43% coverage), iLK reduces mean absolute photometric residual from 0.0638778
+to 0.0470578. The whole-image unwarped residual 0.06362 is retained separately
+and is not the common-support comparator. That loader supplies no displacement ground truth, so this is not an
 endpoint-accuracy or confidence acceptance. Hashes of both original scalar arrays
 are in the record. The original source is pinned by scikit-image's data registry
 at GitLab revision `2cdc5ce89b334d28f06a58c9f0ca21aa6992a5ba`.
@@ -220,3 +235,14 @@ The two original PIV scalar-array hashes are
 `4d64044e1e95ea561276fb93c1d4c23936d9d5f79e1c832dc275e432844f59a5`.
 These identify decoded arrays; they are not file-download hashes. The report does
 not assert new redistribution rights for the PIV sequence or bundle its data.
+
+## Independent evidence review
+
+An authorized review agent, unfamiliar with this implementation task, checked
+the generators, records, hashes and report. This is agent review under the same
+operator, not human or independent-organization acceptance. Four findings were
+corrected: common support for flow residuals, matching interior RL baselines,
+measurement scope labels and the additional radius weighting of circle peaks.
+Untimed replay preserves every previously retained endpoint/output-quality
+metric and supplies the added controls. Original timing rounds are retained;
+no new timings were taken during concurrent compiler qualification.
