@@ -209,4 +209,3 @@ void main(string[] args)
     }
     static foreach(T;AliasSeq!(ubyte,ushort,float,double))laws!T();edgeCases();writeln("TRANSFORM_CONSUMER=PASS");
 }
-

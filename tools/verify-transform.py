@@ -119,7 +119,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'queries.json';path.write_text(json.dumps(requests))
         observed=json.loads(subprocess.check_output([str(args.consumer.resolve()),str(path)],text=True))
-    worst32=worst64=0.;integer_differences=errors=0
+    worst32=worst64=0.;integer_differences=errors=scipy_cases=0;scipy_error=0.
     for i,(q,actual) in enumerate(zip(requests,observed,strict=True)):
         expected=reference(q)
         if 'error' in expected:
@@ -138,7 +138,17 @@ def main():
             worst32=max(worst32,delta/scale);assert delta/scale<3e-7,(i,q,delta,a,b)
         else:
             worst64=max(worst64,delta/scale);assert delta/scale<1e-14,(i,q,delta,a,b)
-    report=dict(cases=len(requests),expected_failures=errors,float32_scaled_error=worst32,float64_scaled_error=worst64,integer_differing_samples=integer_differences,numpy=np.__version__,scipy=scipy.__version__)
+        if q['pixels']==0 and q['type'] in ('f32','f64') and q['filter'] in (0,1) and q['fx']==q['fy']==1 and all(q['validity']):
+            rx,ry,rw,rh=q['roi'];wx,wy,ow,oh=q['window'] or [0,0,expected['width'],expected['height']]
+            yy,xx=np.indices((oh,ow));target=np.stack([(xx+wx+expected['ox']).ravel(),(yy+wy+expected['oy']).ravel(),np.ones(xx.size)])
+            coordinates=np.linalg.solve(np.array(q['matrix']).reshape(3,3),target)
+            coordinates=np.array([coordinates[1]/coordinates[2]-ry,coordinates[0]/coordinates[2]-rx]).reshape(2,oh,ow)
+            input=np.array(q['values'],dtype=TYPES[q['type']]).astype(float).reshape(q['c'],q['h'],q['w'])[:,ry:ry+rh,rx:rx+rw]
+            control=np.array([ndimage.map_coordinates(plane,coordinates,order=q['filter'],mode=['nearest','reflect','mirror','grid-wrap','grid-constant'][q['border']],cval=(q['fill'] or [0.])[c],prefilter=False) for c,plane in enumerate(input)]).astype(TYPES[q['type']]).ravel()
+            err=float(np.max(abs(a-control),initial=0))/scale
+            assert err<(3e-7 if q['type']=='f32' else 1e-14),(i,q,err,a,control)
+            scipy_error=max(scipy_error,err);scipy_cases+=1
+    report=dict(cases=len(requests),expected_failures=errors,float32_scaled_error=worst32,float64_scaled_error=worst64,integer_differing_samples=integer_differences,integer_boundary_gate=5e-8,scipy_controls=scipy_cases,scipy_scaled_error=scipy_error,gates=dict(float32_scaled=3e-7,float64_scaled=1e-14),numpy=np.__version__,scipy=scipy.__version__)
     print(json.dumps(report,indent=2))
     if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()
