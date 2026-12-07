@@ -4,6 +4,9 @@
 
 ### Added
 
+- Add `imagery.mask_topology`: typed byte masks with separate availability,
+  anisotropic Euclidean distances and exact nearest-seed ties, Guo–Hall thinning,
+  component/hole cleanup, marker reconstruction and sparse binary footprints.
 - Add `imagery.transform`: exact image orientations and metadata geometry,
   explicit affine/projective canvases, rotation, target-region rendering and
   bounded reconstruction with shared resize color/alpha policies (#240).

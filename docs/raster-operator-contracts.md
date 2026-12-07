@@ -86,3 +86,15 @@ The remaining #240–#246 extensions keep their own numerical/topology/color con
 Custom lazy spatial pipelines remain deferred by ADR 0029. #74 retained-memory
 accounting, #145/#146 Dunia integration, #187 real scene acceptance and #220
 independent readability review are separate.
+
+## Whole-domain byte masks
+
+`imagery.mask_topology` adds distances/nearest provenance, topological thinning,
+component/hole cleanup, marker reconstruction and explicit offset footprints.
+Inputs select value and optional availability planes; zero is valid background.
+Binary owners have separate 0/255 value/validity planes. Distance owners have
+four double planes; valid zero distance is distinct from an absent seed.
+The declared ROI is a complete global domain. Crop completed output for viewport
+use; fixed-halo tiling cannot preserve arbitrary distances or topology. Physical
+spacing is explicit and orthogonal, with no CRS inference. See the
+[consumer guide](how-to/mask-topology.md) for failure, lifetime and work admission.

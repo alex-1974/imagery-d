@@ -9,20 +9,20 @@ qualified PRs; this task does not itself assign a release or promote main.
 | Issue | Required result | Current state |
 | --- | --- | --- |
 | #240 | Exact orientation, rotation, affine/projective grids and sampling | Integrated through #269 as f567b25; all five PR and four push workflows pass |
-| #243 | Distances, skeletons, cleanup, reconstruction, footprints | Implemented in isolated mask-topology branch; reference/precision qualification in progress |
+| #243 | Distances, skeletons, cleanup, reconstruction, footprints | Implemented and qualified: six compilers plus v3, 2665 reference cases each, archives, guide, rendered API and normal-release costs; integration pending |
 | #244 | Ordered contours, holes, isolines and bounded simplification | Pending; follows mask topology |
-| #245 | Image-level color corrections, channel mixing, 1D/3D LUTs, pseudocolor | Pending |
+| #245 | Image-level color corrections, channel mixing, 1D/3D LUTs, pseudocolor | Implemented in isolated color branch; independent reference/API/consumer qualification underway |
 | #246 | Deterministic marker-controlled watershed | Pending; follows distance/marker consumer |
-| #247 | Reproducible restoration quality/cost decisions | Measured and documented; defer/reject dispositions in docs/research/image-expansion-decisions-2026-12-07.md; integration pending |
-| #249 | Separate line/circle Hough decisions with exact controls | Measured and documented; defer/reject dispositions in docs/research/image-expansion-decisions-2026-12-07.md; integration pending |
-| #250 | Flow quality/cost and validity/confidence decision | Measured and documented; defer/reject dispositions in docs/research/image-expansion-decisions-2026-12-07.md; integration pending |
+| #247 | Reproducible restoration quality/cost decisions | Integrated through #270 as b18453b; measured defer/reject dispositions retained; post-merge workflows pending |
+| #249 | Separate line/circle Hough decisions with exact controls | Integrated through #270 as b18453b; measured defer/reject dispositions retained; post-merge workflows pending |
+| #250 | Flow quality/cost and validity/confidence decision | Integrated through #270 as b18453b; measured defer/reject dispositions retained; post-merge workflows pending |
 | #74 | Multi-subscriber retained-resource accounting experiment and decision | Pending; no foreign refcount API assumption |
 | #145 | Released decoder and real Dunia metadata handoff | Recheck dependency and deployed consumer |
 | #146 | Complete satellite/orthophoto consumer pipeline | Locate and exercise real consumer |
 | #187 | Reviewed scenes and shared multi-tool acceptance | Locate existing scenes/reviews; do not invent manual approval |
 | #181 | Close feature-program umbrella after #187 acceptance | Dependency on #187 |
 | #16 | Confirm workspace-wide compiler matrix rollout | Audit sibling repositories and evidence |
-| #220 | Unfamiliar-reader documentation review and corrections | Two authorized unfamiliar-reader agents reviewing separate API areas; findings pending |
+| #220 | Unfamiliar-reader documentation review and corrections | Authorized independent agents reviewed mature/new families; concrete corrections and final confirmation underway |
 | #237 | Core-feature umbrella with composed consumers | Depends on #240 and #243–#246 |
 
 Implementations must retain the shared channel/domain/alpha/validity, ownership,

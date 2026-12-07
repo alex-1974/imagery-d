@@ -1,0 +1,7 @@
+name "imagery-mask-topology-consumer"
+targetType "executable"
+dependency "imagery-d" path="../.."
+subConfiguration "imagery-d" "no-io"
+buildType "optimized-checks" {
+    buildOptions "optimize" "inline" "debugInfo"
+}

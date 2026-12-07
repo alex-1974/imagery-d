@@ -11,6 +11,7 @@ result can use your existing buffers or needs an independently owned raster.
 | How do I combine typed raster operators? | [Raster operators (develop additions)](how-to/raster-operators.md) |
 | How do I apply custom kernels or sharpen an image? | [Convolution and unsharp (develop addition)](how-to/convolution.md) |
 | Classify scalar measurements and build masks | [Thresholding](how-to/thresholding.md) |
+| Measure distances, thin and clean binary regions | [Mask topology](how-to/mask-topology.md) |
 | Orient, deskew or warp an image | [Image transforms](how-to/transforming.md) |
 | How do I resize, crop a thumbnail or generate overviews? | [Resizing (develop addition)](how-to/resizing.md) |
 | How do I find the original of a cropped/edited image? | [Local matching (develop addition)](how-to/local-matching.md) |
@@ -21,8 +22,9 @@ result can use your existing buffers or needs an independently owned raster.
 | What does a term mean here? | [Glossary](glossary.md) |
 | What are the numerical and performance limits? | [Accuracy and validation](accuracy-and-validation.md) |
 
-The UFCS/range, raster-operator, resizing and local-matching guides include additions after v0.5.0;
-the other guides describe v0.5.0. The
+The UFCS/range, raster-operator, resizing, convolution, thresholding, transform,
+mask-topology and local-matching guides include additions after v0.5.0.
+Check each guide’s introduction before using its APIs with a released dependency. The
 [migration guide](how-to/migrate-0.5.md) explains the changes from v0.4.0. The
 [v0.5.0 reference](https://alex-1974.github.io/imagery-d/v0.5.0/) contains the
 complete contracts for that release. To build this checkout's reference, run
