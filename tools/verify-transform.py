@@ -135,7 +135,7 @@ def main():
             assert np.all(abs(boundary-(np.floor(boundary)+.5))<5e-8),(i,q,a,b,boundary)
             integer_differences+=int(np.sum(differing))
         elif q['type']=='f32':
-            worst32=max(worst32,delta/scale);assert delta/scale<3e-7,(i,q,delta,a,b)
+            worst32=max(worst32,delta/scale);assert delta/scale<6e-8,(i,q,delta,a,b)
         else:
             worst64=max(worst64,delta/scale);assert delta/scale<1e-14,(i,q,delta,a,b)
         if q['pixels']==0 and q['type'] in ('f32','f64') and q['filter'] in (0,1) and q['fx']==q['fy']==1 and all(q['validity']):
@@ -150,9 +150,9 @@ def main():
             input=np.array(q['values'],dtype=TYPES[q['type']]).astype(float).reshape(q['c'],q['h'],q['w'])[:,ry:ry+rh,rx:rx+rw]
             control=np.array([ndimage.map_coordinates(plane,coordinates,order=q['filter'],mode=['nearest','reflect','mirror','grid-wrap','grid-constant'][q['border']],cval=(q['fill'] or [0.]*q['c'])[c],prefilter=False) for c,plane in enumerate(input)]).astype(TYPES[q['type']]).ravel()
             err=float(np.max(abs(a-control),initial=0))/scale
-            assert err<(3e-7 if q['type']=='f32' else 1e-14),(i,q,err,a,control)
+            assert err<(6e-8 if q['type']=='f32' else 1e-14),(i,q,err,a,control)
             scipy_error=max(scipy_error,err);scipy_cases+=1
-    report=dict(cases=len(requests),expected_failures=errors,float32_scaled_error=worst32,float64_scaled_error=worst64,integer_differing_samples=integer_differences,integer_boundary_gate=5e-8,scipy_controls=scipy_cases,scipy_scaled_error=scipy_error,gates=dict(float32_scaled=3e-7,float64_scaled=1e-14),numpy=np.__version__,scipy=scipy.__version__)
+    report=dict(cases=len(requests),expected_failures=errors,float32_scaled_error=worst32,float64_scaled_error=worst64,integer_differing_samples=integer_differences,integer_boundary_gate=5e-8,scipy_controls=scipy_cases,scipy_scaled_error=scipy_error,gates=dict(float32_scaled=6e-8,float64_scaled=1e-14),numpy=np.__version__,scipy=scipy.__version__)
     print(json.dumps(report,indent=2))
     if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()

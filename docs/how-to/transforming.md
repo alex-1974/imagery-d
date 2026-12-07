@@ -141,3 +141,6 @@ output pixels times the widened Cartesian support and channel count; no general
 60-fps claim applies. Reuse avoids repeated working allocation, not allocation
 of the independent result. Normal-release measurements and independent numeric
 qualification accompany integration.
+
+See the [numerical and runtime qualification](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/transform-2026-12-07.md)
+for the measured domain, compiler matrix and remaining cost boundaries.

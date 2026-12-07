@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-07",
+  "baseline": "be828ae9ef6198357f8575f3c1a2d002e1e301ef",
+  "source_sha256": "dc1c26a1f07157b321f32580e51ebb4d461628701f1c44039c3d1a79057b9fdb",
+  "compiler": "LDC 1.43.0",
+  "build": "ordinary DUB release, no bounds-check override",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, background/thermal movement not controlled",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "warmups": 3,
+  "measured_rounds": 5,
+  "domain": "256x192 padded interleaved Float32 RGB, independent raw planes, fixed projective grid, unit footprint, replicate border; exact clockwise orientation",
+  "reference_scope": "SciPy includes inverse/coordinate construction, native Float32 input and complete interleaved Float32 output; omits arbitrary borrowed layouts, masks, admission, cancellation and exact constants. Its spline order 3 is not Catmull-Rom and is not presented as a cubic/Lanczos control.",
+  "limits": "payload excludes metadata, scalar stack, allocator/GC overhead, unreachable blocks and RSS. New result owner is included in operation timing. Checksums and timing-array append are excluded.",
+  "imagery": [
+    {
+      "checksum": 589824.0117180347,
+      "gc_bytes_per_round": 96,
+      "kind": "orient",
+      "median_ms": 0.5632,
+      "one_shot": false,
+      "preparation_ns": 700,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        0.6061,
+        0.6029,
+        0.557,
+        0.5632,
+        0.5061
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 589824.0117180347,
+      "gc_bytes_per_round": 96,
+      "kind": "orient",
+      "median_ms": 0.505,
+      "one_shot": true,
+      "preparation_ns": 400,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        0.505,
+        0.4912,
+        0.4913,
+        0.5969,
+        0.6023
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 589934.474467136,
+      "gc_bytes_per_round": 96,
+      "kind": "nearest",
+      "median_ms": 2.0123,
+      "one_shot": false,
+      "preparation_ns": 300,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        2.0123,
+        2.0082,
+        2.5329,
+        2.0066,
+        2.0223
+      ],
+      "workspace_bytes": 176
+    },
+    {
+      "checksum": 589934.474467136,
+      "gc_bytes_per_round": 336,
+      "kind": "nearest",
+      "median_ms": 2.5699,
+      "one_shot": true,
+      "preparation_ns": 300,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        2.9118,
+        2.0073,
+        2.5699,
+        2.8068,
+        2.0006
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 589819.2669616602,
+      "gc_bytes_per_round": 96,
+      "kind": "bilinear",
+      "median_ms": 9.2459,
+      "one_shot": false,
+      "preparation_ns": 400,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        9.5644,
+        9.6095,
+        9.2459,
+        8.3316,
+        8.0229
+      ],
+      "workspace_bytes": 192
+    },
+    {
+      "checksum": 589819.2669616602,
+      "gc_bytes_per_round": 352,
+      "kind": "bilinear",
+      "median_ms": 8.9794,
+      "one_shot": true,
+      "preparation_ns": 500,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        7.8436,
+        7.9311,
+        8.9794,
+        9.9889,
+        10.1529
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 589815.3408722333,
+      "gc_bytes_per_round": 96,
+      "kind": "bicubic",
+      "median_ms": 33.1441,
+      "one_shot": false,
+      "preparation_ns": 400,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        33.5395,
+        33.1441,
+        31.8377,
+        33.0821,
+        34.7405
+      ],
+      "workspace_bytes": 208
+    },
+    {
+      "checksum": 589815.3408722333,
+      "gc_bytes_per_round": 368,
+      "kind": "bicubic",
+      "median_ms": 33.1422,
+      "one_shot": true,
+      "preparation_ns": 500,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        33.7817,
+        33.0794,
+        34.0063,
+        33.1422,
+        33.0813
+      ],
+      "workspace_bytes": 0
+    },
+    {
+      "checksum": 589817.3060718491,
+      "gc_bytes_per_round": 96,
+      "kind": "lanczos3",
+      "median_ms": 71.1519,
+      "one_shot": false,
+      "preparation_ns": 500,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        84.7524,
+        71.1519,
+        70.4556,
+        72.3857,
+        69.5878
+      ],
+      "workspace_bytes": 224
+    },
+    {
+      "checksum": 589817.3060718491,
+      "gc_bytes_per_round": 384,
+      "kind": "lanczos3",
+      "median_ms": 69.2738,
+      "one_shot": true,
+      "preparation_ns": 500,
+      "result_bytes": 589824,
+      "rounds_ms": [
+        68.3293,
+        75.5787,
+        69.3964,
+        69.2738,
+        68.8285
+      ],
+      "workspace_bytes": 0
+    }
+  ],
+  "controls": [
+    {
+      "kind": "orient",
+      "one_shot": false,
+      "rounds_ms": [
+        0.258321,
+        0.255984,
+        0.259038,
+        0.254466,
+        0.253219
+      ],
+      "median_ms": 0.255984,
+      "checksum": 589824.0117180347,
+      "imagery_to_reference": 2.2001375085942874
+    },
+    {
+      "kind": "orient",
+      "one_shot": true,
+      "rounds_ms": [
+        0.258134,
+        0.2544,
+        0.347087,
+        0.299539,
+        0.253638
+      ],
+      "median_ms": 0.258134,
+      "checksum": 589824.0117180347,
+      "imagery_to_reference": 1.9563482532328174
+    },
+    {
+      "kind": "nearest",
+      "one_shot": false,
+      "rounds_ms": [
+        3.200736,
+        3.173895,
+        3.04228,
+        3.049757,
+        3.091768
+      ],
+      "median_ms": 3.091768,
+      "checksum": 589934.474467136,
+      "imagery_to_reference": 0.650857373515736
+    },
+    {
+      "kind": "nearest",
+      "one_shot": true,
+      "rounds_ms": [
+        3.037417,
+        3.10082,
+        3.153432,
+        3.297185,
+        3.046302
+      ],
+      "median_ms": 3.10082,
+      "checksum": 589934.474467136,
+      "imagery_to_reference": 0.828780774117814
+    },
+    {
+      "kind": "bilinear",
+      "one_shot": false,
+      "rounds_ms": [
+        5.030681,
+        5.020361,
+        5.208821,
+        5.071933,
+        5.061048
+      ],
+      "median_ms": 5.061048,
+      "checksum": 589819.2669621371,
+      "imagery_to_reference": 1.8268745919817397
+    },
+    {
+      "kind": "bilinear",
+      "one_shot": true,
+      "rounds_ms": [
+        5.31202,
+        5.0526,
+        5.194548,
+        6.130882,
+        7.310235
+      ],
+      "median_ms": 5.31202,
+      "checksum": 589819.2669621371,
+      "imagery_to_reference": 1.6903927319550753
+    }
+  ]
+}

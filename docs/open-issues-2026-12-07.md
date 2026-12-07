@@ -8,14 +8,14 @@ qualified PRs; this task does not itself assign a release or promote main.
 
 | Issue | Required result | Current state |
 | --- | --- | --- |
-| #240 | Exact orientation, rotation, affine/projective grids and sampling | Implementation in progress; ADR 0035 |
-| #243 | Distances, skeletons, cleanup, reconstruction, footprints | Pending |
+| #240 | Exact orientation, rotation, affine/projective grids and sampling | Implemented and locally qualified; exact-head hosted integration pending |
+| #243 | Distances, skeletons, cleanup, reconstruction, footprints | Implemented in isolated mask-topology branch; reference/precision qualification in progress |
 | #244 | Ordered contours, holes, isolines and bounded simplification | Pending; follows mask topology |
 | #245 | Image-level color corrections, channel mixing, 1D/3D LUTs, pseudocolor | Pending |
 | #246 | Deterministic marker-controlled watershed | Pending; follows distance/marker consumer |
-| #247 | Reproducible restoration quality/cost decisions | Pending; research disposition may defer |
-| #249 | Separate line/circle Hough decisions with exact controls | Pending; research disposition may defer |
-| #250 | Flow quality/cost and validity/confidence decision | Pending; research disposition may defer |
+| #247 | Reproducible restoration quality/cost decisions | Measured candidates; evidence-based research disposition pending |
+| #249 | Separate line/circle Hough decisions with exact controls | Measured candidates; evidence-based research disposition pending |
+| #250 | Flow quality/cost and validity/confidence decision | Measured candidates; evidence-based research disposition pending |
 | #74 | Multi-subscriber retained-resource accounting experiment and decision | Pending; no foreign refcount API assumption |
 | #145 | Released decoder and real Dunia metadata handoff | Recheck dependency and deployed consumer |
 | #146 | Complete satellite/orthophoto consumer pipeline | Locate and exercise real consumer |
