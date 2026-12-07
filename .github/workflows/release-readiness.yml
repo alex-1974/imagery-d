@@ -137,6 +137,13 @@ jobs:
           dub run --root=tests/threshold --compiler="$DC" --build=release
           python tools/verify-threshold.py tests/threshold/imagery-threshold-consumer
           bash tools/verify-threshold-archive.sh release
+      - name: Geometric transforms and independent coordinate references
+        shell: bash
+        run: |
+          python -m pip install -r tests/transform/requirements.txt
+          dub run --root=tests/transform --compiler="$DC" --build=release
+          python tools/verify-transform.py tests/transform/imagery-transform-consumer
+          bash tools/verify-transform-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

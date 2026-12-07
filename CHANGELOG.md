@@ -4,6 +4,10 @@
 
 ### Added
 
+- Add `imagery.transform`: exact image orientations and metadata geometry,
+  explicit affine/projective canvases, rotation, target-region rendering and
+  bounded reconstruction with shared resize color/alpha policies (#240).
+
 - Add `imagery.threshold`: explicit scalar/range masks with separate validity,
   exact-tie Otsu estimation, adaptive mean/Gaussian/Sauvola masks and threshold
   fields, independent estimation/application membership and bounded scratch (#242).
