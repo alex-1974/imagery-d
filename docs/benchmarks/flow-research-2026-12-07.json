@@ -1,0 +1,287 @@
+{
+  "date": "2026-12-07",
+  "baseline": "be828ae9ef6198357f8575f3c1a2d002e1e301ef",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "skimage": "0.26.0",
+  "python": "3.14.8",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, background/thermal movement not controlled",
+  "warmups": 3,
+  "measured_rounds": 5,
+  "memory_scope": "Python traced peak may omit C/native allocations. Process highwater RSS includes interpreter, inputs, imports and earlier cases; it is a conservative process observation, not per-call scratch or an enforceable native budget.",
+  "results": [
+    {
+      "scene": "zero",
+      "algorithm": "ilk",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.0,
+      "p95_endpoint_error_pixels": 0.0,
+      "fb_consistency_mean_pixels": 0.0,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        76.142413,
+        82.821391,
+        77.698132,
+        77.175993,
+        77.550977
+      ],
+      "median_ms": 77.550977,
+      "python_traced_peak_bytes": 2063120,
+      "process_highwater_rss_bytes": 107958272,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "zero",
+      "algorithm": "tvl1",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.0,
+      "p95_endpoint_error_pixels": 0.0,
+      "fb_consistency_mean_pixels": 0.0,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        24.131266,
+        23.820603,
+        23.724415,
+        24.177539,
+        23.90531
+      ],
+      "median_ms": 23.90531,
+      "python_traced_peak_bytes": 1869397,
+      "process_highwater_rss_bytes": 108781568,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "translation",
+      "algorithm": "ilk",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.0001051579558657196,
+      "p95_endpoint_error_pixels": 0.0005249951342236207,
+      "fb_consistency_mean_pixels": 0.0003481467720121145,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        88.604769,
+        77.683365,
+        76.904386,
+        75.408767,
+        75.241924
+      ],
+      "median_ms": 76.904386,
+      "python_traced_peak_bytes": 2063018,
+      "process_highwater_rss_bytes": 109174784,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "translation",
+      "algorithm": "tvl1",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.006268320069240112,
+      "p95_endpoint_error_pixels": 0.01822167439345081,
+      "fb_consistency_mean_pixels": 0.011798017658293247,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        129.87504,
+        127.906623,
+        127.796572,
+        127.075207,
+        138.254049
+      ],
+      "median_ms": 127.906623,
+      "python_traced_peak_bytes": 1974602,
+      "process_highwater_rss_bytes": 109174784,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "deformation",
+      "algorithm": "ilk",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.035333225707888785,
+      "p95_endpoint_error_pixels": 0.07001171657441554,
+      "fb_consistency_mean_pixels": 0.021133719012141228,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        76.102093,
+        76.056576,
+        74.820568,
+        74.807031,
+        74.752028
+      ],
+      "median_ms": 74.820568,
+      "python_traced_peak_bytes": 2063074,
+      "process_highwater_rss_bytes": 109305856,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "deformation",
+      "algorithm": "tvl1",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.07318545022843205,
+      "p95_endpoint_error_pixels": 0.1428296721666406,
+      "fb_consistency_mean_pixels": 0.07359159737825394,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        147.371857,
+        144.673664,
+        146.981849,
+        149.59206,
+        146.998534
+      ],
+      "median_ms": 146.998534,
+      "python_traced_peak_bytes": 1756982,
+      "process_highwater_rss_bytes": 109305856,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "occlusion",
+      "algorithm": "ilk",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.03548748622446226,
+      "p95_endpoint_error_pixels": 0.26539884502123,
+      "fb_consistency_mean_pixels": 0.05383182317018509,
+      "occluded_false_confident_fraction": 0.65375,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        75.899377,
+        78.959415,
+        76.641371,
+        75.357481,
+        74.756507
+      ],
+      "median_ms": 75.899377,
+      "python_traced_peak_bytes": 2063024,
+      "process_highwater_rss_bytes": 109436928,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "occlusion",
+      "algorithm": "tvl1",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 0.012164076303573058,
+      "p95_endpoint_error_pixels": 0.03989316967188945,
+      "fb_consistency_mean_pixels": 0.017390213906764984,
+      "occluded_false_confident_fraction": 0.971875,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        131.186168,
+        136.486894,
+        131.199918,
+        130.398408,
+        132.415478
+      ],
+      "median_ms": 131.199918,
+      "python_traced_peak_bytes": 1949602,
+      "process_highwater_rss_bytes": 109436928,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "flat-ambiguous",
+      "algorithm": "ilk",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 3.6055512754639882,
+      "p95_endpoint_error_pixels": 3.605551275463989,
+      "fb_consistency_mean_pixels": 0.0,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        77.906747,
+        77.304972,
+        82.037804,
+        77.749175,
+        77.331978
+      ],
+      "median_ms": 77.749175,
+      "python_traced_peak_bytes": 2062874,
+      "process_highwater_rss_bytes": 109568000,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "flat-ambiguous",
+      "algorithm": "tvl1",
+      "direction": "reference integer center -> moving center = p + (dy,dx)",
+      "units": "pixels on supplied pair, no time normalization",
+      "mean_endpoint_error_pixels": 3.6055512754639882,
+      "p95_endpoint_error_pixels": 3.605551275463989,
+      "fb_consistency_mean_pixels": 0.0,
+      "occluded_false_confident_fraction": null,
+      "confidence_rule": "forward/backward discrepancy < 1 pixel, heuristic only",
+      "rounds_ms": [
+        24.124227,
+        23.662337,
+        23.86053,
+        26.045254,
+        23.788577
+      ],
+      "median_ms": 23.86053,
+      "python_traced_peak_bytes": 1869497,
+      "process_highwater_rss_bytes": 109568000,
+      "result_array_bytes": 131072,
+      "timing_scope": "forward solver only; reverse solver and confidence evaluation excluded"
+    },
+    {
+      "scene": "unavailable observations represented as NaN",
+      "algorithm": "ilk",
+      "nonfinite_output_fraction": 1.0,
+      "scope": "probe only; this backend has no availability-mask contract"
+    },
+    {
+      "scene": "public PIV challenge B1 vortex pair, skimage.data.vortex",
+      "algorithm": "ilk",
+      "sha256": [
+        "b4e79dea2ca2d7025544da065b6fbb3fc715981647c749ff9c045356ab9556e4",
+        "4d64044e1e95ea561276fb93c1d4c23936d9d5f79e1c832dc275e432844f59a5"
+      ],
+      "downsampled_shape": [
+        128,
+        128
+      ],
+      "unwarped_mean_absolute_residual": 0.06362002342939377,
+      "warped_mean_absolute_residual": 0.047057777643203735,
+      "ground_truth": "not supplied by this loader; residual is not endpoint-error ground truth",
+      "rounds_ms": [
+        75.09743,
+        76.659546,
+        75.223856,
+        75.625103,
+        74.898261
+      ],
+      "median_ms": 75.223856,
+      "python_traced_peak_bytes": 2063400,
+      "process_highwater_rss_bytes": 124813312,
+      "result_array_bytes": 131072,
+      "common_support_pixels": 16126,
+      "common_support_fraction": 0.9842529296875,
+      "common_unwarped_mean_absolute_residual": 0.06387782096862793,
+      "common_warped_mean_absolute_residual": 0.047057781368494034,
+      "timing_scope": "forward solver only; warping and residual evaluation excluded"
+    }
+  ],
+  "memory_observation": "Tracing is a separate extra call after the timed rounds; it does not contaminate latency."
+}

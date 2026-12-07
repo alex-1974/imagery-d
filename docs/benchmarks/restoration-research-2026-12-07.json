@@ -1,0 +1,1135 @@
+{
+  "date": "2026-12-07",
+  "baseline": "be828ae9ef6198357f8575f3c1a2d002e1e301ef",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "skimage": "0.26.0",
+  "python": "3.14.8",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, background/thermal movement not controlled",
+  "warmups": 3,
+  "measured_rounds": 5,
+  "memory_scope": "Python traced peak may omit C/native allocations. Process highwater RSS includes interpreter, inputs, imports and earlier cases; it is a conservative process observation, not per-call scratch or an enforceable native budget.",
+  "results": {
+    "denoising": [
+      {
+        "image": "synthetic-shapes",
+        "sha256": "9d1b3900c426ccae035214ef5118951ae3ae26e9bdda7904373db5962ae270dd",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.03,
+        "noisy_psnr_db": 30.408398033755077,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.024,
+          "sigma": 0.03
+        },
+        "psnr_db": 46.334401034873764,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 31.0561167383073,
+            "median_ms": 0.2196,
+            "rounds_ms": [
+              0.2398,
+              0.2194,
+              0.2223,
+              0.2196,
+              0.2196
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 36.59465854467332,
+            "median_ms": 2.2613,
+            "rounds_ms": [
+              2.3069,
+              2.2555,
+              2.2613,
+              2.2574,
+              2.2614
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 39.90002134249478,
+            "median_ms": 23.6282,
+            "rounds_ms": [
+              25.6335,
+              25.6974,
+              23.6282,
+              23.4354,
+              23.588
+            ]
+          }
+        ],
+        "rounds_ms": [
+          18.619419,
+          17.696963,
+          17.621935,
+          18.048426,
+          18.000585
+        ],
+        "median_ms": 18.000585,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-shapes",
+        "sha256": "9d1b3900c426ccae035214ef5118951ae3ae26e9bdda7904373db5962ae270dd",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.03,
+        "noisy_psnr_db": 30.408398033755077,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.036,
+          "sigma": 0.03
+        },
+        "psnr_db": 47.00180927942001,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 31.0561167383073,
+            "median_ms": 0.2196,
+            "rounds_ms": [
+              0.2398,
+              0.2194,
+              0.2223,
+              0.2196,
+              0.2196
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 36.59465854467332,
+            "median_ms": 2.2613,
+            "rounds_ms": [
+              2.3069,
+              2.2555,
+              2.2613,
+              2.2574,
+              2.2614
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 39.90002134249478,
+            "median_ms": 23.6282,
+            "rounds_ms": [
+              25.6335,
+              25.6974,
+              23.6282,
+              23.4354,
+              23.588
+            ]
+          }
+        ],
+        "rounds_ms": [
+          17.964122,
+          18.012772,
+          18.075082,
+          17.809416,
+          17.684235
+        ],
+        "median_ms": 17.964122,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-shapes",
+        "sha256": "9d1b3900c426ccae035214ef5118951ae3ae26e9bdda7904373db5962ae270dd",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.08,
+        "noisy_psnr_db": 22.036532248939373,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.064,
+          "sigma": 0.08
+        },
+        "psnr_db": 39.17804501568641,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 29.053812152610913,
+            "median_ms": 0.2537,
+            "rounds_ms": [
+              0.2537,
+              0.2514,
+              0.2568,
+              0.2516,
+              0.2537
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 29.171181806659682,
+            "median_ms": 2.3814,
+            "rounds_ms": [
+              2.3814,
+              2.418,
+              2.3908,
+              2.3674,
+              2.3691
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 26.485607806713382,
+            "median_ms": 22.8583,
+            "rounds_ms": [
+              23.002,
+              22.8729,
+              22.8583,
+              22.793,
+              22.7184
+            ]
+          }
+        ],
+        "rounds_ms": [
+          17.452553,
+          17.48844,
+          17.833406,
+          17.81248,
+          17.566886
+        ],
+        "median_ms": 17.566886,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-shapes",
+        "sha256": "9d1b3900c426ccae035214ef5118951ae3ae26e9bdda7904373db5962ae270dd",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.08,
+        "noisy_psnr_db": 22.036532248939373,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.096,
+          "sigma": 0.08
+        },
+        "psnr_db": 39.567623411821195,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 29.053812152610913,
+            "median_ms": 0.2537,
+            "rounds_ms": [
+              0.2537,
+              0.2514,
+              0.2568,
+              0.2516,
+              0.2537
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 29.171181806659682,
+            "median_ms": 2.3814,
+            "rounds_ms": [
+              2.3814,
+              2.418,
+              2.3908,
+              2.3674,
+              2.3691
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 26.485607806713382,
+            "median_ms": 22.8583,
+            "rounds_ms": [
+              23.002,
+              22.8729,
+              22.8583,
+              22.793,
+              22.7184
+            ]
+          }
+        ],
+        "rounds_ms": [
+          17.974621,
+          17.985381,
+          17.933468,
+          17.897911,
+          17.813206
+        ],
+        "median_ms": 17.933468,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-texture",
+        "sha256": "802ff961b6a87110bb1bdf156cc21233db22101c8234783830a22e992b03ddee",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.03,
+        "noisy_psnr_db": 30.504354349125524,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.024,
+          "sigma": 0.03
+        },
+        "psnr_db": 35.40823310656506,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 36.20195766144465,
+            "median_ms": 0.2426,
+            "rounds_ms": [
+              0.2426,
+              0.2407,
+              0.2456,
+              0.2402,
+              0.2429
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 34.681640121634,
+            "median_ms": 2.1035,
+            "rounds_ms": [
+              2.0994,
+              2.1392,
+              2.154,
+              2.1035,
+              2.1027
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 35.551875040945625,
+            "median_ms": 23.1652,
+            "rounds_ms": [
+              23.1904,
+              22.908,
+              23.1652,
+              23.0613,
+              23.228
+            ]
+          }
+        ],
+        "rounds_ms": [
+          12.759393,
+          12.955577,
+          12.844226,
+          12.839223,
+          12.766893
+        ],
+        "median_ms": 12.839223,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-texture",
+        "sha256": "802ff961b6a87110bb1bdf156cc21233db22101c8234783830a22e992b03ddee",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.03,
+        "noisy_psnr_db": 30.504354349125524,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.036,
+          "sigma": 0.03
+        },
+        "psnr_db": 35.24644416787645,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 36.20195766144465,
+            "median_ms": 0.2426,
+            "rounds_ms": [
+              0.2426,
+              0.2407,
+              0.2456,
+              0.2402,
+              0.2429
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 34.681640121634,
+            "median_ms": 2.1035,
+            "rounds_ms": [
+              2.0994,
+              2.1392,
+              2.154,
+              2.1035,
+              2.1027
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 35.551875040945625,
+            "median_ms": 23.1652,
+            "rounds_ms": [
+              23.1904,
+              22.908,
+              23.1652,
+              23.0613,
+              23.228
+            ]
+          }
+        ],
+        "rounds_ms": [
+          16.250594,
+          16.287554,
+          16.342634,
+          16.231067,
+          16.227055
+        ],
+        "median_ms": 16.250594,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-texture",
+        "sha256": "802ff961b6a87110bb1bdf156cc21233db22101c8234783830a22e992b03ddee",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.08,
+        "noisy_psnr_db": 21.994808015572765,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.064,
+          "sigma": 0.08
+        },
+        "psnr_db": 27.79918209345256,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 31.794539276019474,
+            "median_ms": 0.2423,
+            "rounds_ms": [
+              0.2423,
+              0.3049,
+              0.2404,
+              0.2423,
+              0.2401
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 29.012057281686253,
+            "median_ms": 2.2379,
+            "rounds_ms": [
+              2.2351,
+              2.4535,
+              2.2379,
+              2.2354,
+              2.2729
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 25.55909008681432,
+            "median_ms": 23.193,
+            "rounds_ms": [
+              23.3353,
+              22.7076,
+              22.9534,
+              23.4984,
+              23.193
+            ]
+          }
+        ],
+        "rounds_ms": [
+          18.825311,
+          19.286128,
+          18.849577,
+          20.761007,
+          19.307374
+        ],
+        "median_ms": 19.286128,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "synthetic-texture",
+        "sha256": "802ff961b6a87110bb1bdf156cc21233db22101c8234783830a22e992b03ddee",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.08,
+        "noisy_psnr_db": 21.994808015572765,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.096,
+          "sigma": 0.08
+        },
+        "psnr_db": 25.694661456226022,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 31.794539276019474,
+            "median_ms": 0.2423,
+            "rounds_ms": [
+              0.2423,
+              0.3049,
+              0.2404,
+              0.2423,
+              0.2401
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 29.012057281686253,
+            "median_ms": 2.2379,
+            "rounds_ms": [
+              2.2351,
+              2.4535,
+              2.2379,
+              2.2354,
+              2.2729
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 25.55909008681432,
+            "median_ms": 23.193,
+            "rounds_ms": [
+              23.3353,
+              22.7076,
+              22.9534,
+              23.4984,
+              23.193
+            ]
+          }
+        ],
+        "rounds_ms": [
+          18.524513,
+          18.379252,
+          18.474834,
+          18.595347,
+          18.111652
+        ],
+        "median_ms": 18.474834,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "NASA-astronaut",
+        "sha256": "84fb075e4214934e6916c9137c19b0eab4c19df49505536a6832dcdd2e8c1f2c",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.03,
+        "noisy_psnr_db": 30.412713931128618,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.024,
+          "sigma": 0.03
+        },
+        "psnr_db": 33.53875488470732,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 25.249872395832234,
+            "median_ms": 0.2404,
+            "rounds_ms": [
+              0.2401,
+              0.245,
+              0.2404,
+              0.2425,
+              0.24
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 27.392834369887886,
+            "median_ms": 2.1958,
+            "rounds_ms": [
+              2.1952,
+              2.1958,
+              2.1984,
+              2.1947,
+              2.1966
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 32.82957683151395,
+            "median_ms": 23.4024,
+            "rounds_ms": [
+              23.4024,
+              22.9873,
+              22.9395,
+              23.6485,
+              23.439
+            ]
+          }
+        ],
+        "rounds_ms": [
+          14.787697,
+          14.631309,
+          14.700115,
+          14.767933,
+          14.733539
+        ],
+        "median_ms": 14.733539,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "NASA-astronaut",
+        "sha256": "84fb075e4214934e6916c9137c19b0eab4c19df49505536a6832dcdd2e8c1f2c",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.03,
+        "noisy_psnr_db": 30.412713931128618,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.036,
+          "sigma": 0.03
+        },
+        "psnr_db": 33.32056991840267,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 25.249872395832234,
+            "median_ms": 0.2404,
+            "rounds_ms": [
+              0.2401,
+              0.245,
+              0.2404,
+              0.2425,
+              0.24
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 27.392834369887886,
+            "median_ms": 2.1958,
+            "rounds_ms": [
+              2.1952,
+              2.1958,
+              2.1984,
+              2.1947,
+              2.1966
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 32.82957683151395,
+            "median_ms": 23.4024,
+            "rounds_ms": [
+              23.4024,
+              22.9873,
+              22.9395,
+              23.6485,
+              23.439
+            ]
+          }
+        ],
+        "rounds_ms": [
+          15.814652,
+          15.84151,
+          15.718121,
+          15.963344,
+          17.01048
+        ],
+        "median_ms": 15.84151,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "NASA-astronaut",
+        "sha256": "84fb075e4214934e6916c9137c19b0eab4c19df49505536a6832dcdd2e8c1f2c",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.08,
+        "noisy_psnr_db": 21.93700800432233,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.064,
+          "sigma": 0.08
+        },
+        "psnr_db": 27.430392320117548,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 24.678007695677785,
+            "median_ms": 0.2421,
+            "rounds_ms": [
+              0.2399,
+              0.2423,
+              0.2426,
+              0.2421,
+              0.2394
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 25.17176449370588,
+            "median_ms": 2.2884,
+            "rounds_ms": [
+              2.2428,
+              2.2829,
+              2.3862,
+              2.2884,
+              2.3254
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 24.75817973755764,
+            "median_ms": 23.9375,
+            "rounds_ms": [
+              24.6161,
+              24.0123,
+              23.6992,
+              23.9375,
+              23.7243
+            ]
+          }
+        ],
+        "rounds_ms": [
+          17.437355,
+          17.335697,
+          17.25376,
+          17.648115,
+          17.670894
+        ],
+        "median_ms": 17.437355,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      },
+      {
+        "image": "NASA-astronaut",
+        "sha256": "84fb075e4214934e6916c9137c19b0eab4c19df49505536a6832dcdd2e8c1f2c",
+        "noise_model": "independent additive Gaussian, unclipped Float32",
+        "sigma": 0.08,
+        "noisy_psnr_db": 21.93700800432233,
+        "candidate": "fast non-local means",
+        "parameters": {
+          "patch_size": 5,
+          "patch_distance": 6,
+          "h": 0.096,
+          "sigma": 0.08
+        },
+        "psnr_db": 26.07048808999859,
+        "baseline": [
+          {
+            "method": "imagery-gaussian",
+            "psnr_db": 24.678007695677785,
+            "median_ms": 0.2421,
+            "rounds_ms": [
+              0.2399,
+              0.2423,
+              0.2426,
+              0.2421,
+              0.2394
+            ]
+          },
+          {
+            "method": "imagery-median",
+            "psnr_db": 25.17176449370588,
+            "median_ms": 2.2884,
+            "rounds_ms": [
+              2.2428,
+              2.2829,
+              2.3862,
+              2.2884,
+              2.3254
+            ]
+          },
+          {
+            "method": "imagery-bilateral",
+            "psnr_db": 24.75817973755764,
+            "median_ms": 23.9375,
+            "rounds_ms": [
+              24.6161,
+              24.0123,
+              23.6992,
+              23.9375,
+              23.7243
+            ]
+          }
+        ],
+        "rounds_ms": [
+          18.107828,
+          18.406568,
+          18.362406,
+          18.149873,
+          17.830219
+        ],
+        "median_ms": 18.149873,
+        "python_traced_peak_bytes": 750896,
+        "process_highwater_rss_bytes": 152502272,
+        "result_array_bytes": 65536
+      }
+    ],
+    "deconvolution": [
+      {
+        "image": "synthetic-shapes",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 200,
+        "observed_psnr_db": 24.827472759290117,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 10,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 24.420832021042255,
+        "interior_psnr_db": 27.419974876568737,
+        "outside_unit_fraction": 0.0001220703125,
+        "rounds_ms": [
+          5.796045,
+          5.806541,
+          6.283171,
+          6.045994,
+          6.10152
+        ],
+        "median_ms": 6.045994,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 23.82869713791869
+      },
+      {
+        "image": "synthetic-shapes",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 200,
+        "observed_psnr_db": 24.827472759290117,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 19.492325566461634,
+        "interior_psnr_db": 23.897328940210887,
+        "outside_unit_fraction": 0.000732421875,
+        "rounds_ms": [
+          18.287111,
+          17.790347,
+          17.889719,
+          17.891125,
+          17.808832
+        ],
+        "median_ms": 17.889719,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 23.82869713791869
+      },
+      {
+        "image": "synthetic-shapes",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 200,
+        "observed_psnr_db": 24.827472759290117,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 3,
+          "clip": false
+        },
+        "psnr_db": 19.931661144305103,
+        "interior_psnr_db": 19.74948283496921,
+        "outside_unit_fraction": 0.00201416015625,
+        "rounds_ms": [
+          18.152186,
+          17.765605,
+          17.780802,
+          17.697804,
+          18.04036
+        ],
+        "median_ms": 17.780802,
+        "python_traced_peak_bytes": 492232,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 23.82869713791869
+      },
+      {
+        "image": "synthetic-shapes",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 2000,
+        "observed_psnr_db": 26.432089632583665,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 10,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 25.078295388057764,
+        "interior_psnr_db": 28.93268863003754,
+        "outside_unit_fraction": 0.00018310546875,
+        "rounds_ms": [
+          6.053982,
+          5.941903,
+          5.797072,
+          5.919317,
+          5.762325
+        ],
+        "median_ms": 5.919317,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 25.29516326785796
+      },
+      {
+        "image": "synthetic-shapes",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 2000,
+        "observed_psnr_db": 26.432089632583665,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 20.65164382034727,
+        "interior_psnr_db": 28.9091980873763,
+        "outside_unit_fraction": 0.0003662109375,
+        "rounds_ms": [
+          17.854849,
+          17.665779,
+          17.922975,
+          17.843277,
+          17.566034
+        ],
+        "median_ms": 17.843277,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 25.29516326785796
+      },
+      {
+        "image": "synthetic-shapes",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 2000,
+        "observed_psnr_db": 26.432089632583665,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 3,
+          "clip": false
+        },
+        "psnr_db": 23.401784153221573,
+        "interior_psnr_db": 24.00166366641029,
+        "outside_unit_fraction": 0.0,
+        "rounds_ms": [
+          17.5082,
+          17.485789,
+          17.715406,
+          17.568314,
+          17.895907
+        ],
+        "median_ms": 17.568314,
+        "python_traced_peak_bytes": 492232,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 25.29516326785796
+      },
+      {
+        "image": "NASA-astronaut",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 200,
+        "observed_psnr_db": 18.63889817861023,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 10,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 12.551832687221502,
+        "interior_psnr_db": 21.349401522133288,
+        "outside_unit_fraction": 0.0223388671875,
+        "rounds_ms": [
+          5.999626,
+          5.804449,
+          6.130932,
+          5.794469,
+          5.797299
+        ],
+        "median_ms": 5.804449,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 18.454574724658347
+      },
+      {
+        "image": "NASA-astronaut",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 200,
+        "observed_psnr_db": 18.63889817861023,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 7.338346333985246,
+        "interior_psnr_db": 17.22901926410611,
+        "outside_unit_fraction": 0.043212890625,
+        "rounds_ms": [
+          17.701114,
+          17.366049,
+          17.627498,
+          17.413977,
+          17.540757
+        ],
+        "median_ms": 17.540757,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 18.454574724658347
+      },
+      {
+        "image": "NASA-astronaut",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 200,
+        "observed_psnr_db": 18.63889817861023,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 3,
+          "clip": false
+        },
+        "psnr_db": 12.338823851250913,
+        "interior_psnr_db": 15.953580281877821,
+        "outside_unit_fraction": 0.03863525390625,
+        "rounds_ms": [
+          19.325818,
+          17.697388,
+          17.420074,
+          17.583787,
+          17.491589
+        ],
+        "median_ms": 17.583787,
+        "python_traced_peak_bytes": 492232,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 18.454574724658347
+      },
+      {
+        "image": "NASA-astronaut",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 2000,
+        "observed_psnr_db": 19.313997433197567,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 10,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 12.633310004555096,
+        "interior_psnr_db": 22.0871118163464,
+        "outside_unit_fraction": 0.01971435546875,
+        "rounds_ms": [
+          5.899035,
+          5.856269,
+          5.847478,
+          5.779841,
+          5.929911
+        ],
+        "median_ms": 5.856269,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 19.10846328112092
+      },
+      {
+        "image": "NASA-astronaut",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 2000,
+        "observed_psnr_db": 19.313997433197567,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 7,
+          "clip": false
+        },
+        "psnr_db": 7.506713573446515,
+        "interior_psnr_db": 18.892847063332212,
+        "outside_unit_fraction": 0.0347900390625,
+        "rounds_ms": [
+          17.740571,
+          17.322544,
+          17.91974,
+          17.466927,
+          17.596378
+        ],
+        "median_ms": 17.596378,
+        "python_traced_peak_bytes": 492392,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 19.10846328112092
+      },
+      {
+        "image": "NASA-astronaut",
+        "blur_model": "7x7 uniform PSF with reflect synthesis",
+        "noise_model": "Poisson photon counts",
+        "photons": 2000,
+        "observed_psnr_db": 19.313997433197567,
+        "candidate": "Richardson-Lucy",
+        "parameters": {
+          "iterations": 30,
+          "assumed_psf_size": 3,
+          "clip": false
+        },
+        "psnr_db": 13.283963616251999,
+        "interior_psnr_db": 18.576040326142042,
+        "outside_unit_fraction": 0.02593994140625,
+        "rounds_ms": [
+          17.695356,
+          17.619653,
+          17.686282,
+          17.564499,
+          17.56317
+        ],
+        "median_ms": 17.619653,
+        "python_traced_peak_bytes": 492232,
+        "process_highwater_rss_bytes": 153767936,
+        "result_array_bytes": 65536,
+        "observed_interior_psnr_db": 19.10846328112092
+      }
+    ]
+  },
+  "memory_observation": "Tracing is a separate extra call after the timed rounds; it does not contaminate latency.",
+  "D_baseline": {
+    "compiler": "LDC 1.43.0 ordinary DUB release, no bounds override",
+    "consumer_source_sha256": "59cbc74da8a5977d556fcd4007019356df2dfeaf5ecbf0f221559d2ea13a99a5",
+    "consumer_binary_sha256": "5dda3fa6d902606b6b28068d2be3396e3f2f3964edd9e573edceafc9073db656",
+    "primitive_source_sha256": "55f820d3449367631639463bd5ca4e3e50cbce08d78224da8e03ddd431857be8",
+    "parameters": "Gaussian sigma 1; median fixed 3x3; bilateral spatial sigma 1, range sigma .1; same Float32 inputs, JSON transfer and fixture preparation outside timing"
+  }
+}
