@@ -113,8 +113,48 @@ private JSONValue run(JSONValue q)
         default:enforce(false);return JSONValue.init;
     }
 }
+private void benchmark()
+{
+    import core.time : MonoTime;import core.memory : GC;import std.algorithm : sort;
+    import imagery.analysis.feature_components : componentScratchBytes;
+    enum w=128,h=96,n=w*h;
+    auto source=fixture!ubyte(w,h,2),marker=fixture!ubyte(w,h,2);
+    foreach(y;0..h)foreach(x;0..w)
+    {
+        const dx=cast(long)x-64,dy=cast(long)y-48;
+        const member=(dx*dx+dy*dy<32*32&&dx*dx+dy*dy>6*6)||((x*17+y*31)%89==0);
+        set(source,0,x,y,cast(ubyte)(member?255:0));set(source,1,x,y,cast(ubyte)255);
+        set(marker,0,x,y,cast(ubyte)(member&&x==64&&y==32?255:0));set(marker,1,x,y,cast(ubyte)255);
+    }
+    const roi=Region2D(0,0,w,h),input=MaskInput(0,1);
+    MaskCleanupOptions cleanup;cleanup.minObjectPixels=3;cleanup.maxHolePixels=4;
+    MaskOffset[5] offsets=[MaskOffset(0,0),MaskOffset(-1,0),MaskOffset(1,0),MaskOffset(0,-1),MaskOffset(0,1)];
+    JSONValue[] records;
+    JSONValue measure(F)(string kind,F operation,size_t work)
+    {
+        double[] times;size_t allocated;double checksum=0;JSONValue output;
+        foreach(round;0..8)
+        {
+            GC.collect();const before=GC.stats.allocatedInCurrentThread;const start=MonoTime.currTime;
+            auto result=operation();enforce(result.hasValue);auto owner=result.value();
+            const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;
+            const used=GC.stats.allocatedInCurrentThread-before;
+            if(round>=3){times~=elapsed;allocated+=used;}
+            if(round==7){output=serialized(result);foreach(c;0..owner.view.planeCount)foreach(y;0..h)foreach(x;0..w)checksum+=get(owner.view,c,x,y);}
+        }
+        JSONValue record;record["kind"]=JSONValue(kind);record["rounds_ms"]=JSONValue(times);times.sort;record["median_ms"]=JSONValue(times[2]);
+        record["gc_bytes_per_round"]=JSONValue(allocated/5);record["work_payload_bytes"]=JSONValue(work);record["result_bytes"]=JSONValue(kind=="distance"?n*32:n*2);record["checksum"]=JSONValue(checksum);record["output"]=output;return record;
+    }
+    records~=measure("distance",(){return source.view.tryDistanceTransformOwned(roi,input,DistanceOptions(2,1),limits());},2*n+8*n+h*size_t.sizeof+(h+1)*size_t.sizeof);
+    records~=measure("thin",(){return source.view.trySkeletonizeOwned(roi,input,limits());},3*n);
+    records~=measure("cleanup",(){return source.view.tryCleanMaskOwned(roi,input,cleanup,limits());},7*n+1+componentScratchBytes(n));
+    records~=measure("reconstruct",(){return marker.view.tryReconstructMaskOwned(source.view,roi,input,input,MaskReconstruction.dilation,MaskConnectivity.eight,limits());},n*(4+size_t.sizeof));
+    records~=measure("morph",(){return source.view.tryMaskMorphologyOwned(roi,input,offsets[],MaskMorphology.opening,limits());},3*n+offsets.length*MaskOffset.sizeof);
+    writeln(JSONValue(records));
+}
 void main(string[] args)
 {
+    if(args.length==2&&args[1]=="--benchmark"){benchmark();return;}
     if(args.length==2){JSONValue[] outValues;foreach(q;parseJSON(readText(args[1])).array)outValues~=run(q);writeln(JSONValue(outValues));return;}
     contracts();writeln("MASK_TOPOLOGY_CONSUMER=PASS");
 }

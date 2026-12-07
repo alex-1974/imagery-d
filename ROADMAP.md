@@ -487,3 +487,10 @@ approximately 207 ns/pixel portable twofold stretch and tolerance-changing
 variants remain separate future decisions. Reviewed multi-tool consumer
 acceptance (#187), D1 handoff/consumer work and retained-subscriber accounting
 (#74) are not established by these synthetic fixtures.
+
+The develop implementation of #243 adds opt-in whole-domain byte-mask analysis:
+anisotropic Euclidean distances with exact nearest-source classification,
+Guo–Hall thinning, component/hole cleanup, binary reconstruction and explicit
+footprints. Independent geometry/topology controls and archived consumers
+qualify this surface separately from local-halo feature execution. No new raster
+owner, implicit opacity interpretation or general frame-rate promise is added.
