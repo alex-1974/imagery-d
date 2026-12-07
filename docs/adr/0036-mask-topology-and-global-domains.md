@@ -2,17 +2,21 @@
 
 Accepted for #243, 2026-12-07. Extends ADRs 0030 and 0034.
 
-Admit opt-in imagery.mask_topology for supplied single-plane byte masks. Zero is
-background, nonzero is foreground, independently of opacity. A separate
-full-source availability mask excludes unavailable samples. An explicit source
+Admit opt-in imagery.mask_topology for an explicitly selected byte mask plane.
+Zero is background, nonzero is foreground, independently of opacity. An optional
+declared validity plane and separate full-source availability mask exclude
+unavailable samples, allowing threshold owners to compose without copying. An explicit source
 ROI is the complete analysis domain; global topology/distance must not claim
 that fixed-halo tiling is equivalent. Crop completed results for viewports.
 
 Binary results own value/validity planes (0/255); unavailable centers are 0/0.
 Reconstruction treats unavailable cells as closed barriers. Complementary
-connectivity is explicit for object and hole cleanup. Zhang–Suen thinning uses
+connectivity is explicit for object and hole cleanup. Guo–Hall thinning uses
 8-connected foreground/4-connected background, simultaneous subiterations and
 false outside support. It is a topological skeleton, not a Euclidean medial axis.
+The two-subiteration Guo–Hall rule preserves a foreground representative of a
+2×2 block; an unrestricted simultaneous Zhang–Suen deletion was rejected after
+checking that minimal component. External controls use scikit-image `thin`.
 
 Euclidean distance accepts finite positive pixel spacing and returns distance,
 nearest-background full-source x/y and validity as four double planes. Ties use
