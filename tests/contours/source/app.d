@@ -117,8 +117,48 @@ private JSONValue run(T)(JSONValue q)
  else static if(is(T==uint)){auto r=source.view.tryLabelContoursOwned(roi,0,limits(),valid.view);return finish(r,q);}
  else assert(0,"scalar request required");
 }
+private void benchmark()
+{
+ import core.time : MonoTime;import core.memory : GC;import std.algorithm : sort;
+ enum w=128,h=96;auto mask=fixture!ubyte(w,h);auto labels=fixture!uint(w,h);auto field=fixture!double(w,h);
+ foreach(y;0..h)foreach(x;0..w)
+ {
+  const xx=x%32,yy=y%24;const member=xx>=5&&xx<=25&&yy>=4&&yy<=20&&!(xx>=14&&xx<=16&&yy>=11&&yy<=13);
+  set(mask,0,x,y,cast(ubyte)(member?255:0));set(labels,0,x,y,cast(uint)(member?1+x/32+4*(y/24):0));
+  set(field,0,x,y,(cast(double)x-64)*(cast(double)x-64)+(cast(double)y-48)*(cast(double)y-48));
+ }
+ const roi=Region2D(0,0,w,h);IsolineOptions options;options.level=400.5;
+ auto originalStatus=mask.view.tryMaskContoursOwned(roi,MaskInput.init,limits());enforce(originalStatus.hasValue);auto original=originalStatus.value();
+ auto apply(string kind)
+ {
+  if(kind=="mask")return mask.view.tryMaskContoursOwned(roi,MaskInput.init,limits());
+  if(kind=="labels")return labels.view.tryLabelContoursOwned(roi,0,limits());
+  if(kind=="isoline")return field.view.tryIsolinesOwned(roi,ThresholdInput.init,options,limits());
+  return original.trySimplifyContoursOwned(.8,limits());
+ }
+ JSONValue[] records;
+ foreach(kind;["mask","labels","isoline","geometry"])
+ {
+  version(ContourGeometryTest){}else if(kind=="geometry")continue;
+  double[] times;size_t allocated;JSONValue output;ContourSet kept;
+  foreach(round;0..8)
+  {
+   GC.collect();const before=GC.stats.allocatedInCurrentThread,start=MonoTime.currTime;
+   auto status=apply(kind);enforce(status.hasValue);const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;
+   const used=GC.stats.allocatedInCurrentThread-before;if(round>=3){times~=elapsed;allocated+=used;}if(round==7){output=serialized(status);kept=status.value();}
+  }
+  JSONValue[] values;foreach(y;0..h)foreach(x;0..w)values~=JSONValue(kind=="isoline"?get(field.view,0,x,y):kind=="labels"?cast(double)get(labels.view,0,x,y):cast(double)get(mask.view,0,x,y));
+  JSONValue q;q["w"]=w;q["h"]=h;q["roi"]=JSONValue([0,0,w,h]);q["layout"]=0;q["values"]=JSONValue(values);q["validity"]=JSONValue(new int[w*h]);foreach(i;0..w*h)q["validity"][i]=1;
+  q["scalar"]=kind=="isoline";q["labels"]=kind=="labels";q["level"]=400.5;if(kind=="geometry")q["tolerance"]=.8;
+  JSONValue record;record["kind"]=kind;record["rounds_ms"]=JSONValue(times);times.sort;record["median_ms"]=times[2];record["gc_bytes_per_round"]=allocated/5;
+  record["result_payload_bytes"]=kept.payloadBytes;record["paths"]=kept.paths.length;record["vertices"]=kept.vertices.length;record["source_pixel_bytes"]=(w+3)*h*(kind=="isoline"?double.sizeof:kind=="labels"?uint.sizeof:ubyte.sizeof);
+  record["retained_geometry_input_bytes"]=kind=="geometry"?original.payloadBytes:0;record["output"]=output;record["request"]=q;records~=record;
+ }
+ writeln(JSONValue(records));
+}
 void main(string[] args)
 {
+ if(args.length==2&&args[1]=="--benchmark"){benchmark();return;}
  if(args.length==2){JSONValue[] result;foreach(q;parseJSON(readText(args[1])).array)
  {
   if("scalar" in q.object&&q["scalar"].boolean)
