@@ -213,7 +213,7 @@ public:
 }
 private bool stopped(scope ImageOperationLimits limits)
 {return limits.cancelled !is null&&limits.cancelled();}
-private bool inputValid(ThresholdInput input,size_t channels) pure nothrow @nogc
+package(imagery) bool inputValid(ThresholdInput input,size_t channels) pure nothrow @nogc
 {
     if(cast(uint)input.signal>ThresholdSignal.max||cast(uint)input.domain>ImageSampleDomain.max)return false;
     if(input.signal==ThresholdSignal.plane)return input.plane<channels;
@@ -233,7 +233,7 @@ private Status requestValid(T)(scope RasterView!T source,Region2D roi,ThresholdI
 }
 private double maximum(T)() pure nothrow @nogc
 {static if(is(T==ubyte)||is(T==ushort))return T.max;else return 1;}
-private bool measurement(T)(scope RasterView!T source,size_t x,size_t y,ThresholdInput input,out double value) nothrow @nogc
+package(imagery) bool measurement(T)(scope RasterView!T source,size_t x,size_t y,ThresholdInput input,out double value) nothrow @nogc
 {
     if(input.signal==ThresholdSignal.plane)
     {

@@ -28,6 +28,7 @@ configuration "default" {
 
 configuration "no-io" {
     sourceFiles "source/imagery/mask_topology.d"
+    sourceFiles "source/imagery/color_ops.d"
     sourceFiles "source/imagery/threshold.d"
     sourceFiles "source/imagery/threshold_histogram.d"
     sourceFiles "source/imagery/convolution.d"
