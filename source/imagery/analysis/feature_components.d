@@ -161,7 +161,10 @@ struct ComponentStatistics
     +/
     double fillRatio = 0;
     /++
-     Principal spatial axis in radians, meaningful only when orientationValid.
+     Principal undirected spatial axis in radians, from zero inclusive to pi exclusive, meaningful only when
+     orientationValid. Zero points along positive x; positive angles turn toward
+     positive y (clockwise on a downward-y image). Directions separated by pi
+     describe the same axis.
     +/
     double orientation = 0;
     /// Resolved principal spatial axis: covariance anisotropy must exceed
@@ -393,7 +396,7 @@ size_t componentScratchBytes(uint labelLimit)
   labelLimit = Largest number of provisional labels; this also bounds the working memory.
   blockEdge = Edge length of the blocks in which the image is processed, in pixels; at least 1. It does not change the result.
   components = Optional callback that receives the measurements of every finished region.
-  contacts = Optional callback that receives how long the borders between touching labels are.
+  contacts = Optional callback receiving the two nonzero label IDs once per shared horizontal/vertical pixel side. Repeated pairs are separate contact events; count them to obtain a boundary length in pixel sides, then apply physical spacing externally if needed.
   validity = Optional destination for the validity data; nonzero means valid, independent of alpha.
   provenance = Description of the input and the fixed analysis area, attached to the result.
   maxScratchBytes = Limit for the working memory in bytes; allocator overhead is not counted.

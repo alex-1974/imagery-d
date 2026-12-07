@@ -17,6 +17,9 @@ ordinary and UFCS forms have the same contracts.
 
 ## Choose the measurement and masks
 
+`ImageSampleDomain` is defined in `imagery.raster_ops`, and `FilterBorder` in
+`imagery.convolution`; import those symbols when customizing the policies.
+
 `ThresholdInput.init` reads raw plane zero. Select another plane explicitly,
 or choose `ImageSampleDomain.normalized` to divide unsigned values by their
 maximum and require floating values in [0,1]. Luminance modes declare three
@@ -151,7 +154,8 @@ Check Results before extracting owners for the next operation.
 
 ```d
 import imagery.threshold;
-import imagery.raster_ops : ImageOperationLimits;
+import imagery.raster_ops : ImageOperationLimits, ImageSampleDomain;
+import imagery.convolution : FilterBorder;
 import raster : RasterLease,Region2D;
 void main()
 {

@@ -300,7 +300,7 @@ def check_ufcs_example_pages(site, examples=None):
             'mask_topology/tryMaskMorphologyOwned': ['RasterView!ubyte.init.tryMaskMorphologyOwned('],
             'transform/tryOrientOwned': ['RasterView!ubyte.init.tryOrientOwned('],
             'transform/tryPrepareWarp': ['request.tryPrepareWarp('],
-            'transform/tryWarpOwned': ['RasterView!float.init.tryWarpOwned('],
+            'transform/tryWarpOwned': ['source.view.tryWarpOwned('],
             'convolution/tryConvolveOwned': ['source.view.tryConvolveOwned('],
             'convolution/tryUnsharpMaskOwned': ['output.view.tryUnsharpMaskOwned('],
             'convolution/tryPrepareConvolution': ['kernel.tryPrepareConvolution(', 'split.tryPrepareConvolution('],
@@ -324,6 +324,32 @@ def check_ufcs_example_pages(site, examples=None):
     return failures
 
 
+def check_example_boundaries(site):
+    """Reject unbalanced example bodies, including leaked following declarations."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('ddoc_source_ranges', Path(__file__).with_name('normalize-ddoc-unittests.py'))
+    lexer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lexer)
+    failures = []
+    for page in [site / 'imagery.html', *sorted((site / 'imagery').rglob('*.html'))]:
+        if not page.exists():
+            continue
+        for number, block in enumerate(re.findall(r'<pre\b[^>]*class="code"[^>]*>(.*?)</pre>', page.read_text(), re.DOTALL), 1):
+            code = unescape(re.sub(r'<[^>]+>', '', block))
+            depth = 0
+            try:
+                for _, token in lexer.tokens(code):
+                    if token == '{': depth += 1
+                    elif token == '}':
+                        depth -= 1
+                        if depth < 0: break
+                if depth != 0:
+                    failures.append(f'{page}: unbalanced rendered example {number}')
+            except ValueError as error:
+                failures.append(f'{page}: unsupported rendered example {number}: {error}')
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('json', type=Path)
@@ -335,6 +361,7 @@ def main():
     if args.site:
         failures.extend(check_example_pages(args.site))
         failures.extend(check_ufcs_example_pages(args.site))
+        failures.extend(check_example_boundaries(args.site))
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps({'modules': rows, 'failures': failures}, indent=2) + '\n')

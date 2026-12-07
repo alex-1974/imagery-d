@@ -194,6 +194,7 @@ ImageOpResult guidedFilter(scope const(float)[] src, scope const(float)[] guide,
 /++
  Measure how fast brightness changes at each pixel, to the right (`gx`) and downward (`gy`), with a Sobel filter.
  The values are large along edges between light and dark areas and near zero in flat areas. Use the result to find edges, for example as input to `cannyFromGradient`. The 3x3 stencil is not normalized: on a ramp that brightens by 1 per pixel, `gx` is 8. Source edges replicate. Supply finite scalar samples in declared units.
+ The source, gx and gy storage must be pairwise disjoint; overlap is not supported or detected.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.
@@ -314,6 +315,9 @@ ImageOpResult differenceOfGaussians(scope const(float)[] src,size_t width,size_t
 /++
  Measure how steeply brightness changes at each pixel and in which direction.
  `magnitude` is the steepness, in input units per pixel. `direction` is the angle, in radians, in which brightness rises fastest, measured from the positive x axis toward increasing y (downward). The gradient comes from `sobel`, so the magnitude uses the same unnormalized scale. This is the first step of Canny edge detection.
+ The magnitude and direction output storage must be disjoint; overlap is not
+ supported or detected. The source may overlap either output because both
+ derivative planes are computed before any output write.
 
  Params:
   src = Read-only input samples in row-major order; shape must match the supplied dimensions.

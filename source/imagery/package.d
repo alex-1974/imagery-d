@@ -12,6 +12,22 @@ The examples on `gaussianBlur`, `tryLevelsOwned` and the other operation pages
 show this form with real inputs. Check the returned status before reading an
 explicit output; a status is not the image input for the next operation.
 Stateful workspace methods remain ordinary member calls.
+
+Reference navigation:
+$(UL
+$(LI $(LINK2 imagery/analysis/primitives/gaussianBlur.html, Smoothing and edges): Gaussian, median, bilateral and guided filtering.)
+$(LI $(LINK2 imagery/presentation/levels/tryLevelsOwned.html, Levels): independently owned tone adjustment.)
+$(LI $(LINK2 imagery/analysis/rgb_histogram/tryRgbHistogram256.html, RGB histograms): counts, matching and tone maps.)
+$(LI $(LINK2 imagery/materialization.html, Materialization): decoder components and retained rasters.)
+$(LI $(LINK2 imagery/pyramid/overview_selection/trySelectOverviewLevel.html, Overview selection): resolution for a whole-image target.)
+$(LI $(LINK2 imagery/mosaic/multiresolution.html, Registered mosaics): explicit grid and quality policy.)
+)
+Direct imports for additional families:
+$(UL
+$(LI $(LINK2 imagery/raster_ops.html, Typed raster operations) and $(LINK2 imagery/ranges.html, sample/row/tile ranges).)
+$(LI $(LINK2 imagery/analysis/feature_regions.html, Feature engine), $(LINK2 imagery/analysis/color_slic.html, color SLIC) and $(LINK2 imagery/analysis/region_graph.html, region graphs).)
+$(LI $(LINK2 imagery/resize.html, Resize), $(LINK2 imagery/convolution.html, convolution), $(LINK2 imagery/threshold.html, thresholding) and $(LINK2 imagery/transform.html, geometric transforms).)
+)
 +/
 module imagery;
 public import imagery.result;

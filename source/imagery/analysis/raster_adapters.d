@@ -83,7 +83,9 @@ if (is(T == ubyte) || is(T == ushort) || is(T == float) || is(T == double)) {
 
 /++
  Read a validity plane (which pixels contain data) from a raster view into a plain byte array.
- In raster-d a nonzero sample marks a valid pixel. The array keeps those bytes as they are, so you decide explicitly what to do with missing data.
+ In raster-d a nonzero sample marks a valid pixel. The output canonicalizes every nonzero byte to 1 and preserves zero as 0. This
+ is binary availability, not graded editing coverage; original nonzero byte
+ magnitudes such as 128 or 255 are not preserved.
 
  Params:
   source = Single-plane byte raster; a nonzero sample marks a valid pixel. Borrowed during the call.

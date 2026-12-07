@@ -41,6 +41,8 @@ decoder's raster-d owner in an application.
 ```d
 import imagery.transform;
 import imagery.raster_ops : ImageOperationLimits;
+import imagery.resize : ResizeFilter, ResizePixels, ResizeValidity;
+import imagery.convolution : FilterBorder;
 import raster : RasterLease, OwnedByteResource, PlaneByteLayout, Region2D,
     tryAdoptMallocResource, tryImportOwnedRaster;
 import core.stdc.stdlib : malloc, free;
@@ -110,6 +112,10 @@ to filter a known minification; they are not automatic projective Jacobian/EWA
 antialiasing. A footprint of one is the default and is required for nearest.
 General perspective minification may need a selected source overview and/or
 caller-chosen footprints before rendering.
+
+The filter, color and availability policy types `ResizeFilter`, `ResizePixels`
+and `ResizeValidity` come from `imagery.resize`; `FilterBorder` comes from
+`imagery.convolution`. Import them as shown in the complete example.
 
 Border extension applies to the prepared source region: replicate, two
 reflection conventions, wrap, or constant. Constant fill is supplied in storage

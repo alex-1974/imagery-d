@@ -149,3 +149,9 @@ must describe the implemented behavior without silently changing it.
 The maintainer explicitly waived the separate independent readability review
 for pre-1.0; it remains tracked in #220 for 1.0. An author review still records
 what was examined and tested, and never claims to be independent.
+
+Documented unittest extraction checks balanced source bodies before DDox reads
+the derived `docs.json`. Some supported frontend JSON end positions include the
+following declaration. `tools/normalize-ddoc-unittests.py` corrects only those
+source ranges; the original compiler `raw.json` remains available for the API
+presence audit. Its correction report and lexer regressions are part of the build.

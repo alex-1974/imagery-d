@@ -6,6 +6,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 mkdir -p build/ddox
 DC="$compiler" python3 tools/test-ddoc-audit.py
+python3 tools/test-ddoc-unittest-ranges.py
 dub build --compiler="$compiler" --build=release --force
 dub describe --compiler="$compiler" > build/ddox/dub-describe.json
 mapfile -t imports < <(python3 - <<'PY'
@@ -36,7 +37,8 @@ if grep -n 'Warning: Ddoc:' build/ddox/compiler.log; then
     exit 1
 fi
 python3 tools/check-ddoc.py build/ddox/raw.json --report build/ddox/coverage.json
-cp build/ddox/raw.json build/ddox/docs.json
+python3 tools/normalize-ddoc-unittests.py build/ddox/raw.json build/ddox/docs.json \
+    --report build/ddox/unittest-ranges.json
 rm -f build/ddox/dummy.html
 # Implementation modules stay out of the published site (see docs/ARCHITECTURE.md).
 # Their types are not part of the public API; applications reach the operations

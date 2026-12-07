@@ -151,6 +151,11 @@ jobs:
           dub run --root=tests/mask_topology --compiler="$DC" --build=release
           python tools/verify-mask-topology.py tests/mask_topology/imagery-mask-topology-consumer
           bash tools/verify-mask-topology-archive.sh release
+      - name: Independent unfamiliar-reader consumer regressions
+        shell: bash
+        run: |
+          dub run --root=tests/documentation_review/owned --compiler="$DC" --build=debug --force
+          dub run --root=tests/documentation_review/core --compiler="$DC" --build=debug --force
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

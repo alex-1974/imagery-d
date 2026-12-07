@@ -5,6 +5,13 @@ helpers. Call `openImage` for a requested region or `openImageBest` when the
 request also specifies a target size for overview selection. The caller supplies
 the path/resource and region; imagery does not own application scheduling.
 
+For `openImageBest`, target width/height describe the **whole image extent**,
+not only the requested ROI. For a 10000x8000 image, displaying a 1000x800 ROI
+at 500x400 needs a whole-image target of 5000x4000 (the same half-resolution
+sampling). Passing 500x400 directly would request a much coarser overview.
+The ROI remains in full-resolution image coordinates; decode only that region
+and retain the returned read-plan mapping when placing it in the viewport.
+
 ## Turn decoded components into processing inputs
 
 An opened region carries imageio's decoded component data and its range plan.

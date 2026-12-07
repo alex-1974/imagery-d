@@ -2745,7 +2745,8 @@ private void foreachTile(Region2D region, size_t edge, scope void delegate(Regio
 /++
  Read a 256-bin distribution of valid RGB8 linear-luminance samples.
 
- Use distribution for RGB image statistics and fitLuminanceProfile for a
+ Use distribution for RGB image statistics and
+ $(LINK2 fitLuminance.html, fitLuminance) for a
  reusable normalization. `.init` has count zero; its moments/percentiles are
  not measurements. Bins cover [0,1], with the upper endpoint in the last bin.
 +/
