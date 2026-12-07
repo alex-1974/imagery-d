@@ -952,7 +952,10 @@ private Status sharedWindows(T,bool field)(scope RasterView!T source,Region2D ti
     if(!reserve(workspace,0,stride,components,0,0,limits.maxWorkBytes,stride*tall,tile.width*tall))return Status.failure(RasterImageError.budgetExceeded);
     // This is a carrier representability test, not an absolute image-domain
     // cutoff: smaller finite measurements retain the scaled complete fallback.
-    const smallest=sqrt(double.min_normal)/double.epsilon;
+    // A population with one minimum-spacing outlier has deviation roughly
+    // spacing/side. Include the maximum population divisor so its variance
+    // stays normal too, not only the individual squared differences.
+    const smallest=sqrt(double.min_normal)*(2*(2*r+1))/double.epsilon;
     foreach(y;0..tall)
     {
         if(stopped(limits))return Status.failure(RasterImageError.cancelled);

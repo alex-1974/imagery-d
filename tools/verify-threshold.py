@@ -198,6 +198,8 @@ def cases():
     raw=rng.random((35,33))
     for method in range(3):
         yield dict(type='f64',w=33,h=35,c=1,values=raw.ravel().tolist(),roi=[16,17,1,1],signal=0,domain=0,plane=0,red=0,green=1,blue=2,layout=6,missing=0,kind='field',method=method,border=1,radius=128,sigma=32,offset=0,k=.2,dynamic_range=.5,constant=0,comparison=0)
+    raw=np.full((35,33),1e-138);raw[17,16]=np.nextafter(1e-138,np.inf)
+    yield dict(type='f64',w=33,h=35,c=1,values=raw.ravel().tolist(),roi=[16,17,1,1],signal=0,domain=0,plane=0,red=0,green=1,blue=2,layout=6,missing=0,kind='field',method=2,border=1,radius=128,sigma=32,offset=0,k=.2,dynamic_range=1e-156,constant=0,comparison=0)
     for profile in ('ordinary','flat','tiny'):
         raw=rng.random((35,33))
         if profile=='flat':raw=.5+raw*1e-12
@@ -221,7 +223,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'requests.json';path.write_text(json.dumps(requests,allow_nan=False))
         observed=json.loads(subprocess.check_output([str(a.consumer.resolve()),str(path)],text=True))
-    worst_field=0.;worst_otsu=0.;failures=0;histograms=0;boundary_differences=0;scipy_cases=0;scipy_error=0.;skimage_cases=0
+    worst_field=0.;worst_otsu=0.;failures=0;histograms=0;boundary_differences=0;scipy_cases=0;scipy_error=0.;skimage_histograms=0;skimage_sauvola=0
     for i,(q,got) in enumerate(zip(requests,observed,strict=True)):
         expected=oracle(q)
         if 'error' in expected:
@@ -233,7 +235,7 @@ def main():
             assert error<4e-16,(i,q,error,got,expected);worst_otsu=max(worst_otsu,error)
             if q['kind']=='hist' and sum(q['counts'])<2**32 and not expected['degenerate']:
                 centers=np.linspace(q['lower'],q['upper'],len(q['counts']),endpoint=False)+(q['upper']-q['lower'])/(2*len(q['counts']))
-                control=threshold_otsu(hist=(np.array(q['counts'],dtype=np.float64),centers));assert abs(control-got['threshold'])<1e-12;skimage_cases+=1
+                control=threshold_otsu(hist=(np.array(q['counts'],dtype=np.float64),centers));assert abs(control-got['threshold'])<1e-12;skimage_histograms+=1
             histograms+=1;continue
         v=np.array(got['values']).reshape(2,q['roi'][3],q['roi'][2]);e=np.array(expected['values']).reshape(v.shape)
         np.testing.assert_array_equal(v[1],e[1],err_msg=str((i,q)))
@@ -241,7 +243,7 @@ def main():
             # Relative to measurement scale, never a hidden absolute unit tolerance.
             err=float(np.max(np.abs(v[0]-e[0]),initial=0))/expected['scale'];worst_field=max(worst_field,err)
             assert err<3e-15,(i,q,err,v,e)
-            if q['signal']==0 and 'estimation' not in q and (q['method']!=2 or np.std(np.array(q['values'],dtype=float))>1e-8) and 1e-100<max(abs(float(x)) for x in q['values'])<1e6 and q['w']*q['h']>1:
+            if q['signal']==0 and 'estimation' not in q and 1e-100<max(abs(float(x)) for x in q['values'])<1e6 and q['w']*q['h']>1 and (q['method']!=2 or np.std(np.array(q['values'],dtype=float))>1e-8):
                 source,_=source_data(q);mode=['nearest','reflect','mirror','wrap','constant'][q['border']];side=2*q['radius']+1
                 if q['method']==1:
                     control=ndimage.gaussian_filter(source,q['sigma'],radius=q['radius'],mode=mode,cval=q['constant'],output=np.float64)-q['offset']
@@ -256,7 +258,7 @@ def main():
                 if q['method']==2 and q['border']==2:
                     external=threshold_sauvola(source,side,k=q['k'],r=q['dynamic_range'])-q['offset']
                     external=external[y0:y0+oh,x0:x0+ow]
-                    delta=float(np.max(abs(external-v[0])))/expected['scale'];assert delta<5e-15,(i,q,delta);skimage_cases+=1
+                    delta=float(np.max(abs(external-v[0])))/expected['scale'];assert delta<5e-15,(i,q,delta);skimage_sauvola+=1
         else:
             delta=v[0]!=e[0]
             if np.any(delta):
@@ -264,7 +266,7 @@ def main():
                 t=np.array(expected['thresholds']).reshape(delta.shape);z=np.array(expected['observations']).reshape(delta.shape)
                 assert np.all(abs(t[delta]-z[delta])<=3e-15*expected['scale']),(i,q,v,e)
                 boundary_differences+=int(delta.sum())
-    report=dict(gates=dict(otsu_scaled=4e-16,field_scaled=3e-15,local_reference_scaled=5e-15),cases=len(requests),expected_failures=failures,exact_otsu_cases=histograms,otsu_scaled_error=worst_otsu,field_scaled_error=worst_field,boundary_mask_differences=boundary_differences,skimage_histogram_controls=skimage_cases,local_reference_controls=scipy_cases,local_reference_max_error=scipy_error)
+    report=dict(gates=dict(otsu_scaled=4e-16,field_scaled=3e-15,local_reference_scaled=5e-15),cases=len(requests),expected_failures=failures,exact_otsu_cases=histograms,otsu_scaled_error=worst_otsu,field_scaled_error=worst_field,boundary_mask_differences=boundary_differences,skimage_histogram_controls=skimage_histograms,skimage_sauvola_controls=skimage_sauvola,local_reference_controls=scipy_cases,local_reference_max_error=scipy_error)
     print(json.dumps(report,indent=2))
     if a.report:a.report.write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()

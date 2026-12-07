@@ -138,7 +138,8 @@ Different external reduction orders can differ near classification boundaries.
 
 Dense eligible mean/Sauvola requests reuse source-anchored statistics tiles;
 Gaussian and wider/masked carriers use bounded row/ring reductions. The choice
-and arithmetic depend on the complete source/policy, independently of ROI origins. With the same complete source view and policies, ROI/stripe partitions
+and arithmetic depend on the complete source/policy, independently of ROI origins. With the same complete source view and policies, ROI/stripe
+partitions
 produce exact corresponding crops. A physically cropped source view defines new
 borders and is a different request.
 
@@ -183,8 +184,9 @@ stripe. Dense eligible mean/Sauvola requests additionally admit statistics tiles
 of at most 256x256 source pixels, expanded by their window halo. A small output
 ROI can still admit a complete source-anchored tile. This bounded staging can
 cover a small source, but never grows into an unbounded full-frame intermediate.
-No source/callback is retained. Mean-only
-processing avoids variance work; Sauvola reuses the established moment carrier.
+No source/callback is retained. The mean-only row fallback avoids variance work;
+the shared dense kernel also computes moments for its numerical guards and
+rebasing. Sauvola reuses the established moment carrier.
 
 `maxWorkBytes` admits all retained capacity plus conservative old/new replacement
 overlap, including buffers left after a smaller or different request. One-shot
@@ -202,5 +204,5 @@ histogram splitting and before publication; one long row/tap loop has no real-ti
 interruption bound. No universal no-throw/rollback or new frame-rate claim is made.
 
 See [ADR 0034](../adr/0034-threshold-masks-and-estimation.md) and
-[qualification](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/threshold-2026-12-06.md)
+[qualification](https://github.com/alex-1974/imagery-d/blob/develop/docs/qualification/threshold-2026-12-07.md)
 for independent controls, accuracy and measured costs.

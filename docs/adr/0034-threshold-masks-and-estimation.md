@@ -50,10 +50,13 @@ Use source-anchored 256x256 statistics tiles for dense eligible unit-domain
 mean/Sauvola requests, reusing evaluateWindows rather than duplicating its
 running-statistics/rebase algorithm. Tile origin/extent depends on the complete
 source view, never on requested ROI. Admitting a full tile even for a small ROI
-trades bounded scratch for O(1)-per-pixel local means/variance. Eligibility checks
+trades bounded scratch for rolling O(1)-per-pixel work on well-conditioned
+support, with scalar rebasing when cancellation makes the carrier uncertain. Eligibility checks
 all expanded tile observations; unavailable/nonunit/underflow-prone carriers take
 the complete scaled per-output row/ring fallback, without rejecting their domain.
 Fixed scalar representability guards select an optimization, not a value policy.
+The variance guard includes the complete window population divisor: normal
+individual squared differences alone do not ensure normal population variance.
 Fallback reductions use shared WindowMoments on centered/scaled bounded carriers.
 Gaussian admits simple double positive dot products only for certified dense
 bounded supports, preserving exact constant certificates; wider/masked supports

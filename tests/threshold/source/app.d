@@ -117,6 +117,22 @@ private void anchoredTiles(T)() @safe
         foreach(c;0..2)foreach(y;0..roi.height)foreach(x;0..roi.width)enforce(get(piece.view,c,x,y)==get(complete.view,c,roi.x+x,roi.y+y));
     }
 }
+private void identitySupport(T)() @safe
+{
+    auto source=fixture!T(3,1);auto validity=fixture!ubyte(3,1);
+    foreach(x;0..3)set(validity,0,x,0,cast(ubyte)(x==1?255:0));
+    const roi=Region2D(1,0,1,1);ThresholdInput input;ThresholdWorkspace workspace;
+    AdaptiveThresholdOptions o;o.method=AdaptiveThresholdMethod.gaussian;o.radius=3;o.sigma=1e-100;o.missing=ThresholdMissing.reject;
+    auto sparse=source.view.tryAdaptiveThresholdFieldOwned(roi,input,o,limits(),workspace,RasterView!ubyte.init,RasterView!ubyte.init,validity.view);
+    enforce(sparse.hasValue);auto field=sparse.value();enforce(get(field.view,0,0,0)==cast(double)get(source.view,0,1,0)&&get(field.view,1,0,0)==1);
+    o.radius=0;o.k=0;o.dynamicRange=1;
+    foreach(method;[AdaptiveThresholdMethod.mean,AdaptiveThresholdMethod.gaussian,AdaptiveThresholdMethod.sauvola])
+    {
+        o.method=method;
+        auto status=source.view.tryAdaptiveThresholdOwned(roi,input,o,limits(),workspace,RasterView!ubyte.init,RasterView!ubyte.init,validity.view);
+        enforce(status.hasValue);auto mask=status.value();enforce(get(mask.view,0,0,0)==0&&get(mask.view,1,0,0)==255);
+    }
+}
 private void failuresAndHDR() @safe
 {
     auto source=fixture!double(5,1);double[5] values=[0,2,double.nan,4,6];foreach(x;0..5)set(source,0,x,0,values[x]);
@@ -173,6 +189,20 @@ private void failuresAndHDR() @safe
     auto fullStatus=broad.view.tryAdaptiveThresholdFieldOwned(Region2D(0,0,521,3),input,o,limits());enforce(fullStatus.hasValue);auto full=fullStatus.value();
     auto cropStatus=broad.view.tryAdaptiveThresholdFieldOwned(Region2D(253,0,13,3),input,o,limits());enforce(cropStatus.hasValue);auto crop=cropStatus.value();
     foreach(c;0..2)foreach(y;0..3)foreach(x;0..13)enforce(get(crop.view,c,x,y)==get(full.view,c,253+x,y));
+}
+private void tinyPopulationVariance() @safe
+{
+    import std.math : ldexp,sqrt;
+    auto source=fixture!double(33,35);const base=ldexp(1.0,-458),step=base*double.epsilon;
+    foreach(y;0..35)foreach(x;0..33)set(source,0,x,y,base);
+    set(source,0,16,17,base+step);
+    AdaptiveThresholdOptions o;o.method=AdaptiveThresholdMethod.sauvola;o.radius=128;o.border=FilterBorder.reflect;o.dynamicRange=1e-156;
+    auto result=source.view.tryAdaptiveThresholdFieldOwned(Region2D(16,17,1,1),ThresholdInput.init,o,limits());enforce(result.hasValue);auto field=result.value();
+    // Half-sample reflection repeats the outlier 7*7 times in 257*257 cells.
+    const probability=49.0/(257*257),deviation=step*sqrt(probability*(1-probability));
+    const expected=base*(1+o.k*(deviation/o.dynamicRange-1));
+    enforce(abs(get(field.view,0,0,0)/expected-1)<3e-15&&get(field.view,1,0,0)==1);
+    writeln("THRESHOLD_TINY_VARIANCE=PASS");
 }
 private double number(JSONValue v)
 {if(v.type==JSONType.string)return v.str=="nan"?double.nan:v.str=="inf"?double.infinity:v.str=="-inf"?-double.infinity:to!double(v.str);return v.type==JSONType.integer?cast(double)v.integer:v.type==JSONType.uinteger?cast(double)v.uinteger:v.floating;}
@@ -247,24 +277,35 @@ private void measure(Call)(string kind,size_t radius,bool oneShot,ref ThresholdW
     }
     JSONValue r;r["kind"]=JSONValue(kind);r["radius"]=JSONValue(radius);r["one_shot"]=JSONValue(oneShot);r["rounds_ms"]=JSONValue(times);
     times.sort;r["median_ms"]=JSONValue(times[2]);r["workspace_bytes"]=JSONValue(workspace.payloadBytes);r["gc_bytes_per_round"]=JSONValue(allocations/5);r["checksum"]=JSONValue(checksum);
-    r["result_bytes"]=JSONValue(kind=="otsu"?0:256*192*2*(kind=="field"?8:1));cases~=r;
+    r["result_bytes"]=JSONValue((kind=="otsu"||kind=="luma-otsu")?0:256*192*2*(kind=="field"?8:1));cases~=r;
 }
 private void benchmark()
 {
     auto source=fixture!float(256,192,3);const roi=Region2D(0,0,256,192);ThresholdInput input;JSONValue[] cases;
-    foreach(kind;["fixed","otsu","mean","gaussian","sauvola","field"])
+    auto wide=fixture!double(256,192);auto validity=fixture!ubyte(256,192);
+    foreach(y;0..192)foreach(x;0..256){set(wide,0,x,y,1e210+get(wide.view,0,x,y)*1e200);set(validity,0,x,y,cast(ubyte)((13*x+7*y)%29?255:0));}
+    foreach(kind;["fixed","otsu","mean","gaussian","sauvola","field","masked-mean","masked-gaussian","masked-sauvola","hdr-mean","hdr-gaussian","hdr-sauvola","luma-fixed","luma-otsu","luma-gaussian","luma-sauvola"])
     foreach(radius;[1,7,15])
     {
-        if((kind=="fixed"||kind=="otsu")&&radius!=1)continue;
-        AdaptiveThresholdOptions o;o.radius=cast(size_t)radius;o.offset=.03;o.dynamicRange=.5;o.sigma=2;
-        o.method=kind=="gaussian"?AdaptiveThresholdMethod.gaussian:kind=="sauvola"||kind=="field"?AdaptiveThresholdMethod.sauvola:AdaptiveThresholdMethod.mean;
+        if((kind=="fixed"||kind=="otsu"||kind=="luma-fixed"||kind=="luma-otsu")&&radius!=1)continue;
+        import std.algorithm : startsWith;
+        const hdr=kind.startsWith("hdr-"),masked=kind.startsWith("masked-"),luma=kind.startsWith("luma-");
+        input.signal=luma?ThresholdSignal.srgbLuminance:ThresholdSignal.plane;
+        const family=hdr?kind[4..$]:masked?kind[7..$]:luma?kind[5..$]:kind;
+        AdaptiveThresholdOptions o;o.radius=cast(size_t)radius;o.offset=hdr?1e198:.03;o.dynamicRange=hdr?1e210:.5;o.sigma=2;
+        o.method=family=="gaussian"?AdaptiveThresholdMethod.gaussian:family=="sauvola"||family=="field"?AdaptiveThresholdMethod.sauvola:AdaptiveThresholdMethod.mean;
         ThresholdWorkspace workspace;
         foreach(oneShot;[false,true])
         {
-            if(kind=="fixed")measure(kind,radius,oneShot,workspace,cases,(){return source.view.tryThresholdOwned(roi,input,ThresholdPredicate(ThresholdComparison.greater,.5),limits());});
-            else if(kind=="otsu")measure(kind,radius,oneShot,workspace,cases,(){if(oneShot)return source.view.tryEstimateOtsu(roi,input,OtsuOptions.init,limits());return source.view.tryEstimateOtsu(roi,input,OtsuOptions.init,limits(),workspace);});
+            if(family=="fixed")measure(kind,radius,oneShot,workspace,cases,(){return source.view.tryThresholdOwned(roi,input,ThresholdPredicate(ThresholdComparison.greater,.5),limits());});
+            else if(family=="otsu")measure(kind,radius,oneShot,workspace,cases,(){if(oneShot)return source.view.tryEstimateOtsu(roi,input,OtsuOptions.init,limits());return source.view.tryEstimateOtsu(roi,input,OtsuOptions.init,limits(),workspace);});
             else if(kind=="field")measure(kind,radius,oneShot,workspace,cases,(){if(oneShot)return source.view.tryAdaptiveThresholdFieldOwned(roi,input,o,limits());return source.view.tryAdaptiveThresholdFieldOwned(roi,input,o,limits(),workspace);});
-            else measure(kind,radius,oneShot,workspace,cases,(){if(oneShot)return source.view.tryAdaptiveThresholdOwned(roi,input,o,limits());return source.view.tryAdaptiveThresholdOwned(roi,input,o,limits(),workspace);});
+            else measure(kind,radius,oneShot,workspace,cases,(){
+                if(hdr){if(oneShot)return wide.view.tryAdaptiveThresholdOwned(roi,input,o,limits());return wide.view.tryAdaptiveThresholdOwned(roi,input,o,limits(),workspace);}
+                scope auto available=masked?validity.view:RasterView!ubyte.init;
+                if(oneShot)return source.view.tryAdaptiveThresholdOwned(roi,input,o,limits(),RasterView!ubyte.init,RasterView!ubyte.init,available);
+                return source.view.tryAdaptiveThresholdOwned(roi,input,o,limits(),workspace,RasterView!ubyte.init,RasterView!ubyte.init,available);
+            });
         }
     }
     writeln(JSONValue(cases).toString);
@@ -272,6 +313,6 @@ private void benchmark()
 void main(string[] args)
 {
     if(args.length==2){if(args[1]=="--benchmark")benchmark();else jsonRequests(args[1]);return;}
-    smoke();static foreach(T;AliasSeq!(ubyte,ushort,float,double))invariants!T();static foreach(T;AliasSeq!(ubyte,ushort,float,double))anchoredTiles!T();failuresAndHDR();
+    smoke();static foreach(T;AliasSeq!(ubyte,ushort,float,double))invariants!T();static foreach(T;AliasSeq!(ubyte,ushort,float,double))anchoredTiles!T();static foreach(T;AliasSeq!(ubyte,ushort,float,double))identitySupport!T();failuresAndHDR();tinyPopulationVariance();
     writeln("THRESHOLD_ALL_CONTRACTS=PASS");
 }
