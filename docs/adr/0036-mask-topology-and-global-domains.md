@@ -27,11 +27,25 @@ invalid foreground results, not a false zero distance. The default domain border
 is not an extra background seed. Optional outside background is represented by
 the immediate one-cell exterior shell, with signed full-source seed coordinates.
 
-Ordinary distance uses horizontal nearest-seed sweeps and a separable lower
-envelope of parabolas. Spacings are normalized by their maximum before squaring;
-extreme spacing ratios use a complete scaled scalar seed comparison when a
-squared ratio is not representable. This fallback preserves the admitted domain
-at a documented higher cost. Result overflow fails rather than becoming zero.
+Distance uses horizontal nearest-seed sweeps and a lower envelope of vertical
+parabolas. Each crossing is classified on integer output rows. An analytic
+estimate is accepted only after exact comparison confirms both neighboring
+integer decisions; otherwise binary search locates the first strictly winning
+row. Ties keep the earlier row. Normal floating comparisons use a conservative
+rounding filter; ambiguous and underflow-prone comparisons use fixed 4480-bit
+dyadic sums. This preserves even tiny orthogonal contributions when rounded
+hypot values agree. Ordinary verified crossings are constant work, with
+O(pixels log height) worst-case work and linear dynamic storage. Returned physical
+distances use scaled hypot; a nonrepresentable result fails.
+
+The initial f72f43e carrier compared rounded hypot values for extreme spacing
+ratios. An exact-Fraction oracle and a 5x3 two-seed regression show that this can
+return the wrong background coordinates despite an unchanged rounded distance.
+The corrected classifier and integer envelope are required before integration.
+The fixed scalar arithmetic carriers use bounded stack storage, excluded from
+dynamic payload admission (not an RSS promise).
+
+Reference: [Felzenszwalb and Huttenlocher, Distance Transforms of Sampled Functions](https://cs.brown.edu/people/pfelzens/papers/dt-final.pdf).
 
 Hole/component cleanup reuses canonical connected-component labeling where its
 callback/storage contract is applicable. Queue flood is shared by reconstruction

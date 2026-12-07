@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-07",
+  "baseline_commit": "f72f43e",
+  "candidate_source_sha256": "0d4c774779d87a345542244682105b0730b97251d3773c07fa1d07e12520e749",
+  "profile": "5x3; background (4,0),(1,2), target (1,1); spacing 1e-200 x 1e200",
+  "before": {
+    "distance": 1e+200,
+    "nearest": [
+      4.0,
+      0.0
+    ]
+  },
+  "after": {
+    "distance": 1e+200,
+    "nearest": [
+      1.0,
+      2.0
+    ]
+  },
+  "reference": "Exact Fraction squared physical distances; rounded hypot alone cannot classify this case"
+}

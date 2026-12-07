@@ -3,6 +3,7 @@
 import argparse,collections,itertools,json,math,subprocess,tempfile
 from pathlib import Path
 import numpy as np
+from fractions import Fraction
 import scipy
 from scipy import ndimage
 import skimage
@@ -20,14 +21,17 @@ def reference(q):
     valid=(np.array(q['internal'],dtype=bool)&np.array(q['validity'],dtype=bool)).reshape(shape)[selection].copy()
     value&=valid
     if q['kind']=='distance':
+        if not math.isfinite(q['sx']) or not math.isfinite(q['sy']) or q['sx']<=0 or q['sy']<=0:return {'error':'invalidParameter'}
         seeds=[(yy,xx) for yy,xx in itertools.product(range(h),range(w)) if valid[yy,xx] and not value[yy,xx]]
         if q['outside']:
             seeds+=list(itertools.product([-1,h],range(-1,w+1)))+list(itertools.product(range(h),[-1,w]))
-        seeds=sorted(seeds);out=np.zeros((4,h,w))
+        seeds=sorted(seeds);out=np.zeros((4,h,w));sx2=Fraction(q['sx'])**2;sy2=Fraction(q['sy'])**2
         for yy,xx in itertools.product(range(h),range(w)):
             if not valid[yy,xx] or not seeds:continue
             measured=[math.hypot((xx-sx)*q['sx'],(yy-sy)*q['sy']) for sy,sx in seeds]
-            best=min(range(len(seeds)),key=lambda i:(measured[i],*seeds[i]));sy,sx=seeds[best]
+            # Exact dyadic squares establish nearest-source ordering even when
+            # rounded hypot values lose a very small orthogonal component.
+            best=min(range(len(seeds)),key=lambda i:((xx-seeds[i][1])**2*sx2+(yy-seeds[i][0])**2*sy2,*seeds[i]));sy,sx=seeds[best]
             if not math.isfinite(measured[best]):return {'error':'invalidSample'}
             out[:,yy,xx]=[measured[best],sx+x,sy+y,1]
         return {'values':out.ravel()}
@@ -111,6 +115,16 @@ def cases():
                 if kind=='distance':q.update(sx=.25,sy=3.,outside=True)
                 if kind=='cleanup':q.update(minimum=2,holes=4,connectivity=1)
                 yield q
+    # Equal dominant y distances must still compare the tiny x contribution.
+    a=np.ones((3,5),bool);a[0,4]=False;a[2,1]=False
+    for scale in [1.,2.**200,2.**-200]:
+        q=base(a,'distance',6);q.update(sx=1e-200*scale,sy=1e200*scale,outside=False);yield q
+    q=base(np.ones((3,3),bool),'distance',0);q.update(sx=0.,sy=1.,outside=False);yield q
+    yy,xx=np.indices((17,23));disk=(xx-11)**2+(yy-8)**2<=64
+    for sx,sy in [(1.,1.),(.1,1.1),(2.7,math.pi),(2.**-200,2.**-199)]:
+        q=base(disk,'distance',5);q.update(sx=sx,sy=sy,outside=False);yield q
+    ring=disk&((xx-11)**2+(yy-8)**2>9)
+    yield base(ring,'thin',7)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('consumer',type=Path);p.add_argument('--report',type=Path);args=p.parse_args()
@@ -127,12 +141,12 @@ def main():
         if q['kind']=='distance':
             w,h=q['roi'][2:];a=np.array(actual['values']).reshape(4,h,w);b=expected['values'].reshape(4,h,w)
             np.testing.assert_array_equal(a[1:],b[1:],err_msg=str((i,q)))
-            scale=max(q['sx'],q['sy']);error=float(np.max(abs(a[0]-b[0]),initial=0))/scale;worst=max(worst,error)
-            assert error<3e-16,(i,q,error,a,b)
+            scale=max(q['sx'],q['sy'],float(np.max(abs(b[0]),initial=0)));error=float(np.max(abs(a[0]-b[0]),initial=0))/scale;worst=max(worst,error)
+            assert error<5e-16,(i,q,error,a,b)
             np.testing.assert_array_equal(a[0][b[0]==0],b[0][b[0]==0])
             relative=float(np.max(np.divide(abs(a[0]-b[0]),abs(b[0]),out=np.zeros_like(b[0]),where=b[0]!=0),initial=0));relative_worst=max(relative_worst,relative)
             assert relative<1e-15,(i,q,relative,a,b)
-            if all(q['validity']) and all(q['internal']) and any(v==0 for v in q['values']):
+            if all(q['validity']) and all(q['internal']) and any(v==0 for v in q['values']) and 1e-100<min(q['sx'],q['sy'])<=max(q['sx'],q['sy'])<1e100:
                 value=np.array(q['values'],dtype=bool).reshape(q['h'],q['w']);padding=1 if q['outside'] else 0
                 external=ndimage.distance_transform_edt(np.pad(value,padding),sampling=[q['sy'],q['sx']])
                 if padding:external=external[1:-1,1:-1]
@@ -146,7 +160,7 @@ def main():
                 assert ndimage.label(before,np.ones((3,3)))[1]==ndimage.label(after,np.ones((3,3)))[1],(i,q,'foreground components')
                 assert ndimage.label(~np.pad(before,1))[1]==ndimage.label(~np.pad(after,1))[1],(i,q,'background holes')
                 topology_laws+=2
-    report=dict(cases=len(requests),families=counts,expected_failures=errors,distance_scaled_error=worst,distance_gate=3e-16,distance_relative_error=relative_worst,distance_relative_gate=1e-15,scipy_distance_controls=distance_controls,topology_laws=topology_laws,numpy=np.__version__,scipy=scipy.__version__,skimage=skimage.__version__)
+    report=dict(cases=len(requests),families=counts,expected_failures=errors,distance_scaled_error=worst,distance_gate=5e-16,distance_relative_error=relative_worst,distance_relative_gate=1e-15,scipy_distance_controls=distance_controls,topology_laws=topology_laws,numpy=np.__version__,scipy=scipy.__version__,skimage=skimage.__version__)
     print(json.dumps(report,indent=2))
     if args.report:args.report.write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()

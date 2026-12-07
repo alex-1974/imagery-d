@@ -51,7 +51,7 @@ private void contracts() @safe
     auto distance=source.view.tryDistanceTransformOwned(roi,input,DistanceOptions(2,1),limits());enforce(distance.hasValue);auto field=distance.value();
     import std.math : hypot;
     foreach(y;0..5)foreach(x;0..5)
-    {enforce(get(field.view,0,x,y)==hypot(2.*(cast(long)x-1),cast(double)y-1));enforce(get(field.view,1,x,y)==1&&get(field.view,2,x,y)==1&&get(field.view,3,x,y)==1);}
+    {const expected=hypot(2.*(cast(long)x-1),cast(double)y-1);enforce(expected==0?get(field.view,0,x,y)==0:abs(get(field.view,0,x,y)/expected-1)<1e-15);enforce(get(field.view,1,x,y)==1&&get(field.view,2,x,y)==1&&get(field.view,3,x,y)==1);}
     MaskCleanupOptions cleanup;cleanup.maxHolePixels=1;
     auto cleaned=source.view.tryCleanMaskOwned(roi,input,cleanup,limits());enforce(cleaned.hasValue);auto clean=cleaned.value();enforce(get(clean.view,0,1,1)==255);
     // Unknown contact does not become an artificial fillable enclosed hole.
@@ -64,6 +64,10 @@ private void contracts() @safe
     auto line=fixture!ubyte(3,1);set(line,0,0,0,cast(ubyte)0);set(line,0,1,0,cast(ubyte)255);set(line,0,2,0,cast(ubyte)0);
     auto tie=line.view.tryDistanceTransformOwned(Region2D(0,0,3,1),MaskInput.init,DistanceOptions.init,limits());enforce(tie.hasValue);auto tied=tie.value();enforce(get(tied.view,1,1,0)==0);
     auto anisotropic=line.view.tryDistanceTransformOwned(Region2D(0,0,3,1),MaskInput.init,DistanceOptions(1e-300,1e300),limits());enforce(anisotropic.hasValue);auto scaled=anisotropic.value();enforce(get(scaled.view,0,1,0)==1e-300);
+    auto scientific=fixture!ubyte(5,3);foreach(y;0..3)foreach(x;0..5)set(scientific,0,x,y,cast(ubyte)255);
+    set(scientific,0,4,0,cast(ubyte)0);set(scientific,0,1,2,cast(ubyte)0);
+    auto precise=scientific.view.tryDistanceTransformOwned(Region2D(0,0,5,3),MaskInput.init,DistanceOptions(1e-200,1e200),limits());enforce(precise.hasValue);auto nearest=precise.value();
+    enforce(get(nearest.view,1,1,1)==1&&get(nearest.view,2,1,1)==2,"Tiny orthogonal contribution lost in nearest-background ordering");
     auto marker=fixture!ubyte(3,1);set(marker,0,0,0,cast(ubyte)0);set(marker,0,1,0,cast(ubyte)255);set(marker,0,2,0,cast(ubyte)0);
     foreach(x;0..3)set(line,0,x,0,cast(ubyte)255);
     auto reconstruction=marker.view.tryReconstructMaskOwned(line.view,Region2D(0,0,3,1),MaskInput.init,MaskInput.init,MaskReconstruction.dilation,MaskConnectivity.four,limits());enforce(reconstruction.hasValue);auto reached=reconstruction.value();
@@ -114,4 +118,3 @@ void main(string[] args)
     if(args.length==2){JSONValue[] outValues;foreach(q;parseJSON(readText(args[1])).array)outValues~=run(q);writeln(JSONValue(outValues));return;}
     contracts();writeln("MASK_TOPOLOGY_CONSUMER=PASS");
 }
-

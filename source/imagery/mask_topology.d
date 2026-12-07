@@ -1,6 +1,9 @@
 /++
 Measure and clean binary image regions on an explicit whole analysis domain.
 Start with `tryDistanceTransformOwned` for physical distances to background.
+Use `trySkeletonizeOwned` for topological centerline candidates, `tryCleanMaskOwned`
+for size cleanup, `tryReconstructMaskOwned` for seeded mask propagation and
+`tryMaskMorphologyOwned` for explicitly declared footprints.
 Select the byte value and optional validity plane explicitly; zero is valid
 background, not missing data or transparency. All results reuse raster-d owners.
 
@@ -15,7 +18,7 @@ import imagery.analysis.feature_components : ComponentReader,ComponentSample,Com
     ComponentPolicy,ComponentStatistics,ComponentProvenance,ComponentFailure,ComponentError,labelComponents,componentScratchBytes;
 import raster : RasterView,RasterLease,Region2D;
 import std.algorithm : min,max;
-import std.math : abs,isFinite,sqrt,hypot;
+import std.math : abs,isFinite,hypot,frexp,ldexp,floor,sqrt;
 @safe:
 private alias Status=Result!(void,RasterImageError);
 private enum maxExtent=1UL<<30;
@@ -76,6 +79,91 @@ private bool cancelled(scope ImageOperationLimits limits)
 {return limits.cancelled !is null&&limits.cancelled();}
 private bool addBytes(ref size_t total,size_t count,size_t item) pure nothrow @nogc
 {if(count>size_t.max/item||count*item>size_t.max-total)return false;total+=count*item;return true;}
+// Exact dyadic squared-distance ordering, including spacing ratios whose square
+// underflows double. A coordinate delta is at most 2^30+2. Its square (<=61 bits)
+// times a binary64 significand square (<=106 bits) fits six uint limbs.
+private struct DistanceTerm
+{
+    uint[6] words;
+    static DistanceTerm from(ulong value) pure nothrow @nogc
+    {DistanceTerm t;t.words[0]=cast(uint)value;t.words[1]=cast(uint)(value>>32);return t;}
+    void multiply(ulong value) pure nothrow @nogc
+    {
+        uint[6] result;const n=value>>32?2:1;size_t used=6;while(used&&!words[used-1])--used;
+        foreach(i;0..used)
+        {
+            ulong carry=0;
+            foreach(j;0..n)
+            {
+                assert(i+j<6);const v=cast(ulong)words[i]*cast(uint)(value>>(32*j))+result[i+j]+carry;
+                result[i+j]=cast(uint)v;carry=v>>32;
+            }
+            if(carry){assert(i+n<6);result[i+n]=cast(uint)carry;}
+        }
+        words=result;
+    }
+}
+private struct DistanceAxis
+{
+    ulong mantissa;
+    int exponent;
+    static DistanceAxis make(double spacing) pure nothrow @nogc
+    {int e;const f=frexp(spacing,e);return DistanceAxis(cast(ulong)ldexp(f,53),e-53);}
+}
+private struct ExactDistance
+{
+    // Exponent offset 2256 covers the lowest frexp square shift (-2252).
+    // The highest possible occupied bit is below 4366; 4480 bits suffice.
+    uint[140] words;
+    void addWord(size_t index,uint value) pure nothrow @nogc
+    {ulong carry=value;while(carry){assert(index<words.length);carry+=words[index];words[index++]=cast(uint)carry;carry>>=32;}}
+    void add(ulong delta,DistanceAxis axis) pure nothrow @nogc
+    {
+        auto term=DistanceTerm.from(delta*delta);term.multiply(axis.mantissa);term.multiply(axis.mantissa);
+        const shift=2*axis.exponent+2256;assert(shift>=0);const index=cast(size_t)shift/32,phase=cast(uint)shift%32;
+        foreach(i,v;term.words)
+        {const shifted=cast(ulong)v<<phase;addWord(index+i,cast(uint)shifted);addWord(index+i+1,cast(uint)(shifted>>32));}
+    }
+    int compare(scope ref const ExactDistance other) const pure nothrow @nogc
+    {foreach_reverse(i;0..words.length){if(words[i]<other.words[i])return -1;if(words[i]>other.words[i])return 1;}return 0;}
+}
+private struct DistanceGeometry
+{
+    DistanceAxis x,y;
+    double ax=0,ay=0;
+    bool normal;
+    static DistanceGeometry make(DistanceOptions options) pure nothrow @nogc
+    {
+        DistanceGeometry g;g.x=DistanceAxis.make(options.spacingX);g.y=DistanceAxis.make(options.spacingY);
+        const scale=max(options.spacingX,options.spacingY),rx=options.spacingX/scale,ry=options.spacingY/scale;
+        g.ax=rx*rx;g.ay=ry*ry;g.normal=g.ax>=double.min_normal&&g.ay>=double.min_normal;return g;
+    }
+    int compare(ulong dx,ulong dy,ulong otherX,ulong otherY) const pure nothrow @nogc
+    {
+        if(normal)
+        {
+            const a=cast(double)dx*dx*ax+cast(double)dy*dy*ay,b=cast(double)otherX*otherX*ax+cast(double)otherY*otherY*ay;
+            // Normal positive terms, <=2^61, need fewer than 16 rounding steps.
+            // Both scores and normalized spacing ratios are covered by 64 eps.
+            const bound=64*double.epsilon*(a+b);
+            if(a+bound<b)return -1;if(b+bound<a)return 1;
+        }
+        ExactDistance a,b;a.add(dx,x);a.add(dy,y);b.add(otherX,x);b.add(otherY,y);return a.compare(b);
+    }
+}
+private ulong delta(size_t a,size_t b) pure nothrow @nogc{return a>b?a-b:b-a;}
+private double physicalHypot(double x,double y) pure nothrow @nogc
+{
+    static if(__VERSION__==2111)
+    {
+        // Workspace TC-0004: Phobos 2.111 can return a scaled tiny operand
+        // without applying the inverse scale. This expires at frontend 2.112.
+        const hi=max(abs(x),abs(y)),lo=min(abs(x),abs(y));
+        if(hi==0||!isFinite(hi))return hi;
+        const ratio=lo/hi;return hi*sqrt(1+ratio*ratio);
+    }
+    else return hypot(x,y);
+}
 private Status checked(scope RasterView!ubyte source,Region2D roi,MaskInput input,scope RasterView!ubyte validity,out size_t n)
 {
     const r=preflight(source,roi,validity);if(r.hasError)return r;
@@ -129,8 +217,8 @@ private Result!(RasterLease!ubyte,RasterImageError) binaryResult(scope Domain do
 /++
 Measure Euclidean distance to the nearest available background center.
 Use the distance plane for object thickness or marker construction. The other
-planes retain nearest-background provenance and result validity. Ties in computed
-distance select the lowest full-source row, then column. Background points to
+planes retain nearest-background provenance and result validity. Exactly equal
+squared physical distances select the lowest full-source row, then column. Background points to
 itself with zero distance. Missing centers and seedless foreground store four
 zeros, including zero validity; valid zero distance is a different result.
 
@@ -149,9 +237,11 @@ Finite output overflow fails as invalidSample. Inputs must stay stable; source
 is unchanged. Result budgets exclude metadata; work budgets exclude stack,
 allocator overhead and unreachable GC blocks, and are not an RSS bound.
 Throws: Allocation and cancellation-query exceptions propagate. Ordinary work
-is linear in pixels plus axis envelopes. Extreme spacing ratios whose squared
-normalization is subnormal use a slower complete scalar seed comparison.
-Cancellation is cooperative per source row, output column and fallback seed row;
+uses separable axis envelopes. Verified analytic crossings are ordinarily constant
+work; difficult crossings use integer binary search, bounded by O(pixels log height).
+Near ties and extreme spacing ratios use fixed exact dyadic arithmetic, not a
+weakened metric. Work caps exclude its bounded fixed stack carriers as well as
+scalar metadata. Cancellation is cooperative per source row and output column;
 there is no real-time bound.
 +/
 Result!(RasterLease!double,RasterImageError) tryDistanceTransformOwned(scope RasterView!ubyte source,
@@ -165,7 +255,7 @@ Result!(RasterLease!double,RasterImageError) tryDistanceTransformOwned(scope Ras
     const padding=options.outsideBackground?1UL:0UL;
     const w=roi.width+2*padding,h=roi.height+2*padding;
     size_t work=0,bytes,seedBytes;
-    if(!payload(w,h,1,long.sizeof,seedBytes)||!addBytes(work,n,2)||!addBytes(work,seedBytes,1)||!addBytes(work,h,size_t.sizeof)||!addBytes(work,h+1,double.sizeof)||
+    if(!payload(w,h,1,long.sizeof,seedBytes)||!addBytes(work,n,2)||!addBytes(work,seedBytes,1)||!addBytes(work,h,size_t.sizeof)||!addBytes(work,h+1,size_t.sizeof)||
         !payload(roi.width,roi.height,4,double.sizeof,bytes))return R.failure(RasterImageError.invalidParameter);
     if(work>limits.maxWorkBytes||bytes>limits.maxResultBytes)return R.failure(RasterImageError.budgetExceeded);
     if(cancelled(limits))return R.failure(RasterImageError.cancelled);
@@ -191,25 +281,45 @@ Result!(RasterLease!double,RasterImageError) tryDistanceTransformOwned(scope Ras
     }
     RasterLease!double owner;if(!allocateRaster(roi.width,roi.height,4,bytes,owner))return R.failure(RasterImageError.allocationFailed);
     bool writable;scope auto destination=owner.tryWritableView(writable);if(!writable)return R.failure(RasterImageError.sampleFailure);
-    auto candidates=new size_t[h];auto edges=new double[h+1];
-    const scale=max(options.spacingX,options.spacingY),rx=options.spacingX/scale,ry=options.spacingY/scale;
-    const ax=rx*rx,ay=ry*ry;const fallback=ax<double.min_normal||ay<double.min_normal;
-    double f(size_t x,size_t y){const dx=cast(double)x-nearest[y*w+x];return dx*dx*ax;}
+    auto candidates=new size_t[h];auto starts=new size_t[h+1];
+    const metric=DistanceGeometry.make(options);
+    double f(size_t x,size_t y){const dx=cast(double)x-nearest[y*w+x];return dx*dx*metric.ax;}
+    // q > v. Their exact squared-cost difference is strictly decreasing with
+    // output row, so one verified integer boundary completely classifies it.
+    size_t crossing(size_t x,size_t q,size_t v)
+    {
+        bool wins(size_t row)
+        {return metric.compare(delta(x,cast(size_t)nearest[q*w+x]),delta(row,q),
+            delta(x,cast(size_t)nearest[v*w+x]),delta(row,v))<0;}
+        if(metric.normal)
+        {
+            const approximate=((f(x,q)-f(x,v))/cast(double)(q-v)+metric.ay*(q+v))/(2*metric.ay);
+            if(isFinite(approximate))
+            {
+                const index=approximate<0?0:approximate>=h-1?h:cast(size_t)floor(approximate)+1;
+                if((index==h||wins(index))&&(index==0||!wins(index-1)))return index;
+            }
+        }
+        size_t low=0,high=h;
+        while(low<high){const mid=low+(high-low)/2;if(wins(mid))high=mid;else low=mid+1;}
+        return low;
+    }
     foreach(x;0..roi.width)
     {
         if(cancelled(limits))return R.failure(RasterImageError.cancelled);
         const gx=x+padding;size_t count=0;
-        if(!fallback)foreach(q;0..h)if(nearest[q*w+gx]>=0)
+        foreach(q;0..h)if(nearest[q*w+gx]>=0)
         {
-            double crossing=-double.infinity;
+            size_t first=0;
             while(count)
             {
                 const v=candidates[count-1];
-                crossing=((f(gx,q)-f(gx,v))/cast(double)(q-v)+ay*(q+v))/(2*ay);
-                if(crossing>=edges[count-1])break;
+                first=crossing(gx,q,v);
+                if(first>starts[count-1])break;
                 --count;
             }
-            candidates[count]=q;edges[count]=count?crossing:-double.infinity;++count;edges[count]=double.infinity;
+            if(first==h)continue;
+            candidates[count]=q;starts[count]=count?first:0;++count;
         }
         size_t active=0;
         foreach(y;0..roi.height)
@@ -218,31 +328,11 @@ Result!(RasterLease!double,RasterImageError) tryDistanceTransformOwned(scope Ras
             if(domain.valid[i])
             {
                 size_t bestY=0;long bestX=-1;
-                if(fallback)
+                if(count)
                 {
-                    double best=double.infinity;
-                    foreach(sy;0..h)
-                    {
-                        if(cancelled(limits))return R.failure(RasterImageError.cancelled);
-                        const sx=nearest[sy*w+gx];if(sx<0)continue;
-                        const d=hypot((cast(double)gx-sx)*options.spacingX,(cast(double)gy-sy)*options.spacingY);
-                        if(bestX<0||d<best){best=d;bestX=sx;bestY=sy;}
-                    }
-                    distance=best;
-                }
-                else if(count)
-                {
-                    while(active+1<count&&edges[active+1]<gy)++active;
+                    while(active+1<count&&starts[active+1]<=gy)++active;
                     bestY=candidates[active];bestX=nearest[bestY*w+gx];
-                    double best=f(gx,bestY)+ay*(cast(double)gy-bestY)*(cast(double)gy-bestY);
-                    // Recheck adjacent envelope pieces to absorb rounded crossings;
-                    // equal computed scores preserve the lowest source row.
-                    foreach(k;active?active-1:0..min(count,active+2))
-                    {
-                        const sy=candidates[k],d=f(gx,sy)+ay*(cast(double)gy-sy)*(cast(double)gy-sy);
-                        if(d<best||(d==best&&sy<bestY)){best=d;bestY=sy;bestX=nearest[sy*w+gx];}
-                    }
-                    distance=sqrt(best)*scale;
+                    distance=physicalHypot((cast(double)gx-bestX)*options.spacingX,(cast(double)gy-bestY)*options.spacingY);
                 }
                 if(bestX>=0)
                 {
@@ -362,7 +452,7 @@ Result!(RasterLease!ubyte,RasterImageError) tryReconstructMaskOwned(scope Raster
     assert(result.hasError);
 }
 
-/// Size-based object/hole cleanup; `.init` changes no available pixel.
+/// Size-based object/hole cleanup; `.init` preserves available foreground membership.
 struct MaskCleanupOptions
 {
     /// Remove foreground components with fewer pixels; zero/one disables removal.
