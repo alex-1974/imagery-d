@@ -1,0 +1,328 @@
+FINAL TARGETED FOLLOW-UP (2026-12-07): All requested residuals are closed. Transform attached examples are self-contained; mask local-coordinate contracts, nonzero-ROI guide prose, development-release classification and the complete all-five-UFCS MaskInput example are confirmed. Exact rendered bodies compile/run without injected imports on DMD 2.111.0 and LDC 1.43.0 (6/6). Current docs logs pass 1633/1671. Evidence and limits: /tmp/imagery-220-owned-review-j2gi4oc0/residual-closure/REVIEW.txt.
+
+Historical baseline/follow-up evidence is retained below; earlier statements of open residuals or failed mask docs builds are superseded by this targeted confirmation. The 21 explicit six-question baseline checklists remain unchanged.
+
+FOLLOW-UP STATUS (2026-12-07): Original baseline findings below are retained for evidence. F1-F3 corrected in imagery-doc-review; F4 successful-use correction confirmed, with a remaining standalone supporting-import detail. Full fix verification: /tmp/imagery-220-owned-review-j2gi4oc0/fix-verification/REVIEW.txt. Mask-topology review/checklists: /tmp/imagery-220-owned-review-j2gi4oc0/mask-topology/REVIEW.txt.
+
+imagery-d #220 — unfamiliar-reader review of newer owned APIs
+
+Reviewed 2026-12-07 by an AI documentation-review agent, independently of implementation authorship for this task. This is not a human review or an independently operated organization's assessment.
+
+Repository: /home/alexander/Dokumente/ChatGPT/imagery-open-issues
+HEAD: 6e3f85688de8aa70d8ef92fe4785893ada554b8b
+Artifacts: /tmp/imagery-220-owned-review-j2gi4oc0
+Disposition: four actionable documentation findings; no numerical-implementation finding or release-qualification claim.
+
+Findings, ordered by consumer impact
+
+1. [P2] Put the color input scale/domain in the authoritative resize Ddoc.
+   Locations: source/imagery/resize.d:43-57 (ResizePixels), :75-87 (ResizeOptions), :791-796 (tryResizeOwned). Also relevant: source/imagery/transform.d:345-346 (WarpOptions.samples).
+   The generated ResizePixels/ResizeOptions pages identify transfer and alpha roles, but do not say unsigned channels divide by T.max and floating color channels must already be finite [0,1]. The operation says "Declared color is normalized", which does not distinguish automatic normalization from a required input domain. The resize guide states the rule correctly at docs/how-to/resizing.md:26-31; the warp guide repeats it at docs/how-to/transforming.md:95-98. That essential requirement should also be in the source reference that defines the contract. The resize module's plain "resize guide" mention has no hyperlink in the supplied HTML.
+   Evidence: independent probes on both compilers accept float RGB [255,0,0] in raw numeric nearest mode, reject it with invalidSample in srgbRgb nearest mode, accept float RGB [1,0,0] and byte RGB [255,0,0] in srgbRgb mode, and reject float [255,0,0] in a nearest srgbRgb warp. These confirm a caller-visible domain distinction, not a resampling accuracy problem. Rendered pages examined: build/ddox/site/imagery/resize/{ResizePixels,ResizeOptions,tryResizeOwned}.html and imagery/transform/WarpOptions.html.
+   Action: state unsigned normalization and floating finite [0,1] requirements on ResizePixels or ResizeOptions, link that contract from warp, and make the guide reference clickable. Include the premultiplied RGB<=alpha rule already partly documented.
+
+2. [P2] Complete the import recipes for threshold and warp customization.
+   Locations: docs/how-to/thresholding.md:3, :20-22, :122-123; docs/how-to/transforming.md:3-4, :95-105, :114-118. Related module introductions: source/imagery/threshold.d:2-5 and source/imagery/transform.d:2-9.
+   Threshold tells readers to import imagery.threshold directly, then names ImageSampleDomain.normalized and FilterBorder without naming their defining modules. With the imports from the complete guide example, setting those policies fails. Warp similarly offers filter/color/availability/border choices while its example imports only imagery.transform and ImageOperationLimits; these policy types are not re-exported by imagery.transform.
+   Evidence: imports/threshold-imports-documented.d fails on both compilers with undefined ImageSampleDomain and FilterBorder. imports/warp-imports-documented.d fails with undefined ResizeFilter, FilterBorder, ResizePixels and ResizeValidity. Adding the following imports makes both controls compile on both compilers:
+     threshold: import imagery.raster_ops : ImageSampleDomain;
+                import imagery.convolution : FilterBorder;
+     warp:      import imagery.resize : ResizeFilter, ResizePixels, ResizeValidity;
+                import imagery.convolution : FilterBorder;
+   The supplied default-only guide programs themselves all pass. Generated field-type hyperlinks do lead to the defining modules; this is a guide/import discoverability defect, not an inaccessible API.
+   Action: list these additional imports alongside the corresponding choices and add a small customization snippet using them. No public re-export/API change is required.
+
+3. [P2] Correct the documentation index's release boundary.
+   Location: docs/README.md:24-25; associated table entries :12-15.
+   The index lists UFCS/ranges, raster operators, resizing and local matching as post-v0.5.0, then says the other guides describe v0.5.0. That incorrectly includes convolution, threshold and transforms. Their own introductions explicitly identify all three as post-v0.5.0 additions (docs/how-to/convolution.md:3, thresholding.md:3, transforming.md:3). The index also omits a develop marker on its threshold and transform table rows.
+   Consumer impact: the normal README/install route clones v0.5.0, so the index can send a caller to APIs unavailable in that checkout. This finding is established by contradictory local documentation; I did not clone or compile the released tag.
+   Action: add all three families to the post-release list and consistently mark their index rows, or replace the blanket "other guides" claim with per-guide version labels.
+
+4. [P3] Add a successful owned-transform example to the generated reference.
+   Locations: source/imagery/transform.d:112-117 and :601-609.
+   The only attached tryOrientOwned and tryWarpOwned examples pass RasterView.init and assert hasError. Neither demonstrates a successful owner, value() extraction after hasValue, or borrowing that owner's view. The complete transforming how-to does demonstrate success and passed both compilers, but the canonical rendered function pages do not. This falls short of docs/DDOC-STYLE.md:83-96: typical use before error handling, visible Result/lifetime boundaries, and an example on the canonical family rather than only in a guide.
+   Evidence: build/ddox/site/imagery/transform/{tryOrientOwned,tryWarpOwned}.html render the invalid-source examples; the warp example is attached to the call-local overload although it calls the workspace overload. Independently authored successful orientation and prepared-warp UFCS probes pass both compilers, check dimensions/local coordinates and extract owners only after success.
+   Action: attach a small successful orientation/warp example with explicit public imports, Result checks and a sampled output; keep invalid-source checks as additional error examples.
+
+Reviewed surfaces and six-question assessment
+
+Read AGENTS.md and docs/DDOC-STYLE.md first. Read README.md, docs/README.md, choose-an-api, resizing, convolution, transforming, thresholding, installation, UFCS/ranges and image-data concepts as consumer material before inspecting API contracts. Workspace context was available. No architecture, test, API or toolchain policy change was made.
+
+Reference review covered source Ddoc for public types, fields, enums, accessors and callable families in imagery.resize, imagery.convolution, imagery.transform and imagery.threshold, plus shared ImageOperationLimits, ImageSampleDomain and RasterImageError contracts. Families: resize preparation/execution, thumbnail geometry/rendering, overview delivery; direct/separable convolution and unsharp preparation/execution; exact orientation/geometry, rotation, warp preparation/execution; fixed thresholds, raster/supplied-histogram Otsu, adaptive masks and fields. Read the supplied DDox module/type/entry-point HTML and checked example attachment. Inventoried 209 family pages and checked relative hyperlink file targets: zero missing files. That inventory is not a claim of exhaustive semantic review of every HTML page, nor a browser rendering/JavaScript/accessibility audit.
+
+1. Purpose/use: clear task tables and entry-point names for all four families; release-boundary navigation needs finding 3.
+2. Inputs/units/domains: guides explain raw versus normalized units, source-relative coordinates, masks, borders, radians and pixel sigma/radii. Source color reference needs finding 1.
+3. Outputs/.init/failures: generally explicit. Invalid plans versus empty usable scratch, Otsu NaN/zero-sample state, ref preservation versus out reset, byte-mask versus double-field validity, cancellation and exception propagation are distinguished. Representative probes agree.
+4. Ownership/budgets: guides explain borrowed backing stability, independent result owners, shared immutable plans, noncopyable scratch, retained-capacity/growth-overlap charges, zero budgets and exclusions from RSS. Overview prefix delivery/retention is particularly clear. No additional actionable defect found in these contracts within this review.
+5. Numerical detail versus history: named sections separate units, numerical behavior and resource contracts. No numerical implementation review was performed. Qualification/ADR claims were not independently validated.
+6. Use from imports/UFCS: all four full guide programs compile/run. Ordinary output statuses are not presented as fluent image values. Nondefault policy imports and transform reference success examples need findings 2 and 4. Convolution's snapshot/prepared/one-shot/unsharp examples are usable without implementation knowledge; no convolution-specific defect found.
+
+Independent consumer probes and commands
+
+All probe sources, manifests, scripts, results and logs are under the artifact directory. Every dub.sdl uses:
+  dependency "imagery-d" path="/home/alexander/Dokumente/ChatGPT/imagery-open-issues"
+  subConfiguration "imagery-d" "no-io"
+DUB 1.40.0. Resolved dependencies include raster-d 0.5.5, color-d 0.4.0, error-d 0.4.2, mir-algorithm 3.22.5 and mir-core 1.7.4. Selection files are retained in the isolated consumers.
+
+Compiler identities:
+  /home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd
+    DMD 2.111.0, declared frontend floor.
+  /home/alexander/dlang/ldc-1.43.0/bin/ldc2
+    LDC 1.43.0, frontend 2.113.0, LLVM 22.1.8; newest installed LDC checked.
+
+From the artifact directory, reproducible scripts:
+  python3 run-guides.py
+  python3 run-consumer.py
+  python3 run-imports.py
+
+Each guide/consumer execution uses, from its own directory:
+  dub run --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd
+  dub run --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/ldc-1.43.0/bin/ldc2
+--combined and --temp-build keep compilation outputs in /tmp/.dub rather than building libraries in the reviewed worktree. Debug builds keep checks enabled; no unittest flag or release optimization was used.
+
+Results:
+  Exact Markdown programs copied from resizing/convolution/transforming/thresholding:
+    DMD: 4/4 compile/run exit 0. LDC: 4/4 compile/run exit 0.
+  Independently authored source/app.d:
+    DMD: exit 0, "PASS: 62 consumer contract checks".
+    LDC: exit 0, "PASS: 62 consumer contract checks".
+  Import probes, using compiler -c with import paths obtained from
+    dub describe --skip-registry=all --data=import-paths:
+    Two documented-import cases fail as expected on each compiler (4 failures).
+    Two corrected-import controls pass on each compiler (4 passes).
+    Exact compiler argument vectors/exit codes: import-results.json.
+
+The 62 consumer checks cover plan/workspace/result defaults; prepare UFCS and ref rollback; resize/warp output partitions and local coordinates; zero budgets; thumbnail geometry rollback; overview sink rejection with usable retained prefix; convolution coefficient snapshots; amount-zero unsharp with zero scratch budget; exact orientation and rotation out reset; fixed/Otsu/adaptive/field threshold composition; two-plane payload/validity; explicit Sauvola R; normalized missing/reject behavior; cancellation and an escaping query exception; color input-scale distinctions; binary application rejection of fractional bytes; source preservation; and an output owner surviving its source/result scope without aliasing a later source edit. These are small consumer-contract probes, not numerical accuracy or performance oracles.
+
+LDC emits mir-core LLVM_version deprecation diagnostics; the successful runs exit 0. No strict-deprecation compatibility claim is made. Local scratch-program authoring mistakes were corrected before these final results; they are not repository findings.
+
+Limits and preservation
+
+Linux x86-64, no-io, debug consumer builds only. Fixtures are small positive-stride/interleaved byte/float rasters; no independent qualification of negative strides, ushort/double images, all border/filter combinations, enormous budgets, cross-thread ownership, numerical conditioning, performance or optimized code generation. No full repository test suite or new docs build was run. Existing rendered output was reviewed as supplied; its provenance was not independently rebuilt/attested. Source Ddoc remains authoritative.
+
+No existing worktree was modified; no commits, GitHub writes, messages to others or additional agents. HEAD remained 6e3f856; git diff --exit-code and git diff --cached --exit-code both returned 0. The initially present untracked build/research artifacts were left in place.
+
+
+Explicit six-question checklist per original reviewed public family
+
+Baseline: imagery-open-issues at 6e3f856. These are documentation judgments, with representative probes identified separately; “clear” does not mean every behavior was independently tested. Original finding numbers refer to the baseline findings above. Subsequent fix verification is retained separately in fix-verification/REVIEW.txt.
+
+Module coverage: all public Ddoc families in imagery.resize, imagery.convolution, imagery.transform and imagery.threshold, including named associated public types/fields/enums/accessors. Shared raster_ops types only; existing adapters and private implementation are outside scope. Module HTML/type/entry-point reference review plus 209-page file-target inventory; no exhaustive visual/browser audit.
+
+S1 — Shared request/domain/error types
+Scope: imagery.raster_ops: ImageOperationLimits, ImageSampleDomain, RasterImageError
+Q1. Purpose and intended use: Clear: callers explicitly choose sample scale, logical payload caps and optional cancellation.
+Q2. Inputs, units, ranges and source encoding: Clear: raw versus normalized samples; unsigned maximum versus floating [0,1]; byte caps.
+Q3. Outputs, validity, .init and failure states: Clear: limits.init admits zero bytes; RasterImageError.init is an error, not success.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: caps exclude metadata/allocator overhead; cancellation is borrowed, synchronous and may throw.
+Q5. Numerical detail versus implementation history: Clear: numerical domain rules and payload contracts are separated from development history.
+Q6. Use from documented import, including examples/UFCS: Guide imports identify ImageOperationLimits; baseline threshold policy import gap is finding 2.
+Coverage/evidence/limits: Read source Ddoc and generated type pages; zero-cap/domain/error paths exercised. Supporting types only: existing raster_ops Gaussian/nearest adapters were not independently reviewed.
+
+R1 — Resize plan preparation
+Scope: imagery.resize: ResizePlanRequest, ResizePlan, tryPrepareResize
+Q1. Purpose and intended use: Clear: prepare source-independent coefficients once for repeated grids or partitions.
+Q2. Inputs, units, ranges and source encoding: Clear: positive extents <=2^30, center mapping, filters, antialias and construction caps.
+Q3. Outputs, validity, .init and failure states: Clear: request/plan.init invalid; plan initialized/accessor defaults; failure preserves ref output.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: immutable copied coefficients, shared copies, no retained source/callback; freezing overlap is charged.
+Q5. Numerical detail versus implementation history: Clear: geometry and normalization precede complexity/resource details; rationale is elsewhere.
+Q6. Use from documented import, including examples/UFCS: UFCS request.tryPrepareResize(plan) is shown with success; independent preparation/ref-preservation probes pass.
+Coverage/evidence/limits: Source/type/factory Ddoc and HTML reviewed. Runtime: nearest preparation, invalid request rollback and copy lifetime; no exhaustive coefficient-budget or filter numerical audit.
+
+R2 — Resize execution
+Scope: imagery.resize: ResizeFilter/Pixels/Validity/Clip, ResizeOptions, ResizeWorkspace, both tryResizeOwned overloads
+Q1. Purpose and intended use: Clear: one-shot or prepared typed resize; output partitions reuse a complete grid.
+Q2. Inputs, units, ranges and source encoding: Gap 1 at baseline: floating color domain and unsigned normalization missing in reference; guide is explicit.
+Q3. Outputs, validity, .init and failure states: Clear: zero-origin owner, plan/source-size match, missing support, errors and cancellation; workspace starts empty.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: independent owner, stable borrowed backing, noncopyable scratch and retained/growth-overlap charges.
+Q5. Numerical detail versus implementation history: Clear: raw nearest bits, rounding, clipping and antialias are distinct from optimization evidence.
+Q6. Use from documented import, including examples/UFCS: Complete resize guide and UFCS owner extraction pass both compilers; reference color contract needs finding 1.
+Coverage/evidence/limits: Both overloads, policy fields and rendered examples reviewed. Runtime: nearest partitions, area guide case, budgets/cancellation, raw/color float-byte domain distinction. Signed strides, all kernels and difficult arithmetic not qualified.
+
+R3 — Thumbnail geometry and rendering
+Scope: imagery.resize: ThumbnailFit, ResizeAnchor, ThumbnailRequest/Geometry, tryThumbnailGeometry, tryThumbnailOwned
+Q1. Purpose and intended use: Clear: contain, cover, pad and fit have separate task meanings.
+Q2. Inputs, units, ranges and source encoding: Clear: bounding dimensions, no-upscale policy, anchors, pad units and center-coordinate formula.
+Q3. Outputs, validity, .init and failure states: Clear: zero-size request/geometry invalid; metadata replaced only on successful geometry/rendering.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: final owner and canvas budget; no intermediate image; background backing is borrowed.
+Q5. Numerical detail versus implementation history: Clear: rounding/placement formula is in geometry prose rather than implementation history.
+Q6. Use from documented import, including examples/UFCS: Guide demonstrates pad and checks Result plus geometry; independent failed-render rollback check passes.
+Coverage/evidence/limits: Geometry and render Ddoc/fields plus HTML reviewed. Runtime: padded thumbnail and metadata preservation; contain/cover/fit/anchor combinations were read, not independently exhaustively exercised.
+
+R4 — Overview delivery
+Scope: imagery.resize: OverviewSize, tryGenerateOverviews
+Q1. Purpose and intended use: Clear: caller supplies each grid, sampled independently from the original ROI.
+Q2. Inputs, units, ranges and source encoding: Clear: positive explicit grid sizes, source/ROI/filter policy; levels copied before callbacks.
+Q3. Outputs, validity, .init and failure states: Clear: delivered resets to zero and includes rejecting/throwing deliveries; failure preserves usable prefix.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: retained raster-d leases, same-thread ownership, aggregate new pixels and reused scratch.
+Q5. Numerical detail versus implementation history: Clear: independent-level sampling explains quantization; no scheduler/cache/frame-rate implication.
+Q6. Use from documented import, including examples/UFCS: UFCS guide retains a level; independent false-sink cancellation/prefix retention succeeds.
+Coverage/evidence/limits: Source/overview HTML reviewed. Runtime: guide delivers two levels; independent rejection retains first. Throwing sink, mutation of level list and cross-thread ownership not independently tested.
+
+C1 — Direct/separable kernel preparation
+Scope: imagery.convolution: KernelOperation/Normalization, ConvolutionKernel, SeparableKernel, FilterPlanLimits, ConvolutionPlan, both tryPrepareConvolution overloads
+Q1. Purpose and intended use: Clear: snapshot supplied coefficients; explicit separability, no automatic factorization.
+Q2. Inputs, units, ranges and source encoding: Clear: row-major finite weights, anchor convention, operation direction and normalization/divisor rules.
+Q3. Outputs, validity, .init and failure states: Clear: empty kernel/plan invalid, zero caps prohibit allocation; preparation failure preserves ref plan.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: coefficient snapshot, shared immutable plan copies, no retained borrowed weights/callback.
+Q5. Numerical detail versus implementation history: Clear: normalized arithmetic and freezing cost are separate from implementation evidence.
+Q6. Use from documented import, including examples/UFCS: Documented UFCS preparation shows direct and separable forms; independent direct snapshot/rollback checks pass.
+Coverage/evidence/limits: Both kernel declarations/factories/accessors and rendered contracts reviewed. Direct snapshot is independently exercised; separable preparation is documentation-reviewed, not independently numerically qualified.
+
+C2 — Convolution rendering
+Scope: imagery.convolution: FilterBorder/Clip, SpatialFilterOptions, ConvolutionWorkspace, both tryConvolveOwned overloads
+Q1. Purpose and intended use: Clear: filter selected numeric planes with full-view halos and explicit borders.
+Q2. Inputs, units, ranges and source encoding: Clear: raw units, affected flags, selection byte/255 versus availability, constants/bias/clipping.
+Q3. Outputs, validity, .init and failure states: Clear: independent local-zero output, invalid dependencies fail; scratch may change, source remains unchanged.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: retained-capacity/growth-overlap admission; existing prepared plan excluded, one-shot setup included.
+Q5. Numerical detail versus implementation history: Clear: arithmetic/overflow/rounding contract precedes resource details; evidence is linked separately.
+Q6. Use from documented import, including examples/UFCS: Successful guide UFCS kernel call checks status and samples output; both compilers pass.
+Coverage/evidence/limits: All policies, prepared/one-shot reference and example attachment reviewed. Runtime: supplied normalized smoothing and prepared identity, snapshot isolation and zero budgets. Masked/signed kernels and all borders not exhaustively tested.
+
+C3 — Unsharp preparation and rendering
+Scope: imagery.convolution: UnsharpMode/ThresholdUnits/Transfer, UnsharpKernel/Options/Plan, tryPrepareUnsharp, both tryUnsharpMaskOwned overloads
+Q1. Purpose and intended use: Clear: sharpen independent channels or explicitly declared RGB luminance.
+Q2. Inputs, units, ranges and source encoding: Clear: source-pixel sigma/radius, finite nonnegative amount/threshold, raw/normalized units and RGB indices.
+Q3. Outputs, validity, .init and failure states: Clear: kernel.init valid sigma-one, plan.init invalid; amount-zero and suppressed edits preserve original bits.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: independent result, shared plan, same scratch rules; valid amount-zero one-shot needs no work allocation.
+Q5. Numerical detail versus implementation history: Clear: formula, normalized Y and opacity independence are explained without a transparency-aware claim.
+Q6. Use from documented import, including examples/UFCS: Guide shows successful owner-to-view UFCS composition; independent amount-zero/zero-work case passes.
+Coverage/evidence/limits: Preparation/policies/both render overloads and HTML reviewed. Runtime: guide nonzero unsharp plus zero-amount identity. Luminance, premultiplication conversion and detailed Gaussian coefficients not independently tested.
+
+T1 — Exact orientation and metadata
+Scope: imagery.transform: ImageOrientation, tryOrientOwned, tryOrientationGeometry
+Q1. Purpose and intended use: Clear: exact flips/axis permutations and an external full-source-to-local-output geometry map.
+Q2. Inputs, units, ranges and source encoding: Clear: source ROI, supported types, orientation direction and geometry extent constraints.
+Q3. Outputs, validity, .init and failure states: Clear: zero-origin dimensions/permutations; geometry out values reset to identity/empty on entry.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: independent owner; no scratch arrays; metadata/cancellation exceptions may escape.
+Q5. Numerical detail versus implementation history: Clear: exact copy contract separated from interpolated-rotation numerical caveats.
+Q6. Use from documented import, including examples/UFCS: Baseline reference only has failure example (finding 4); successful guide and independent quarter-turn pass.
+Coverage/evidence/limits: Enum, both callables, outputs and HTML reviewed. Runtime: byte clockwise90, local dimensions/samples and owner lifetime; all permutations and floating bit payloads not independently exercised.
+
+T2 — Rotation homography construction
+Scope: imagery.transform: ImageHomography, tryRotationHomography
+Q1. Purpose and intended use: Clear: create a forward clockwise rotation around a declared center.
+Q2. Inputs, units, ranges and source encoding: Clear: finite radians and pixel-center coordinate units; row-major homogeneous matrix.
+Q3. Outputs, validity, .init and failure states: Clear: ImageHomography.init identity; out resets on entry; nonfinite arithmetic returns invalidParameter.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: value-only matrix; no borrowed pixels, allocation or retained callback.
+Q5. Numerical detail versus implementation history: Clear: coordinate convention and finite binary64 limits are mathematical contract, not historical notes.
+Q6. Use from documented import, including examples/UFCS: Finite rotation used by the complete guide; independent nonfinite-input test confirms out reset.
+Coverage/evidence/limits: Type/field/function Ddoc and rendered contract reviewed. No numerical conditioning, near-quadrant or extreme-angle qualification.
+
+T3 — Warp geometry preparation
+Scope: imagery.transform: WarpGrid, WarpRequest, WarpPlan, tryPrepareWarp
+Q1. Purpose and intended use: Clear: prepare a fixed canvas or expand transformed source cell corners.
+Q2. Inputs, units, ranges and source encoding: Clear: full-source forward mapping, center/grid origins, extent limits and finite nonsingular arithmetic.
+Q3. Outputs, validity, .init and failure states: Clear: empty requests/plans invalid; plan reports initialized; failed ref preparation preserves prior plan.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: value-only geometry with no borrowed source; preparation uses scalar stack storage.
+Q5. Numerical detail versus implementation history: Clear: projective horizon and outward rounding cautions are distinct from runtime/implementation detail.
+Q6. Use from documented import, including examples/UFCS: Successful request UFCS example records grid metadata; independent identity/rollback checks pass.
+Coverage/evidence/limits: Grid/request fields, plan accessors and factory/HTML reviewed. Simple identity and guide rotation preparation exercised; projective horizons and ill-conditioned inverses not independently audited.
+
+T4 — Warp rendering
+Scope: imagery.transform: WarpOptions/Workspace, both tryWarpOwned overloads
+Q1. Purpose and intended use: Clear: render a complete prepared canvas or a target-grid window.
+Q2. Inputs, units, ranges and source encoding: Baseline gaps: color-domain reference relies on resize (finding 1); customization imports missing from guide (finding 2). Other footprint/border units are clear.
+Q3. Outputs, validity, .init and failure states: Clear: local-zero result with retained external grid/window origin; invalid/missing sampling rules and empty scratch init.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: stable borrowed source/mask/fill, independent owner, noncopyable scratch and growth-overlap budget.
+Q5. Numerical detail versus implementation history: Clear: explicit footprints are distinguished from automatic EWA; numeric/coordinate limitations visible.
+Q6. Use from documented import, including examples/UFCS: Baseline attached example only fails (finding 4); complete guide and independent successful window rendering pass.
+Coverage/evidence/limits: Both overloads/options/grid relationship and HTML reviewed. Runtime: nearest identity/window, guide bilinear rotation, color-domain failure, zero cap. No broad affine/projective/filter numerical comparison.
+
+H1 — Fixed threshold classification
+Scope: imagery.threshold: ThresholdSignal/Input/Missing/Comparison/Predicate/Plane, tryThresholdOwned
+Q1. Purpose and intended use: Clear: classify an explicit plane or luminance into binary value plus independent validity.
+Q2. Inputs, units, ranges and source encoding: Clear: raw/normalized measurement, finite bounds/inclusivity, binary application versus availability. Guide policy imports need finding 2.
+Q3. Outputs, validity, .init and failure states: Clear: defaults, valid background (0,255), unclassified (0,0), exclude/reject semantics and errors.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: borrowed source/masks, new two-plane owner, no algorithm heap scratch, complete pixel budget.
+Q5. Numerical detail versus implementation history: Clear: classification units/missing semantics separated from algorithm or project history.
+Q6. Use from documented import, including examples/UFCS: Guide and source UFCS success examples compose owners. Independent domain/application tests pass; imports are baseline gap.
+Coverage/evidence/limits: All measurement/predicate/plane fields and callable/HTML reviewed. Runtime: raw thresholds, normalized invalid floats, fractional application rejection, callback exception, zero scratch and two-plane cap. Luminance and all interval endpoints not independently tested.
+
+H2 — Supplied-histogram Otsu
+Scope: imagery.threshold: OtsuEstimate, counts overload of tryEstimateOtsu
+Q1. Purpose and intended use: Clear: derive a quantized threshold from caller-owned uniform-bin counts.
+Q2. Inputs, units, ranges and source encoding: Clear: 2..65536 ulong counts, finite ordered range, total-count bound; lowest maximizing split.
+Q3. Outputs, validity, .init and failure states: Clear: estimate.init NaN/zero-sample invalid, empty input failure and single-bin degeneracy distinguished.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: plain result, fixed scalar storage, counts stable during queries; heap caps unused.
+Q5. Numerical detail versus implementation history: Clear: bin-center meaning and exact-tie rule distinct from numerical implementation explanation.
+Q6. Use from documented import, including examples/UFCS: UFCS counts example is successful; independent [1,0,1] tie case with default limits passes.
+Coverage/evidence/limits: Estimate fields and counts callable/example/HTML reviewed. Only simple counts/tie checked; no huge-count, near-tie or exact-arithmetic implementation audit.
+
+H3 — Raster-estimated Otsu
+Scope: imagery.threshold: OtsuRange/Outside/Options, raster overloads of tryEstimateOtsu, ThresholdWorkspace
+Q1. Purpose and intended use: Clear: estimate on a fixed analysis domain independently of later application ROIs.
+Q2. Inputs, units, ranges and source encoding: Clear: measurement units, eligible membership, uniform bins, automatic/explicit range and outlier/missing policy.
+Q3. Outputs, validity, .init and failure states: Clear: constant source, empty source, degeneracy and no-estimate-on-failure; scratch.init empty usable.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: plain result, unchanged borrowed input, mutable retained scratch, work admission and exception propagation.
+Q5. Numerical detail versus implementation history: Clear: quantized bin center is not a promise to separate every original sample; implementation details follow.
+Q6. Use from documented import, including examples/UFCS: Guide estimates then classifies/labels with checked Results; both compiler runs and independent six-sample estimate pass.
+Coverage/evidence/limits: All Otsu policies, workspace and both raster overloads/HTML reviewed. Runtime: ordinary automatic-range examples; full range/outlier/membership combinations not independently qualified.
+
+H4 — Adaptive masks and threshold fields
+Scope: imagery.threshold: AdaptiveThresholdMethod/Options, ThresholdWorkspace, both tryAdaptiveThresholdOwned and tryAdaptiveThresholdFieldOwned overloads
+Q1. Purpose and intended use: Clear: local mean/Gaussian/Sauvola classification, or estimates independent of center availability.
+Q2. Inputs, units, ranges and source encoding: Clear: radius/sigma in pixels, offset/R in measurement units, explicit finite positive Sauvola R and border/mask policies.
+Q3. Outputs, validity, .init and failure states: Clear: mask bytes versus double field validity; zero invalid cells, partial-owner prohibition and empty workspace init.
+Q4. Ownership, aliasing, lifetime and allocation: Clear: bounded tiles/rings, retained capacity and growth overlap, independent owners; pixel caps include both planes.
+Q5. Numerical detail versus implementation history: Clear: formulas/partition promise separated from kernel history and performance claims.
+Q6. Use from documented import, including examples/UFCS: UFCS examples exist for masks/fields. Independent radius-zero mean, field and explicit-R Sauvola requests pass; finding 2 affects border customization imports.
+Coverage/evidence/limits: All options, four overloads and HTML reviewed. Runtime: mean masks/fields and Sauvola admission. Gaussian, wider windows, partition identities and extreme numerical range remain documentation-reviewed only.
+
+Follow-up reports: /tmp/imagery-220-owned-review-j2gi4oc0/mask-topology/REVIEW.txt and /tmp/imagery-220-owned-review-j2gi4oc0/fix-verification/REVIEW.txt (separate source snapshots and limits; baseline findings above are historical).
+
+
+Mask-topology baseline addendum (eef0a13; later-source follow-up in mask-topology/REVIEW.txt)
+
+Explicit six-question checklist per family
+
+M1 — Distance and nearest-background provenance
+Scope: MaskInput, DistancePlane, DistanceOptions, tryDistanceTransformOwned.
+Q1. Purpose/use: Clear physical Euclidean distance to available background, with nearest-source provenance and thickness use case.
+Q2. Inputs/units/domain: Clear byte zero/nonzero membership, declared availability, whole ROI, finite positive common spacing units and optional exterior shell; no CRS/geodesic inference.
+Q3. Output/validity/.init/failure: Clear four double planes, valid zero versus undefined four-zero record, seedless success, .init unit spacing/no exterior, local output versus full-source provenance. Overflow returns invalidSample.
+Q4. Ownership/aliasing/lifetime/allocation: Independent owner, borrowed stable inputs, result/scratch caps and exceptions explicit; no retained source. Scalar exact-arithmetic stack excluded from dynamic budget.
+Q5. Numerical detail/history: Exact tie-order claim and binary64 output approximation distinguished. Axis-envelope complexity follows contract rather than development history; numerical proof not independently audited.
+Q6. Imports/examples/UFCS: Direct module and shared limits imports suffice for the complete guide. Successful guide/probe pass, but attached reference only fails (MT1).
+Coverage/limits: Simple spacing/provenance, exterior singleton tie, seedless validity, positive-spacing rejection, result cap and cancellation independently checked. No extreme spacing, underflow/overflow corpus, large dimensions or global numerical audit.
+
+M2 — Skeletonization
+Scope: MaskInput, MaskPlane, trySkeletonizeOwned.
+Q1. Purpose/use: Clear topological centerline candidates; distinguishes thinning from a distance-ridge medial axis or guaranteed geometric centerline.
+Q2. Inputs/units/domain: Clear byte membership, complete topology ROI, eight-connected foreground/four-connected background, false exterior/unavailable support.
+Q3. Output/validity/.init/failure: Binary value/validity and unavailable 0/0 explicit; defaults inherited from MaskInput. Returned local-coordinate rule needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent owner, stable source, three-byte-per-pixel scratch and budget/cancellation/exception behavior stated.
+Q5. Numerical detail/history: Guo–Hall simultaneous subiterations and monotone deletion describe the selected algorithm; runtime caveat separate from usability.
+Q6. Imports/examples/UFCS: Complete guide and independent success calls work; attached source example only errors (MT1). Nonzero-ROI composition requires owner-local ROI (MT2).
+Coverage/limits: Direct nonzero ROI and chained cleaned-owner calls, output geometry and zero budget checked. No independent topology-preservation proof, shape corpus or iteration/runtime audit.
+
+M3 — Object and hole cleanup
+Scope: MaskConnectivity, MaskCleanupOptions, MaskPlane, tryCleanMaskOwned.
+Q1. Purpose/use: Clear minimum object size and maximum enclosed hole size, with removal before filling.
+Q2. Inputs/units/domain: Clear thresholds count pixels rather than physical area, complementary object/hole connectivity and no filling of boundary/missing-adjacent holes.
+Q3. Output/validity/.init/failure: Options.init neutral; available membership canonicalized to 0/255, missing centers 0/0. Local output origin needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent output and source stability explicit; conservative existing component storage disclosed, neutral cleanup avoids component work; exceptions/cancellation documented.
+Q5. Numerical detail/history: Component engine explains resource admission without requiring implementation knowledge; no physical-area inference or hidden threshold units.
+Q6. Imports/examples/UFCS: Complete cleanup-to-skeleton/distance guide passes both compilers; source attached example only errors (MT1).
+Coverage/limits: Guide exercises actual removal/filling; independent neutral membership, declared/ignored availability, non-aliasing and source/result lifetime checks pass. No component-size/connectivity exhaustive corpus or label-engine audit.
+
+M4 — Marker reconstruction
+Scope: MaskReconstruction, MaskConnectivity, tryReconstructMaskOwned.
+Q1. Purpose/use: Clear seeded object retention by dilation and complementary background reconstruction by erosion.
+Q2. Inputs/units/domain: Marker/mask roles, equal source dimensions, complete ROI, subset/superset and four/eight adjacency explicit; unavailable cells are barriers.
+Q3. Output/validity/.init/failure: Mode.init dilation; containment violation invalidParameter, validity is marker/mask/external intersection. Local returned origin needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent two-plane result, stable sources, four snapshots plus size_t queue per pixel, cancellation and exception propagation documented.
+Q5. Numerical detail/history: Queue cost is separated from role/containment contract; no implicit exterior seed or unrelated development history.
+Q6. Imports/examples/UFCS: Direct module enums suffice; successful independently authored marker-first UFCS call passes. Source has only failure example and guide lacks successful reconstruction call (MT1).
+Coverage/limits: Dilation propagation from one seed on a short domain and containment rejection checked. Erosion dual, combined external availability, diagonal cases and maximum queue bounds not independently audited.
+
+M5 — Sparse/asymmetric footprint morphology
+Scope: MaskOffset, MaskMorphology, tryMaskMorphologyOwned.
+Q1. Purpose/use: Clear explicit structuring-element alternative to square-radius primitives, including opening/closing.
+Q2. Inputs/units/domain: Nonempty <=66049 integer offsets in [-128,128], duplicate semantics, dilation-minus versus erosion-plus direction, complete ROI and outsideForeground explicit.
+Q3. Output/validity/.init/failure: Offset.init center, operation.init dilation, unavailable output 0/0; invalid empty footprint rejected. Local output mapping needs MT2.
+Q4. Ownership/aliasing/lifetime/allocation: Independent owner, copied offsets before queries, stable pixel/mask backing, three snapshots plus offset payload, exceptions/cancellation explicit.
+Q5. Numerical detail/history: Per-pass bounded-domain border convention and complexity are named separately; no algorithm-history reading needed.
+Q6. Imports/examples/UFCS: Public offset/operation types from direct module; successful independent UFCS center-footprint call passes. Attached cross example only errors; guide has no successful footprint program (MT1).
+Coverage/limits: Center footprint and empty-list rejection, local output geometry checked. Asymmetric reflection, all two-pass border cases, duplicate/callback snapshot mutation and maximum offset/radius not independently qualified.
+

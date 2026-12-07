@@ -133,6 +133,11 @@ unittest
     b.bins[2][0] = 1;
     const broken = a.tryRgbHistogramMatchingLut(b);
     assert(broken.hasError && broken.error() == RgbHistogramError.invalidHistogram);
+}
+
+// Internal exact-comparison regression, separate from the public Ddoc example.
+unittest
+{
     assert(!fractionLess(ulong.max-1,ulong.max,ulong.max-2,ulong.max-1));
     assert(fractionLess(ulong.max-2,ulong.max-1,ulong.max-1,ulong.max));
 }

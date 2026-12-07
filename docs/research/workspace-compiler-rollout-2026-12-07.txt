@@ -1,0 +1,845 @@
+Imagery-d issue #16: read-only workspace compiler rollout audit
+Audit date: 2026-12-07 (UTC)
+Issue: https://github.com/alex-1974/imagery-d/issues/16
+Canonical workspace: /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace
+
+1. Decision
+
+Workspace-wide rollout is NOT established. Keep the workspace portion of #16
+open, or transfer its remaining coordination scope to an explicit workspace
+tracker without claiming completion. No image-domain implementation is needed.
+
+Imagery-d's own acceptance is already fulfilled, as stated by the user and
+confirmed by the live issue body (updated 2026-11-22). The issue cites
+e80fc215a5f48ec817a1a86478fee44a07da4d8e and six local compiler pairs, with
+27/26 default/no-io unittest modules. Those are historical receipts, not counts
+for today's growing feature branch. This audit did not repeat imagery suites.
+
+Observed sibling outcomes:
+- Six successful compiler jobs in an exact-version, DUB-1.40.0-pinned workflow:
+  geo-d, raster-d, osm-d, containers-d, spatial-index-d; additionally fuzzy-d
+  outside the geospatial root. Each pass is restricted to its listed revision.
+- Six successful compiler jobs, but fixed DUB comparison NOT established:
+  euclid-core-d, geo3-d, geodesy-d; additionally credentials-d.
+  DUB 1.42.0 is positively observed in sampled jobs for the first three.
+- Color-d: all six jobs in the latest observed compatibility matrix fail the
+  API compile step. Sampled DMD and LDC logs identify a missing error_d import.
+- Remaining production packages have partial or rolling configuration/evidence,
+  not a demonstrated six-version fixed-DUB pass.
+- Research-only repositories and planned directories must not be reported as
+  production libraries that either pass or fail an inapplicable release suite.
+
+No repository, Git branch, index, cache, compiler installation, registration,
+or remote was changed. No builds, tests, benchmarks, compiler suites, package
+resolution, fetch/pull, CI dispatches, or delegation were performed. The only
+executed toolchain commands were eight read-only --version queries. Audit
+artifacts were written under /tmp. Sibling status recheck found no change.
+
+2. Target, policy, and evidence standard
+
+Required comparison target from issue #16:
+  DMD: 2.111.0, 2.112.1, 2.113.0
+  LDC: 1.41.0, 1.42.0, 1.43.0
+  Fixed DUB: 1.40.0
+  DMD 2.112.0: diagnostic only
+
+All seven compiler launchers under /home/alexander/.local/bin resolve to
+/home/alexander/dlang/... and successfully report the intended versions:
+  LDC 1.41.0 -> frontend 2.111.0 / LLVM 20.1.5
+  LDC 1.42.0 -> frontend 2.112.1 / LLVM 21.1.8
+  LDC 1.43.0 -> frontend 2.113.0 / LLVM 22.1.8
+  dub-dlang-baseline -> /home/alexander/dlang/dmd-2.111.0/linux/bin64/dub
+                       DUB 1.40.0
+This verifies installation identity, not any library test result.
+Distribution-owned tools were not substituted or changed.
+
+Canonical documents read:
+  README.md; ROADMAP.md; DLANG_PRACTICES.md (compiler contract);
+  QUALITY_GATES.md; REPOSITORY_STANDARD.md; GIT_GITHUB_WORKFLOW.md
+  (transition/CI tiering); TOOLCHAIN_ISSUES.md (relevant toolchain entries).
+The workspace root is coordination context, not a versioned monorepo.
+
+DLANG_PRACTICES.md sections 2.1/2.2 require both compiler families, a documented
+support policy, and testing a claimed floor. They distinguish a tested matrix
+from a minimum support promise. QUALITY_GATES.md sections 1, 7 and 14 require
+evidence for claims, exact toolchain/commit records, and library-appropriate
+release qualification. Repository standard sections 7/9 and the Git workflow
+preserve fast development checks versus broader release/canary checks.
+
+The canonical README/ROADMAP do not currently define this complete six-version
+plus fixed-DUB rollout or maintain a current adoption/evidence register. They
+also still describe imageio-d as research-only/no DUB package, while its
+tracked repository has a production DUB package/release. Their topology omits
+several later participants. This is a confirmed coordination-document gap,
+not a reason to create a new monorepo or overwrite repository policies.
+
+Portability remains separate: TC-0012 documents old macOS package crashes;
+TC-0013 allows bundled DUB for portability because DUB 1.40.0 lacks a published
+Linux ARM64 binary. Do not require six compilers times every platform or force
+DUB 1.40.0 onto that portability layer.
+TC-0019's download cache workaround is explicitly imagery-only; its presence
+does not establish sibling rollout or a sibling PASS.
+
+Evidence labels used here:
+  ADOPTED: tracked config/script names all six exact versions.
+  FIXED: the controlled workflow also pins DUB 1.40.0.
+  RUN: successful jobs and relevant build/test steps were inspected in GitHub.
+  HISTORICAL: applies only to the actual recorded revision, not every descendant.
+  GAP: absent config, known failing step, or missing controlled qualification.
+A green fast pair, documentation job, YAML matrix, accepted research report,
+or shared .workspace hardlink alone is never treated as a six-compiler PASS.
+For FIXED/RUN rows, all six job conclusions were checked; runtime DUB output
+was sampled where available, not downloaded for every job.
+
+3. Repository-by-repository findings
+
+Exact checkout paths, branches, full HEADs, dirtiness, and current remote
+default revisions are recorded in the appendices below. File paths in this
+section are relative to the corresponding repository root.
+
+geo-d — ADOPTED / FIXED / historical RUN
+  Tracked: docs/compiler-matrix.md; tools/test-compiler-matrix.sh;
+  .github/workflows/ci.yml; .github/workflows/release-gate.yml.
+  Local harness defaults to all six, inserts dub-dlang-baseline ahead of PATH,
+  and runs five gates per compiler: unit, lifetime, external consumer, family
+  consumer, release build. Docs retain a 2026-09-24 receipt: 30/30 at
+  9ce6d1c90e7a65a8208b030cb064b73daf522510 with DUB 1.40.0.
+  Direct CI evidence:
+    https://github.com/alex-1974/geo-d/actions/runs/42119303016
+    revision afe05833e706583a58655e0d5be93e90976e5ef1
+    all six Release compiler jobs succeed; additional portability jobs succeed.
+    Sample job 127567163839 reports DUB 1.40.0.
+  Current default 5686ae2fb3e6d815ff14d3b5b768912e790009de has green
+  Fast CI run 43598993289; this does not prove a full matrix at the local
+  performance-audit branch or at that newer default.
+  Correction: retain adoption; add exact current qualification receipt when
+  that revision needs acceptance. Do not rerun unrelated historical research.
+
+raster-d — ADOPTED / FIXED / historical RUN
+  Tracked: .github/workflows/{ci,release-gate,compiler-floor}.yml;
+  release API/archive/docs workflows; README compiler/platform policy.
+  Direct CI evidence:
+    https://github.com/alex-1974/raster-d/actions/runs/40554050921
+    revision 69fee76d8e2ad14c02ad8d4c6720a89ce46979ea
+    all six Compiler jobs succeed; platform jobs are separate.
+    Sample job 122365200320 reports DUB 1.40.0.
+  Latest inspected remote develop c1e200c9f1cedb84491ddbd26b0e94f2358169f8
+  has green Fast run 42420168102. Local libs/raster-d and the independent
+  Dokumente/ChatGPT/raster-d clone are different revisions; neither inherits
+  a current full PASS from the earlier release.
+  Correction: no matrix expansion needed; qualify the chosen accepted revision
+  and record dependency revisions without modifying dirty research trees.
+
+osm-d — ADOPTED / FIXED / historical RUN
+  Tracked: .github/workflows/{ci,release-gate}.yml; docs/DEVELOPMENT.md;
+  README support policy; tools/setup-dmd-ci.sh official-installer fallback.
+  Direct CI evidence:
+    https://github.com/alex-1974/osm-d/actions/runs/42529847770
+    revision e4df1351e65f457fa3ea731030bb9455c9f19155
+    all six compiler jobs succeed, along with metadata/integration jobs.
+    Sample job 128881404091 reports DUB 1.40.0.
+  Current remote develop a36803c1c14ed452014768e032dc21e0259bb441
+  has green Fast run 42532286172. Local develop is older.
+  Correction: preserve current adopted gate and record acceptance at the
+  intended revision. No branch migration or old dirty-work cleanup is needed.
+
+containers-d — ADOPTED / FIXED / historical RUN
+  Tracked: .github/workflows/release-gate.yml and component promotion gates
+  (scratch buffer, static vector, work stealing); baseline Fast CI.
+  Direct CI evidence:
+    https://github.com/alex-1974/containers-d/actions/runs/41535166788
+    revision 1c47ca65d5872c000dacd1d268cc4e9cccab4a2c
+    all six compiler jobs succeed; package/portability jobs also succeed.
+    Sample job 125585046536 reports DUB 1.40.0.
+  This matches local main-release HEAD, but not remote develop
+  d7fe3e5ed9a9968194619a5b3830be99f1e795a3 (Fast run 41531754993).
+  Correction: receipt/link consolidation only for the already-qualified
+  revision; a newer production change needs its own appropriate evidence.
+
+spatial-index-d — ADOPTED / FIXED / historical RUN
+  Tracked: .github/workflows/{ci,release-gate,m3-performance}.yml.
+  Release gate pins six versions and DUB 1.40.0.
+  Direct CI evidence:
+    https://github.com/alex-1974/spatial-index-d/actions/runs/41234980082
+    revision 424dd0f110582a3be8262ffd1101008e1e58e618
+    all six Release jobs succeed.
+  Workflow blob c91f951e891be8c7d77427f0e4b859fe1466ee53 is identical at
+  that release revision and current develop 4e287d1f6c3585843c0275170aead19c4eb49bf0.
+  Current develop has only a green baseline pair established here
+  (run 41239742518), plus separate performance evidence.
+  Correction: record this historical qualification and qualify current HEAD
+  only when required by the chosen acceptance point.
+
+euclid-core-d — ADOPTED / DUB GAP
+  Tracked: .github/workflows/{ci,release-gate}.yml; external consumer.
+  Six exact compilers in release gate, but setup-dlang has no dub input.
+  Direct CI evidence:
+    https://github.com/alex-1974/euclid-core-d/actions/runs/36266732906
+    PR head 49378452b1fa794436312d341ce2a121d2ed705e
+    actual tested merge f59b0ce9a7097d5cae4d74291211c1122c201579
+    all six jobs succeed.
+    Jobs 108472733701 (DMD 2.113.0) and 108472733695 (LDC 1.43.0)
+    positively report DUB 1.42.0, not 1.40.0.
+  Current develop 07e425290facd39622ef8aef9aebcfe4316e3502 has green Fast
+  run 36266718902. The probe is neither that exact HEAD nor controlled DUB.
+  Correction: pin DUB 1.40.0 in the controlled gate/local command, document
+  support versus tested versions, then perform one six-cell qualification.
+
+geo3-d — ADOPTED / DUB GAP
+  Tracked: .github/workflows/{ci,release-gate}.yml;
+  tests/compile-negative/run.sh.
+  Direct CI evidence:
+    https://github.com/alex-1974/geo3-d/actions/runs/36269348192
+    PR head c05338674490392182fb0fc73959277436e9155b
+    actual tested merge b8674699aadbe7229a32bbd4381e2fccb95aa802
+    all six jobs succeed.
+    Sample DMD 2.113.0 job 108480190457 reports DUB 1.42.0.
+  Current develop a8a834fc61de9e521d57fbc53424eddef38df309 has green
+  Fast run 36269286502, not a new fixed-DUB six-cell receipt.
+  Correction: pin DUB, retain lifetime gate, run bounded six-cell qualification.
+  No API redesign or consumer-wide DIP1000 flags are required.
+
+geodesy-d — ADOPTED / DUB GAP / historical six-compiler RUN
+  Tracked: .github/workflows/release-compiler-consumer.yml;
+  tools/validate-pseudo-mercator-compiler-matrix.sh; feature/platform workflows.
+  Direct CI evidence:
+    https://github.com/alex-1974/geodesy-d/actions/runs/38136158092
+    release/tag revision 82164b6a26213e31ca61fe3fb1c1d5dd18384574
+    all six jobs succeed for unit/release/API/external-consumer steps.
+    Sample DMD 2.113.0 job 114460329691 reports DUB 1.42.0.
+  The local PM-G4 runner selects all six compilers but invokes bare dub;
+  it neither pins nor verifies the DUB identity.
+  Retained research report:
+    /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/geodesy-d-research/research/pseudo-mercator/PM_G4_COMPILER_MATRIX_RESULTS.md
+    repository revision 77cc986800edaa628f057086fb8d622a8cc0de2b
+    records all six, the intended upstream LLVM builds, 22 unittest modules,
+    API/runtime/equivalence PASS. It does not record fixed DUB or a precise
+    tested production SHA; do not inflate it into current full qualification.
+  Correction: route this runner and the controlled release jobs through fixed
+  DUB, emit version/SHA/dependency records, then qualify the selected revision.
+  Keep separate platform exceptions and specialized numerical gates.
+
+color-d — ADOPTED diagnostic matrix / DUB GAP / confirmed failing gate
+  Tracked: docs/compiler-matrix.md;
+  .github/workflows/{compiler-matrix,ci,release}.yml;
+  tests/toolchain/README.md and TC-0001 canary.
+  Current remote default 555fdf4e46677ae27ee374c0a3667d72ea53c205 documents
+  four supported release compilers; the 2.111 DMD/LDC pair is diagnostic.
+  Compatibility YAML names all six but does not pin DUB. Legacy jobs use
+  continue-on-error; an overall green status alone would be insufficient.
+  Latest observed compatibility run:
+    https://github.com/alex-1974/color-d/actions/runs/47008321886
+    2026-12-03, same default SHA
+    all six jobs FAIL at "Public API compile contracts".
+  DMD job 143919312040 and LDC job 143919311849 both show:
+    source/color/result.d(10): Error: unable to read module error_d
+  The step invokes the compiler with only -I<repository>/source, bypassing
+  dependency import paths. Debug/release DUB unit steps succeeded before this
+  failure in the sampled logs. DMD sampled DUB is 1.42.0.
+  Correction: make standalone positive/negative/API probes dependency-aware
+  (small DUB consumer package or DUB-derived import paths), pin comparison DUB,
+  rerun all six, and preserve documented diagnostic/support distinctions.
+  This evidence establishes harness integration failure, not a numerical
+  compiler defect or a reason to weaken the public Result contract.
+  Independent clones differ: libs/color-d is detached at 2f83add... with
+  newer legacy-compatibility wording; Dokumente/ChatGPT/color-d is b1f7439...
+  on main. Do not treat either as the checked remote develop qualification.
+
+quantities-d — PARTIAL adoption / no normal six-cell fixed-DUB receipt
+  Local production checkout is far behind its remote and has modified
+  RESEARCH.md/diagnostics plus untracked research artifacts and nested worktree.
+  Current remote default 9053dc0ece7e428eb2c85414f18e2beff60136fc:
+    .github/workflows/ci.yml uses only DMD 2.111.0 and LDC 1.41.0;
+    no fixed DUB. Green run 37195329066 confirms that pair.
+    .github/workflows/r15-p3.yml is also the pair.
+    Other workflows: exact-conversion.yml and r15-p3-cost.yml.
+  Earlier R15 compiler-evolution research exists (run 37194030882 at
+  7d4a77f8b27572752d7744aeb05af2502a58c8dd); this is targeted research,
+  not proof that the current normal suite passed six compilers with fixed DUB.
+  Correction: add a six-version controlled qualification entry point around
+  current unit/release/negative/consumer gates; pin DUB and record results.
+  Prepare in a clean checkout after active work is preserved; do not repair
+  the dirty root or nested worktree as part of this audit.
+
+imageio-d — ROLLING adoption / exact matrix GAP
+  Current default 597b7b7746d620ca3f1e1a6343d032930ff8f3b1:
+    .github/workflows/ci.yml installs dmd-latest and ldc-latest, in both
+    named family jobs, and invokes check.sh.
+    check.sh explicitly runs bare dmd and ldc2; no compiler argument/env
+    selector and no fixed DUB. Its jobs are not six exact-version cells.
+    CI also clones several dependencies from unpinned default branches.
+  Green run 42534682980 verifies dmd, ldc, public-geotiff, research-gates jobs
+  at that SHA under that workflow; it does not prove the target matrix.
+  Local main 4cbc5ee... has a production dub.sdl and 0.1.1 README, in contrast
+  with canonical workspace research-only status. The active RGB worktree is
+  separate and dirty.
+  Correction: parameterize the normal check entry point; add six exact
+  compilers/fixed DUB on controlled qualification; freeze dependency revisions
+  for comparable runs; retain optional rolling canaries and codec/oracle gates.
+  Reconcile canonical admission/status documentation from accepted evidence.
+
+georef-d — production package / build-test CI GAP
+  Main e12aa193e9661ae95eb841708535d2b6a1cfb233 contains dub.sdl version 0.1.0.
+  .github/workflows/docs.yml only installs ldc-latest and builds DDox.
+  Green run 41326092518 is documentation evidence, not library testing.
+  README's release gate calls for DMD/LDC tests, external consumer and benchmark.
+  Correction: implement controlled build/test/consumer qualification for the
+  six versions, pin DUB, and record a run; keep performance as its own gate.
+  This is the newly active generic coordinate-space library, not the old
+  planned locationref-d directory or the unborn Dokumente/ChatGPT/georef-d.
+
+transport-d — production package / CI and exact-matrix GAP
+  Local main f9b7fc1... and remote develop b8bc971... are different.
+  Remote develop tree has no .github/workflows files; GitHub Actions collection
+  reports total_count=0. No six-version normal-suite record was found.
+  docs/RELEASE_CHECKLIST.md records DMD/LDC testing generically without exact
+  compiler/DUB versions; it cannot establish this controlled target.
+  Correction: wrap normal tests plus the bounded consumer contracts in an
+  explicit six-compiler/fixed-DUB gate and preserve its exact revision receipt.
+  No new transport architecture is required.
+
+error-d — external shared dependency / PARTIAL and broken platform harness
+  Current main 1a865ecb13c5fcba994c42c53a5648906cbdb2ad:
+    .github/workflows/ci.yml selects DMD 2.111.0 and LDC 1.42.0,
+    with actual dmd/ldc2 executables, but no fixed DUB.
+    Run 42478601313 passes both test jobs and documentation.
+  .github/workflows/platform-matrix.yml uses rolling dmd/ldc selectors and
+  passes the selector itself to --compiler. Run 42478587704 at the same SHA
+  has four LDC failures. Linux job 128725336321 confirms setup installs ldc2
+  and exports its path as DC, but "dub build --compiler=ldc" fails:
+    Error Executable file not found: ldc
+  Correction: pass setup's actual DC executable, separate portability from
+  controlled six-version comparison, pin DUB for the latter and qualify it.
+  The failure is an executable-name harness error, not demonstrated compiler
+  rejection of the library.
+
+4. Participants outside libs and scope exclusions
+
+fuzzy-d — additional shared-context participant; ADOPTED / FIXED / RUN
+  /home/alexander/Programmiersprachen/dlang/fuzzy-d
+  .github/workflows/{ci,release-gate}.yml pin DUB 1.40.0.
+  https://github.com/alex-1974/fuzzy-d/actions/runs/41920464453
+  revision 5093028646822da5854a0687df0dff8c75e5b74c
+  all six Release jobs succeed; sample 126891270849 reports DUB 1.40.0.
+  Local/default develop fd37cc0... differs; qualification remains revision-bound.
+
+credentials-d — additional shared-context participant; ADOPTED / DUB GAP
+  /home/alexander/Programmiersprachen/dlang/credentials-d
+  .github/workflows/release-gate.yml lists all six but omits dub pinning.
+  https://github.com/alex-1974/credentials-d/actions/runs/41228333236
+  revision fba75e377540e726ce42e6496a46dcbcb7842116
+  all six Release jobs succeed. Sample DMD job 124617079869 requests dub:any.
+  Newer live PR jobs were queued/in progress; none is counted as a pass.
+  Correction: fixed DUB controlled gate and one qualified receipt; protect
+  existing dirty files and leave ongoing backend/platform work alone.
+
+compression-d and concurrency-d are relevant external dependencies, not found
+exposing this workspace's .workspace/DLANG_PRACTICES.md in their inspected roots.
+  compression-d current remote master 188d56cf9352ce9f83bf145dc53f72c0dfa1c907:
+    .github/workflows/core.yml uses DMD 2.111.0/LDC 1.42.0, no fixed DUB.
+    This is partial configuration, not six-cell qualification.
+  concurrency-d current remote main cab3bb7d5c84169665b752a0b5e241aff3156df5:
+    workflow tree contains adaptive-ranges-arm64.yml,
+    m2-performance-capture.yml, work-stealing-consumer.yml.
+    Local checkout a16549c... is a dirty research branch; its baseline-pair
+    fixed-DUB probes cannot prove the normal suite on remote main.
+    Current production suite coverage was not fully audited here.
+  If these are admitted to the workspace-wide tracker, assign explicit owners
+  and qualify the relevant production package, not just consumer/research probes.
+  They are not included among the established core six-cell passes.
+
+Research repositories (separate lifecycle; do not require a fictitious release):
+  proj-d: develop 1e6f5ea..., README explicitly research-only, no production
+    package/API; no workflow runs. Document N/A until implementation admission.
+  geodesy-d-research: two separate clone locations/revisions; PM-G4's scoped
+    evidence is described above. Do not conflate the clones.
+  raster-d-research: experiments mostly baseline DMD 2.111.0/LDC 1.41.0.
+    experiments/m3_conversion_selection/evidence/2026-10-04-xps/launcher-toolchain.txt
+    at 4d3b471... records LDC frontend 2.111.0 / LLVM 19.1.7 and DUB 1.40.0.
+    This is valid historical experiment identity, not the target upstream
+    LLVM-20.1.5 LDC-1.41 comparison and not six-compiler production evidence.
+  quantities-d-research: r09-b-vs-c-cost/results/environment.txt records
+    DUB 1.40.0 and the baseline family pair; targeted evidence only.
+  color-d-research and imagery-d-research: experiment/performance evidence,
+    not independently qualified production packages. Some retained imagery
+    results identify non-target LLVM backends/DUB; preserve history and annotate
+    comparison boundaries rather than rewriting the recorded measurements.
+  locationref-d: planned directory, no Git/DUB production project.
+  libs/geo: directory alone is not another repository.
+  dcanvas-dev: vendored/development support checkout, not a newly admitted
+    geospatial library; tracked object modification is preserved.
+  osm-editor-d: application outside reusable-library release scope, dirty;
+    no workspace six-cell production claim is made.
+  Unborn Dokumente/ChatGPT credentials-d, georef-d, dunia-vision-d directories
+    must not be counted as active siblings merely because .git exists.
+  Multiple imagery worktrees are one project; their count is not rollout.
+
+5. Bounded follow-up, after the main qualification has finished
+
+A. Record one shared target and ledger in the canonical workspace documents.
+   State six exact versions, fixed DUB for Linux x86-64 comparisons, diagnostic
+   DMD 2.112.0, official LDC backend identity, portability exceptions, and the
+   difference between support promises, configured adoption and verified runs.
+   Reconcile the active package list. Use per-repo SHA/run/result fields.
+
+B. Pin DUB in euclid-core-d, geo3-d, geodesy-d, color-d and credentials-d
+   controlled jobs; explicitly route relevant local runners to baseline DUB.
+   Preserve existing Fast versus Release cost tiers. A local wrapper is useful
+   where scripts spawn dub, but no new generic framework is required.
+
+C. Repair only the evidenced harness defects:
+   color-d dependency-aware API/semantic probes;
+   error-d use the actual DC executable.
+   Keep current compiler-specific source workarounds and measured canaries.
+
+D. Add or extend normal controlled qualification where incomplete:
+   quantities-d, imageio-d, georef-d, transport-d; include dependency freezes
+   where sibling checkout/registry state otherwise changes the experiment.
+   Include external dependencies only with an explicit scope/owner decision.
+
+E. For each changed/accepted production revision, run one bounded six-version
+   normal-suite qualification in an isolated clean checkout after concurrent
+   qualification ends. Record repo/SHA/tree dirtiness, dependency refs, DUB,
+   exact compiler/frontend/LLVM, architecture, build modes, commands, exit codes,
+   and retained logs. Do not retune all historical benchmarks, run every research
+   experiment, register global packages, or build a compiler/platform Cartesian
+   product merely to close a coordination issue.
+
+F. Mark each row independently as adopted, qualified, failed, excluded or
+   documented exception. A historical success can remain a historical success;
+   it is not evidence that every present checkout or new public API passes.
+
+6. Collection limits and reproducibility
+
+Git inspection used --no-optional-locks with status, refs, ls-files, show,
+rev-parse, and worktree list. Tracked content was examined at HEAD (not silently
+substituted dirty files); remote defaults/workflows were inspected through
+connected read-only GitHub tools. Remote heads are observed snapshots; local
+origin/* refs can be stale and were not fetched or updated.
+
+Run discovery used exact current-head push queries plus a bounded latest-runs
+window (usually 30; all 72 spatial-index runs were inspected via per_page=100).
+This is not an exhaustive historical proof of absence. "No receipt found" is
+kept distinct from "a run failed." Successful job conclusions and relevant
+step results were inspected for the six-cell claims; historical workflow
+contents were checked at accepted SHAs for the fixed-DUB release rows.
+Raw logs were sampled for tool identity and specific failures.
+
+The comprehensive filesystem inventory is an audit snapshot, not an instruction
+to reset or clean any branch. Stale/prunable worktree registrations were only
+read; none were pruned. Clean clones also were not switched or modified.
+
+
+
+APPENDIX A — exact local checkout snapshot
+
+/home/alexander/Dokumente/ChatGPT/color-d
+  branch: main
+  HEAD: b1f7439c1466551a2ca33292547928505c5c449d
+  upstream: origin/main
+  status: clean
+
+/home/alexander/Dokumente/ChatGPT/error-d
+  branch: main
+  HEAD: 1a865ecb13c5fcba994c42c53a5648906cbdb2ad
+  upstream: origin/main
+  status: clean
+
+/home/alexander/Dokumente/ChatGPT/imageio-rgb-materialization
+  branch: codex/rgb-tiff-bits-per-sample
+  HEAD: ea65f51f11f415491ee5ebe78f3594b1cdc3b9fd
+  upstream: origin/codex/rgb-tiff-bits-per-sample
+  status: 2 porcelain entries; first entries below
+    ?? experiments/multichannel_tiff_regression/dub.selections.json
+    ?? experiments/multichannel_tiff_regression/multichannel-tiff-regression
+
+/home/alexander/Dokumente/ChatGPT/imagery-d
+  branch: codex/m5-m6-release-readiness
+  HEAD: fee03dcd648eed913999b60127ae7d90cc4719ec
+  upstream: origin/codex/m5-m6-release-readiness
+  status: 21 porcelain entries; first entries below
+    M dub.sdl
+    ?? DEVELOP-REVIEW-2026-11-29.md
+    ?? DEVELOP-REVIEW-2026-11-30.md
+    ?? build/
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Dokumente/ChatGPT/imagery-open-issues
+  branch: codex/all-open-issues
+  HEAD: 6e3f85688de8aa70d8ef92fe4785893ada554b8b
+  upstream: origin/codex/all-open-issues
+  status: 12 porcelain entries; first entries below
+    ?? build/
+    ?? docs/benchmarks/flow-research-2026-12-07.json
+    ?? docs/benchmarks/hough-research-2026-12-07.json
+    ?? docs/benchmarks/restoration-research-2026-12-07.json
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Dokumente/ChatGPT/raster-d
+  branch: codex/error-d-result-migration
+  HEAD: 15411896e29a0338af5c444ce6a2ceae7eb6280d
+  upstream: origin/codex/error-d-result-migration
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/color-d-research
+  branch: research/16-cvd-scalar-source-shape
+  HEAD: b9319a4be9b21887e380d0a2d8a193efd0584e19
+  upstream: origin/research/16-cvd-scalar-source-shape
+  status: 2 porcelain entries; first entries below
+    ?? experiments/r7_4_5_cvd_performance/__pycache__/
+    ?? experiments/r7_4_5_cvd_performance/_generated/
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/geodesy-d-research
+  branch: develop
+  HEAD: 77cc986800edaa628f057086fb8d622a8cc0de2b
+  upstream: origin/develop
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/color-d
+  branch: DETACHED
+  HEAD: 2f83add530bac1575dc1cd9fdbf18329e36c0400
+  upstream: 
+  status: 1 porcelain entries; first entries below
+    ?? dunia/
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/containers-d
+  branch: main-release
+  HEAD: 1c47ca65d5872c000dacd1d268cc4e9cccab4a2c
+  upstream: origin/main
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/dcanvas-dev
+  branch: master
+  HEAD: b3a6fd8b46a411a367e2eefd88b077dfbb0b84c3
+  upstream: origin/master
+  status: 1 porcelain entries; first entries below
+    M 3rdparty/stb_image_impl.o
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/euclid-core-d
+  branch: develop
+  HEAD: 07e425290facd39622ef8aef9aebcfe4316e3502
+  upstream: origin/develop
+  status: 1 porcelain entries; first entries below
+    ?? AGENTS.md
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/geo-d
+  branch: codex/performance-clipping-union-audit
+  HEAD: d9d2b00f6a1339fbcd9df3da64e1b92aaeec2b61
+  upstream: 
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/geo3-d
+  branch: develop
+  HEAD: a8a834fc61de9e521d57fbc53424eddef38df309
+  upstream: origin/develop
+  status: 1 porcelain entries; first entries below
+    ?? AGENTS.md
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/geodesy-d
+  branch: main
+  HEAD: 82164b6a26213e31ca61fe3fb1c1d5dd18384574
+  upstream: origin/main
+  status: 3 porcelain entries; first entries below
+    ?? AGENTS.md
+    ?? benchmarks/
+    ?? build/
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/geodesy-d-research
+  branch: research/m5-69-prolate-performance-api
+  HEAD: 9b11539c3d5f6a13040db1eda7882f0c3eb8c814
+  upstream: origin/research/m5-69-prolate-performance-api
+  status: 5 porcelain entries; first entries below
+    ?? benchmarks/m5-106-all/evidence/
+    ?? geodesic-output-specialization-xps.txt
+    ?? research/m5-69-prolate-performance-api/evidence/
+    ?? tm-output-baseline-xps.txt
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/georef-d
+  branch: main
+  HEAD: e12aa193e9661ae95eb841708535d2b6a1cfb233
+  upstream: origin/main
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/imageio-d
+  branch: main
+  HEAD: 4cbc5ee60b373588bfcf226e9ee57c831e84da3c
+  upstream: origin/main
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/imagery-d
+  branch: research/r-im-03b-levels-integer-lut
+  HEAD: d7482ddbf6d0fcdb7e06851d1c7958cc052922c8
+  upstream: @{u}
+  status: 9 porcelain entries; first entries below
+    ?? "Claude outputs/"
+    ?? experiments/m3_2_validated_roi/
+    ?? experiments/m3_imageio_materialization/
+    ?? experiments/m3_rgba_layer_compositing/
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/imagery-d-develop-consumer
+  branch: DETACHED
+  HEAD: 819492a0754e9b382816e3a2a35518cd339930b0
+  upstream: 
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/imagery-d-research
+  branch: master
+  HEAD: cf3f04dff06d35606f2d6c9eb16e2c0fa400f53a
+  upstream: origin/master
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/osm-d
+  branch: develop
+  HEAD: 7972b10ab3cdcf9efc0bf3c0929fdcb83c92b86b
+  upstream: origin/develop
+  status: 1 porcelain entries; first entries below
+    ?? AGENTS.md
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/proj-d
+  branch: develop
+  HEAD: 1e6f5ea436be76b6b61e03719a6d53bc6c521f15
+  upstream: origin/develop
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/quantities-d
+  branch: develop
+  HEAD: 19dc7052b246539d47179355fb08671c7f25165c
+  upstream: origin/develop
+  status: 19 porcelain entries; first entries below
+    M RESEARCH.md
+     M research/r13-public-api-ctfe-ufcs/scripts/diagnostics.sh
+    ?? AGENTS.md
+    ?? quantities-d-m3/
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/quantities-d-research
+  branch: research/r04-14-class-o-checked-arithmetic
+  HEAD: df5535ebb767487d4a940d9c2f8d1542a83b5bf4
+  upstream: origin/research/r04-14-class-o-checked-arithmetic
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/raster-d
+  branch: main
+  HEAD: 95bb09ed65ffa9c0ff41545171044dbe8dcf0f95
+  upstream: origin/main
+  status: 19 porcelain entries; first entries below
+    ?? benchmark/v0_2_affine_codegen/raster-v0-2-affine-codegen
+    ?? benchmark/v0_2_affine_multiversion/raster-v0-2-affine-multiversion
+    ?? benchmark/v0_2_binary_codegen/raster-v0-2-binary-codegen
+    ?? benchmark/v0_2_binary_transform_arithmetic/raster-v0-2-binary-transform-arithmetic-benchmark
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/raster-d-research
+  branch: research/m3-conversion-vector-refresh
+  HEAD: 4d3b471b9e394ed6a1c89b48f7dca0b6dbdc590b
+  upstream: origin/research/m3-conversion-vector-refresh
+  status: 5 porcelain entries; first entries below
+    ?? experiments/m3_conversion_same_binary/raster-m3-conversion-same-binary
+    ?? experiments/m3_production_neighbourhood/dub.selections.json
+    ?? experiments/m3_production_neighbourhood/raster-m3-production-neighbourhood
+    ?? experiments/r0_6_io_sources/dub.selections.json
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/spatial-index-d
+  branch: develop
+  HEAD: 4e287d1f6c3585843c0275170aead19c4eb49bf0
+  upstream: origin/develop
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/transport-d
+  branch: main
+  HEAD: f9b7fc1ce162353cd8ffc180c9c10010eee5524c
+  upstream: origin/main
+  status: 2 porcelain entries; first entries below
+    ?? libtransport-d.a
+    ?? transport-d-test-library
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/osm-editor-d
+  branch: main
+  HEAD: 709ca4c87dc37075d9021028ca89dbc5ed440a03
+  upstream: 
+  status: 12 porcelain entries; first entries below
+    M source/app.d
+     M source/osm_editor/theme/build.d
+     M source/osm_editor/theme/dcanvas_adapter.d
+     M source/osm_editor/theme/foreground.d
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/credentials-d
+  branch: develop
+  HEAD: fba75e377540e726ce42e6496a46dcbcb7842116
+  upstream: origin/develop
+  status: 9 porcelain entries; first entries below
+    M .github/workflows/ci.yml
+     M .gitignore
+     M README.md
+     M ROADMAP.md
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/fuzzy-d
+  branch: develop
+  HEAD: fd37cc02f9d7320b7400560ebd9995017652d942
+  upstream: origin/develop
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/compression-d
+  branch: codex/fix-dip1000-bitwriter
+  HEAD: 833256ef3664cc59a89abcfe24b6817c0950264d
+  upstream: origin/codex/fix-dip1000-bitwriter
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/concurrency-d
+  branch: research/m1-task-lifetime-boundaries
+  HEAD: a16549c5b96516d668e5a08ba50790750e990657
+  upstream: origin/research/m1-task-lifetime-boundaries
+  status: 49 porcelain entries; first entries below
+    M tools/research/m1_p36_xps.sh
+    ?? concurrency-burst-head-of-line
+    ?? concurrency-burst-head-of-line-batch1
+    ?? concurrency-burst-head-of-line-batch2
+    [remaining entries retained in inventory JSON]
+
+/home/alexander/Programmiersprachen/dlang/error-d
+  branch: main
+  HEAD: 34ec1ad1597ae6490c7bd0de64cb6e5bec064cde
+  upstream: origin/main
+  status: clean
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/quantities-d/quantities-d-m3
+  branch: feat/m3-quantity-quotient-exact
+  HEAD: d5e8982fe82e8380ddc95dbd13395007e3d58679
+  upstream: origin/feat/m3-quantity-quotient-exact
+  status: 2 porcelain entries; first entries below
+    ?? tests/consumer/quantities-consumer
+    ?? tests/negative/results/
+
+APPENDIX B — live GitHub default-branch snapshots
+
+alex-1974/euclid-core-d / develop
+  07e425290facd39622ef8aef9aebcfe4316e3502
+  https://github.com/alex-1974/euclid-core-d/commit/07e425290facd39622ef8aef9aebcfe4316e3502
+alex-1974/geo3-d / develop
+  a8a834fc61de9e521d57fbc53424eddef38df309
+  https://github.com/alex-1974/geo3-d/commit/a8a834fc61de9e521d57fbc53424eddef38df309
+alex-1974/geo-d / develop
+  5686ae2fb3e6d815ff14d3b5b768912e790009de
+  https://github.com/alex-1974/geo-d/commit/5686ae2fb3e6d815ff14d3b5b768912e790009de
+alex-1974/geodesy-d / develop
+  003fd5d428b5595f01463f875e0efb505513a9c6
+  https://github.com/alex-1974/geodesy-d/commit/003fd5d428b5595f01463f875e0efb505513a9c6
+alex-1974/raster-d / develop
+  c1e200c9f1cedb84491ddbd26b0e94f2358169f8
+  https://github.com/alex-1974/raster-d/commit/c1e200c9f1cedb84491ddbd26b0e94f2358169f8
+alex-1974/color-d / develop
+  555fdf4e46677ae27ee374c0a3667d72ea53c205
+  https://github.com/alex-1974/color-d/commit/555fdf4e46677ae27ee374c0a3667d72ea53c205
+alex-1974/osm-d / develop
+  a36803c1c14ed452014768e032dc21e0259bb441
+  https://github.com/alex-1974/osm-d/commit/a36803c1c14ed452014768e032dc21e0259bb441
+alex-1974/spatial-index-d / develop
+  4e287d1f6c3585843c0275170aead19c4eb49bf0
+  https://github.com/alex-1974/spatial-index-d/commit/4e287d1f6c3585843c0275170aead19c4eb49bf0
+alex-1974/quantities-d / develop
+  9053dc0ece7e428eb2c85414f18e2beff60136fc
+  https://github.com/alex-1974/quantities-d/commit/9053dc0ece7e428eb2c85414f18e2beff60136fc
+alex-1974/imageio-d / develop
+  597b7b7746d620ca3f1e1a6343d032930ff8f3b1
+  https://github.com/alex-1974/imageio-d/commit/597b7b7746d620ca3f1e1a6343d032930ff8f3b1
+alex-1974/georef-d / main
+  e12aa193e9661ae95eb841708535d2b6a1cfb233
+  https://github.com/alex-1974/georef-d/commit/e12aa193e9661ae95eb841708535d2b6a1cfb233
+alex-1974/transport-d / develop
+  b8bc9713ca8611ebfa141d1c20506d8e1f5f4aab
+  https://github.com/alex-1974/transport-d/commit/b8bc9713ca8611ebfa141d1c20506d8e1f5f4aab
+alex-1974/containers-d / develop
+  d7fe3e5ed9a9968194619a5b3830be99f1e795a3
+  https://github.com/alex-1974/containers-d/commit/d7fe3e5ed9a9968194619a5b3830be99f1e795a3
+alex-1974/error-d / main
+  1a865ecb13c5fcba994c42c53a5648906cbdb2ad
+  https://github.com/alex-1974/error-d/commit/1a865ecb13c5fcba994c42c53a5648906cbdb2ad
+alex-1974/proj-d / develop
+  1e6f5ea436be76b6b61e03719a6d53bc6c521f15
+  https://github.com/alex-1974/proj-d/commit/1e6f5ea436be76b6b61e03719a6d53bc6c521f15
+alex-1974/credentials-d / main
+  fba75e377540e726ce42e6496a46dcbcb7842116
+  https://github.com/alex-1974/credentials-d/commit/fba75e377540e726ce42e6496a46dcbcb7842116
+alex-1974/fuzzy-d / develop
+  fd37cc02f9d7320b7400560ebd9995017652d942
+  https://github.com/alex-1974/fuzzy-d/commit/fd37cc02f9d7320b7400560ebd9995017652d942
+alex-1974/compression-d / master
+  188d56cf9352ce9f83bf145dc53f72c0dfa1c907
+  https://github.com/alex-1974/compression-d/commit/188d56cf9352ce9f83bf145dc53f72c0dfa1c907
+alex-1974/concurrency-d / main
+  cab3bb7d5c84169665b752a0b5e241aff3156df5
+  https://github.com/alex-1974/concurrency-d/commit/cab3bb7d5c84169665b752a0b5e241aff3156df5
+
+These are defaults, not automatic six-compiler qualification receipts.
+
+APPENDIX C — other registered sibling worktrees
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/.worktrees/geo-d-native-post168
+HEAD fbf34101d72340d19c5cf9a34aac18a4f0911cea
+detached
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/.worktrees/geo-d-precompact-baseline
+HEAD 937bf049219cc26975e4fa2f10d38c12ed9d07e5
+detached
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/.worktrees/geo-d-precompact-binary64-qualification
+HEAD 745ca6cb8f98d0429a850884c70f3fa79ebf1050
+branch refs/heads/research/post166-precompact-binary64-qualification
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/.worktrees/geo-d-precompact-integration
+HEAD a72994f67f1cddcfddb8744491aced46a7d84139
+branch refs/heads/perf/post166-double-boundary-precompact-qualification
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/.worktrees/geo-d-precompact-ldc-v2
+HEAD afe4127538355dc382d58545d4674117a66359a9
+branch refs/heads/research/post166-double-boundary-precompact-ldc-v2
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/.worktrees/geo-d-precompact-noinline-control
+HEAD afe4127538355dc382d58545d4674117a66359a9
+branch refs/heads/research/post166-precompact-noinline-control
+
+worktree /home/alexander/Dokumente/ChatGPT/imageio-rgb-materialization
+HEAD ea65f51f11f415491ee5ebe78f3594b1cdc3b9fd
+branch refs/heads/codex/rgb-tiff-bits-per-sample
+
+worktree /home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/libs/quantities-d/quantities-d-m3
+HEAD d5e8982fe82e8380ddc95dbd13395007e3d58679
+branch refs/heads/feat/m3-quantity-quotient-exact
+
+Only existing registrations are listed here; no worktree was created,
+removed, pruned, switched, or qualified by this audit. Separate independent
+clones (not worktrees) are distinguished in Appendix A.
+
+APPENDIX D — canonical document identity
+
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/README.md
+  SHA256 11c96ecbb1a99e4796b993c87e5ccf80d8e46338df2b7d36f5191b919db0fc92
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/ROADMAP.md
+  SHA256 fdd581496f5c03d33601df18a1b4ace4c756cc99f2ddcaf37396fa2f17677605
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/DLANG_PRACTICES.md
+  SHA256 1fdf77f9e8c84a1a59272bda0bac564510e06bded2089aaf06856d445d4737d0
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/QUALITY_GATES.md
+  SHA256 f21e917463cb64be48cbac112dc9d58ed8d4c7eff5e2cb07e8c2b77a57a097e1
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/REPOSITORY_STANDARD.md
+  SHA256 546c8f82d8092249c40062e604fe08066185f04153bb2bca439d53fd2f301216
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/TOOLCHAIN_ISSUES.md
+  SHA256 dd44e51872cd62ddfbf4abbcc34806f6ae5aae077a349e2043dd34b210f750dc
+/home/alexander/Programmiersprachen/dlang/d-geospatial-workspace/GIT_GITHUB_WORKFLOW.md
+  SHA256 11861f726f71a9f53c19cc6a32a86011ec10c57d538926a01661cbb09ad0c721
+
+APPENDIX E — saved audit artifacts
+
+/tmp/imagery-issue-16-workspace-rollout-audit.txt
+/tmp/imagery-16-workspace-inventory.json
+/tmp/imagery-16-workspace-tracked-matches.json
+/tmp/imagery-16-sibling-worktrees.json
+/tmp/imagery-16-workspace-remote-evidence.json
+/tmp/imagery-16-workspace-supplement.json
+/tmp/imagery-16-controlled-toolchain-versions.json
+
+Collected through 2026-12-07T19:58:14.397793+00:00

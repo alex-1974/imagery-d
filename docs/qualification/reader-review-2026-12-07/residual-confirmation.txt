@@ -1,0 +1,72 @@
+imagery-d #220 — targeted residual closure confirmation
+
+Status: all residuals specifically requested in the latest follow-up are confirmed corrected. This is a read-only AI documentation review; no human/independent-organization review, implementation audit or overall release approval is claimed.
+
+Reviewed snapshots:
+  imagery-doc-review: HEAD f567b2562e49eee19079b42ae11cc98fe03b7ad7 plus the existing uncommitted documentation/example patch.
+  imagery-mask-topology: HEAD 2c5fb217af3c5ff6ef8497242a0f23d3e246bbe9.
+Source/HTML identities are retained in inputs.json. Earlier baseline reviews and failures remain historical evidence, superseded for the targeted residuals by this confirmation.
+
+Transform standalone reference examples — CLOSED
+
+source/imagery/transform.d:115-117 and :620-622 in imagery-doc-review now explicitly import their own public module, ImageOperationLimits, and the required raster types plus allocation helpers. Successful orientation and warp bodies remain attached to their respective generated reference pages. The complete rendered bodies were compared to the corresponding source documented-unittest bodies, ignoring formatting whitespace: both match exactly and stop at the correct body boundary.
+
+Each exact rendered body was copied into only this wrapper:
+  void main()
+  {
+      [exact rendered example body]
+  }
+No imports, helper declarations or module-scope supporting symbols were injected. Both programs compile and run under DMD 2.111.0 and LDC 1.43.0. The earlier supporting-import residual under F4 is closed. Earlier F1-F3 corrections remain recorded in fix-verification/REVIEW.txt; they were not broadened into a new full API audit.
+
+Mask local output coordinates — CLOSED (MT2)
+
+source/imagery/mask_topology.d:13-15 now states every owned result is roi.width by roi.height with local origin (0,0), maps that origin to source (roi.x,roi.y), requires later operations to use owner-local coordinates and tells callers to retain the earlier offset separately. This common module contract covers the binary families; explicit result statements also reinforce local origin where added.
+
+Morphology roi at :726 now says the operation domain is in source coordinates and the returned owner starts at local zero. Its Returns at :733-734 explicitly gives ROI-sized dimensions/local origin. This removes the prior output-origin ambiguity.
+
+docs/how-to/mask-topology.md:88-92 now explains the nonzero ROI (1,1,3,1), the subsequent owner-local Region2D(0,0,3,1), why reusing the original ROI is invalid and how to retain the (1,1) offset. That is consistent with the earlier independently compiled nonzero-ROI probe. The supplied generated module page and morphology callable page contain the corrected coordinate text. No re-audit of global topology or numeric behavior was needed for this prose correction.
+
+Mask development release boundary — CLOSED (MT3)
+
+docs/README.md:25-27 in the mask worktree now explicitly includes mask-topology among post-v0.5.0 additions and directs readers to each guide's introduction. The prior contrary blanket statement is gone. This resolves the mask extension of the original index finding.
+
+Mask successful complete attached example — CLOSED (MT1 and supporting-import detail)
+
+The meaningful public type MaskInput has the shared documented example at source/imagery/mask_topology.d:37-63. It locally imports imagery.mask_topology, ImageOperationLimits and all required raster/allocator/enforce dependencies. It successfully calls cleanup, distance, skeletonization, footprint morphology and reconstruction with UFCS, checks every status, samples distance/validity and retains an owner after resetting the source lease. A shared type-family example is permitted by DDOC-STYLE; five duplicate success examples are unnecessary.
+
+The complete example is attached to build/ddox/site/imagery/mask_topology/MaskInput.html. Its rendered body matches the source body and stops before the next declaration. Compiling that exact rendered body in the main-only wrapper above succeeds and runs on both compilers. No enclosing-module imports were supplied externally.
+
+Current docs-log completion — CONFIRMED
+
+Read the current complete log tails before accepting the target reference pages:
+  /home/alexander/.cache/imagery-independent-doc-build.log:
+    DDOC_AUDIT=PASS: 1633 declarations, 0 failures
+    M3_LEVELS_DDOX=PASS
+  /home/alexander/.cache/imagery-mask-final/docs.log:
+    DDOC_AUDIT=PASS: 1671 declarations, 0 failures
+    M3_LEVELS_DDOX=PASS
+  /home/alexander/.cache/imagery-mask-final/doc-recheck.log:
+    DDOC_AUDIT=PASS: 1671 declarations, 0 failures
+Log identities and retained tails are in docs-log-identities.json and *-docs-log-tail.txt. The earlier mask rendered-audit failure is superseded by these current passing logs. These are inspected existing build results; I did not rebuild the docs or run a worktree-writing audit.
+
+This review checks only the three targeted complete examples and relevant coordinate prose. It does not claim all other-family examples are well formed. The separately developed renderer correction and its integration are outside this review; known legacy malformed examples in other families are not classified as mask failures.
+
+Independent consumer commands/results
+
+All artifacts are under /tmp/imagery-220-owned-review-j2gi4oc0/residual-closure. Each of orientation, warp and mask-input has an isolated DUB application with path dependency on its requested live worktree, subConfiguration imagery-d no-io, and its own selection file. resolved-import-paths.txt confirms the actual dependency path for every consumer.
+
+Reproduce:
+  python3 /tmp/imagery-220-owned-review-j2gi4oc0/residual-closure/run.py
+From each consumer directory the script executes:
+  dub run --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd
+  dub run --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/ldc-1.43.0/bin/ldc2
+
+DMD 2.111.0: orientation 0, warp 0, mask-input 0.
+LDC 1.43.0 / frontend 2.113.0: orientation 0, warp 0, mask-input 0.
+All six compile/run exits are zero. Exact commands/results are in results.json; compiler stdout/stderr logs are next to each program. Debug mode preserves enforce checks. Existing mir-core LLVM_version deprecation diagnostics appear under LDC and do not prevent success; no strict-deprecation compatibility claim is made.
+
+Scope/limits/preservation
+
+No implementation or numerical audit, benchmark, full matrix, release build, whole-site browser/layout/accessibility audit or inspection of unrelated legacy reference snippets. No API/algorithm edits, worktree modifications, commits, GitHub writes or additional agents. All writes were confined to the reviewer's /tmp artifacts. Existing uncommitted patches and untracked build artifacts were preserved.
+
+The retained main report still contains its 21 explicit per-family six-question baseline checklists with module coverage and limits. Current closure status is overlaid on those historical assessments rather than erasing the evidence of what was originally found.

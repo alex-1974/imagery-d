@@ -1,0 +1,49 @@
+FINAL TARGETED FOLLOW-UP (2026-12-07): All requested residuals are closed. Transform attached examples are self-contained; mask local-coordinate contracts, nonzero-ROI guide prose, development-release classification and the complete all-five-UFCS MaskInput example are confirmed. Exact rendered bodies compile/run without injected imports on DMD 2.111.0 and LDC 1.43.0 (6/6). Current docs logs pass 1633/1671. Evidence and limits: /tmp/imagery-220-owned-review-j2gi4oc0/residual-closure/REVIEW.txt.
+
+Historical baseline/follow-up evidence is retained below; earlier statements of open residuals or failed mask docs builds are superseded by this targeted confirmation. The 21 explicit six-question baseline checklists remain unchanged.
+
+imagery-d #220 — verification of corrections to the original four findings
+
+AI documentation-review agent, read-only. Worktree: /home/alexander/Dokumente/ChatGPT/imagery-doc-review. Snapshot: HEAD f567b2562e49eee19079b42ae11cc98fe03b7ad7 plus the existing uncommitted source/docs patch. Original reviewed baseline remains 6e3f856 in imagery-open-issues. No changes were made to either worktree. Source hashes retained in source-identities.json; findings below apply to the observed patch, not an imaginary committed revision.
+
+F1 — Confirmed corrected.
+source/imagery/resize.d:43-49 now specifies ubyte/ushort division by T.max including alpha, finite floating [0,1] input, no automatic scaling of floating 0..255, and RGB<=alpha for linear-premultiplied samples. The prepared resize callable repeats the critical domain at :801-802. Supplied generated ResizePixels.html and tryResizeOwned.html contain that text. This resolves the original missing authoritative color-domain contract. No numerical implementation change was requested or reviewed. A clickable guide link would remain a convenience, not a blocker to this correction.
+
+F2 — Confirmed corrected.
+docs/how-to/thresholding.md:20-21 names the defining modules; its complete program at :156-159 imports ImageSampleDomain from imagery.raster_ops and FilterBorder from imagery.convolution. docs/how-to/transforming.md:42-47 imports ResizeFilter/ResizePixels/ResizeValidity and FilterBorder, and :116-118 explains their modules. Exact complete Markdown programs, copied into isolated path-dependent consumers, compile/run on both floor DMD and newest installed LDC (4/4 exits 0). This is a fix to import instructions, not a new public re-export requirement.
+
+F3 — Confirmed corrected for the original scope.
+docs/README.md:24-26 now explicitly lists convolution, thresholding and transform among post-v0.5.0 additions and removes the incorrect blanket claim about all other guides. This fixes the original contradiction. When integrating mask topology, add that new guide to the same development list (mask report MT3). I did not compile a released tag.
+
+F4 — Original missing-success defect corrected; requested standalone self-containment remains incomplete.
+source/imagery/transform.d:112-131 now builds a real raster, checks successful orientation, extracts an owner, checks dimensions/samples, then demonstrates the missing-source failure. :615-635 now successfully prepares/renders a warp, extracts/samples its owner and samples it again after resetting the source lease. Both successful examples appear on their generated family pages. Successful behavior is confirmed by compiling/running exact rendered example bodies with the necessary public imports on both compilers (4/4 exits 0).
+
+Residual [P3]: the reference snippets rely on the enclosing module's private supporting imports, so they are not yet self-contained for a consumer using the documented direct module import. Locations: orientation imports at source/imagery/transform.d:115 and uses at :122-130; warp imports at :618 and uses at :625-631. Copying either exact rendered example into main with only import imagery.transform fails on both compilers with RasterLease undefined and Region2D undefined; orientation also reports RasterView undefined. These types and ImageOperationLimits are not re-exported by imagery.transform.
+
+Minimal shared supporting imports for a standalone consumer are:
+  import imagery.transform;
+  import imagery.raster_ops : ImageOperationLimits;
+  import raster : RasterView, RasterLease, Region2D;
+The example bodies already import their allocation helpers and enforce. Adding the supporting imports makes both examples compile/run. Action: include those public dependencies in the attached examples or provide an explicit shared import prelude immediately with them. No implementation change is needed. This is a narrower remaining example-import issue; it does not negate the successful-use correction itself.
+
+Programs/commands/results
+
+All manifests use a path dependency on imagery-doc-review and no-io. run.py operates only on isolated folders under /tmp/imagery-220-owned-review-j2gi4oc0/fix-verification. It compiles/runs:
+  guide-thresholding: exact Markdown complete program
+  guide-transforming: exact Markdown complete program
+  tryorientowned-module-import and trywarpowned-module-import: exact rendered body in main, import imagery.transform only (negative consumer checks)
+  tryorientowned-explicit-imports and trywarpowned-explicit-imports: same rendered body plus the shared supporting imports above (positive controls)
+
+Reproduce:
+  python3 /tmp/imagery-220-owned-review-j2gi4oc0/fix-verification/run.py
+Each invocation from its own consumer folder is:
+  dub run --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd
+or:
+  dub run --combined --temp-build --skip-registry=all --compiler=/home/alexander/dlang/ldc-1.43.0/bin/ldc2
+
+DMD 2.111.0: 2 guide passes, 2 explicit-import reference passes, 2 expected module-only compile failures.
+LDC 1.43.0/frontend 2.113.0: same results. results.json records every command/exit; compiler logs retained. LDC emits the existing mir-core LLVM_version deprecations. No -de or optimized-code claim.
+
+Limits
+
+Source diff review restricted to the four original findings and their requested concrete corrections. Other modified files in this worktree were not re-reviewed. Supplied generated HTML was inspected for corrected color prose and example content/attachment; I did not rebuild the docs or independently rerun/attest the reported 1633-declaration audit. No browser layout/JavaScript/accessibility review. Existing tracked patches and untracked build artifacts were preserved; no commits, GitHub writes or extra agents.

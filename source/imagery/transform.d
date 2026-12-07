@@ -109,12 +109,28 @@ if (supported!T)
     return rasterSuccess!RasterImageError(owner);
 }
 
-/// Orient a borrowed raster through UFCS; a missing source reports an error.
-@safe unittest
+/// Orient a borrowed raster through UFCS, then retain and inspect its independent owner.
+@system unittest
 {
-    auto result = RasterView!ubyte.init.tryOrientOwned(Region2D(0, 0, 1, 1),
-        ImageOrientation.clockwise90, ImageOperationLimits(1024, 0));
-    assert(result.hasError);
+    import imagery.transform;
+    import imagery.raster_ops : ImageOperationLimits;
+    import raster : RasterView,RasterLease,Region2D,OwnedByteResource,PlaneByteLayout,tryAdoptMallocResource,tryImportOwnedRaster;
+    import core.stdc.stdlib : malloc,free;
+    import std.exception : enforce;
+    auto memory=cast(ubyte*)malloc(6);enforce(memory !is null);
+    memory[0..6]=[ubyte(10),20,30,40,50,60];
+    OwnedByteResource backing;
+    if(!tryAdoptMallocResource(memory,6,backing)){free(memory);enforce(false);}
+    RasterLease!ubyte source;
+    enforce(tryImportOwnedRaster!ubyte(backing,[PlaneByteLayout(0,3,1)],Region2D(0,0,3,2),source).ok);
+    auto result=source.view.tryOrientOwned(Region2D(0,0,3,2),
+        ImageOrientation.clockwise90,ImageOperationLimits(1024,0));
+    enforce(result.hasValue);auto output=result.value();ubyte value;
+    enforce(output.view.width==2&&output.view.height==3);
+    enforce(output.view.trySample(0,0,0,value)&&value==40);
+    auto missing=RasterView!ubyte.init.tryOrientOwned(Region2D(0,0,1,1),
+        ImageOrientation.identity,ImageOperationLimits(1024,0));
+    enforce(missing.hasError);
 }
 
 /// Forward homogeneous pixel-center mapping. `.init` is the identity.
@@ -598,13 +614,27 @@ Result!(RasterLease!T, RasterImageError) tryWarpOwned(T)(scope RasterView!T sour
     return source.tryWarpOwned(plan, options, limits, workspace, window, validity);
 }
 
-/// Reuse geometry and scratch through UFCS; missing pixels do not produce an owner.
-@safe unittest
+/// Reuse geometry and scratch through UFCS, then inspect an owned output pixel.
+@system unittest
 {
-    WarpRequest request; request.source = Region2D(0, 0, 2, 3); request.expand = true;
-    WarpPlan plan; assert(request.tryPrepareWarp(plan).hasValue);
+    import imagery.transform;
+    import imagery.raster_ops : ImageOperationLimits;
+    import raster : RasterView,RasterLease,Region2D,OwnedByteResource,PlaneByteLayout,tryAdoptMallocResource,tryImportOwnedRaster;
+    import core.stdc.stdlib : malloc,free;
+    import std.exception : enforce;
+    auto memory=cast(ubyte*)malloc(6);enforce(memory !is null);
+    memory[0..6]=[ubyte(10),20,30,40,50,60];
+    OwnedByteResource backing;
+    if(!tryAdoptMallocResource(memory,6,backing)){free(memory);enforce(false);}
+    RasterLease!ubyte source;
+    enforce(tryImportOwnedRaster!ubyte(backing,[PlaneByteLayout(0,3,1)],Region2D(0,0,3,2),source).ok);
+    WarpRequest request;request.source=Region2D(0,0,3,2);request.expand=true;
+    WarpPlan plan;enforce(request.tryPrepareWarp(plan).hasValue);
     WarpWorkspace workspace;
-    auto result = RasterView!float.init.tryWarpOwned(plan, WarpOptions.init,
-        ImageOperationLimits(1024, 4096), workspace);
-    assert(result.hasError && workspace.payloadBytes == 0);
+    auto result=source.view.tryWarpOwned(plan,WarpOptions.init,
+        ImageOperationLimits(1024,4096),workspace);
+    enforce(result.hasValue);auto output=result.value();ubyte value;
+    enforce(output.view.trySample(0,2,1,value)&&value==60);
+    source=RasterLease!ubyte.init;
+    enforce(output.view.trySample(0,0,0,value)&&value==10);
 }

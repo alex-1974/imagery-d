@@ -40,7 +40,14 @@ enum ResizeFilter : ubyte
     /// Three-lobe windowed sinc, support three; signed weights.
     lanczos3
 }
-/// Declare sample roles and transfer/association; numeric accepts any plane count.
+/++
+Declare sample roles and transfer/association; numeric accepts any plane count.
+All color modes divide ubyte/ushort components, including alpha, by T.max.
+Floating color components must already be finite [0,1]; no automatic scaling
+of 0..255 floating images occurs. Linear-premultiplied RGB must also be at most
+alpha. Numeric mode retains raw units and does not infer a color/alpha role.
+`ResizeOptions.pixels` selects this contract; warp uses the same declaration.
++/
 enum ResizePixels : ubyte
 {
     /// Independent raw numeric planes, with no transfer or alpha inference.
@@ -791,7 +798,8 @@ and a bounded horizontal-row ring, not a full-frame intermediate.
 Numeric nearest/automatic is a bit-preserving raw copy, including floating NaNs.
 Other numeric filters require finite participating samples and preserve floating
 overshoot unless explicitly clipped; unsigned storage saturates/rounds half-up.
-Declared color is normalized, transfer-decoded and premultiplied before filtering;
+Declared color divides unsigned storage by T.max and requires finite floating
+[0,1] components (see ResizePixels), then transfer-decodes and premultiplies before filtering;
 output clips to the premultiplied cone before encoding/unassociation. Zero alpha
 canonicalizes RGB to zero. No roles, NoData or alpha are inferred.
 
