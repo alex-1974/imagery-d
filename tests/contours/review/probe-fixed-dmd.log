@@ -1,0 +1,30 @@
+COMMAND: /usr/bin/dmd -i -allinst -I/tmp/contours-core-review-evidence/source-followup -I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source -I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source -I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source -I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source -I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source -of=probe-fixed-dmd probe.d
+COMPILE_EXIT: 0
+PASS binary 512: exact area, perimeter, closure, directed unit edges
+NONCONSECUTIVE REPEAT code=12959 cmp=greater high=four
+ path 0 closed=false count=6 area=0 len=4.35739 parent=18446744073709551615 hole=false border=true unknown=false
+  2,2
+  1.5,1
+  1,0.5
+  0.5,1
+  1,1.5
+  2,2
+NONCONSECUTIVE REPEAT code=13040 cmp=greater high=four
+ path 0 closed=false count=3 area=0 len=2.82843 parent=18446744073709551615 hole=false border=true unknown=false
+  2,2
+  1,1
+  2,2
+NONCONSECUTIVE REPEAT code=17333 cmp=greater high=four
+ path 0 closed=false count=5 area=0 len=3.65028 parent=18446744073709551615 hole=false border=true unknown=false
+  1,2
+  1.5,1
+  1,0.5
+  0.5,1
+  1,2
+NONCONSECUTIVE REPEAT code=17414 cmp=greater high=four
+ path 0 closed=false count=3 area=0 len=2 parent=18446744073709551615 hole=false border=true unknown=false
+  1,2
+  1,1
+  1,2
+scalar exhaustive accepted=78732 paths with repeats=176 degenerate closed=0
+RUN_EXIT: 0

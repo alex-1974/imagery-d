@@ -1,0 +1,7 @@
+COMMAND: /usr/bin/dmd -i -allinst -I/tmp/contours-core-review-evidence/source-reviewed -I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source -I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source -I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source -I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source -I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source -of=reviewed-dmd2111-contracts contracts.d
+COMPILE_EXIT: 0
+PASS labels 19683: per-label exact area/perimeter and parent label/area
+ContourVertex.sizeof=16 ContourPath.sizeof=104
+PASS exact budget boundaries: mask result=184 work=273 scalar result=136 work=256
+PASS cancellation at each queried point: mask=24 scalar=13; propagated exceptions; retained immutable arrays after source/result reset and GC
+RUN_EXIT: 0

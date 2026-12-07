@@ -1,0 +1,22 @@
+COMMAND: /home/alexander/dlang/ldc-1.43.0/bin/ldc2 -i -allinst -I/tmp/contours-core-review-evidence/source-reviewed -I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source -I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source -I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source -I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source -I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source -of=reviewed-ldc143-resolved resolved.d
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    static if (LLVM_version >= 1300)
+               ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+COMPILE_EXIT: 0
+PASS resolved controls: strict/inclusive collapsed point returns empty; unique equality boundary ring closed with area -0.75
+RUN_EXIT: 0

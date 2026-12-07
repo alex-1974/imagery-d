@@ -16,7 +16,19 @@ for r in records:
  q=r.pop('request');output=r.pop('output');a=np.array(q['values']).reshape(q['h'],q['w'])
  if r['kind']=='isoline':
   isolines.check(q,output)
-  def call():return find_contours(a,q['level'],fully_connected='low',positive_orientation='low')
+  def call():
+   values=np.array(a,dtype=np.float64,copy=True)
+   assert np.all(np.isfinite(values))
+   curves=find_contours(values,q['level'],fully_connected='low',positive_orientation='low')
+   points=[];metadata=[]
+   for curve in curves:
+    vertices=isolines.compact(curve[:,::-1]);assert vertices is not None
+    closed=np.array_equal(vertices[0],vertices[-1]);shifted=vertices-vertices[0]
+    length=np.linalg.norm(np.diff(vertices,axis=0),axis=1).sum()
+    area=.5*np.sum(shifted[:-1,0]*shifted[1:,1]-shifted[1:,0]*shifted[:-1,1]) if closed else 0.
+    metadata.append((closed,length,area,*vertices.min(axis=0),*vertices.max(axis=0)))
+    vertices.flags.writeable=False;points.append(vertices)
+   return points,metadata
  elif r['kind']=='geometry':
   # Preparation outside timing, as for the immutable D contour input.
   request=q.copy();request.pop('tolerance')
@@ -43,6 +55,6 @@ for r in records:
   if i>=3:rounds.append(elapsed)
   del result
  r['reference_rounds_ms']=rounds;r['reference_median_ms']=statistics.median(rounds);r['D_over_reference']=r['median_ms']/r['reference_median_ms']
- r['reference_scope']={'mask':'GEOS union of prebuilt member-cell boxes and boundary, no digital hierarchy', 'labels':'per-label GEOS union of prebuilt member-cell boxes and boundary, no digital hierarchy', 'isoline':'scikit-image marching squares, matching orientation/connectivity/level on dense float64 input', 'geometry':'GEOS simplify then LineString is_valid, weaker than geo individual closed-ring validity; no fallback or source metrics'}[r['kind']]
+ r['reference_scope']={'mask':'GEOS union of prebuilt member-cell boxes and boundary, no digital hierarchy', 'labels':'per-label GEOS union of prebuilt member-cell boxes and boundary, no digital hierarchy', 'isoline':'float64 snapshot + finite validation, scikit-image marching squares with matching orientation/connectivity/level, compact/canonical copied read-only vertices, closure/Euclidean length/signed area/bounds metadata; dense input, no arbitrary raster checks or budget/cancel policy', 'geometry':'GEOS simplify then LineString is_valid, weaker than geo individual closed-ring validity; no fallback or source metrics'}[r['kind']]
 report=dict(date='2026-12-07',revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),source_sha256={f:hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in ['source/imagery/contours.d','source/imagery/contour_geometry.d']},compiler='LDC 1.43.0 ordinary DUB release; default portable ISA/bounds',cpu=next(s.split(':',1)[1].strip() for s in Path('/proc/cpuinfo').read_text().splitlines() if s.startswith('model name')),platform=platform.platform(),affinity=sorted(os.sched_getaffinity(0)),frequency_control='host defaults, no thermal/frequency lock',threads={k:os.environ.get(k) for k in ['OPENBLAS_NUM_THREADS','OMP_NUM_THREADS']},warmups=3,measured_rounds=5,workload='128x96 padded one-plane sources, 16 holed rectangles with shared binary or distinct uint labels; radial raw double scalar level400.5; reused immutable contour input for tolerance0.8',versions=dict(numpy=np.__version__,scipy=scipy.__version__,skimage=skimage.__version__,shapely=shapely.__version__,geos=shapely.geos_version_string),allocation_scope='GC delta includes immutable geometry, snapshots/maps/staging/provider arrays and metadata; not RSS. Source malloc and retained geometry input reported separately. Native controls use dense arrays/GEOS geometry and do not implement raster leases, admission/cancellation or all image topology/validation policies.',results=records)
 args.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps([{k:r[k] for k in ['kind','median_ms','reference_median_ms','D_over_reference']} for r in records],indent=2))
