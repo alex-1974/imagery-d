@@ -10,6 +10,9 @@ background, not missing data or transparency. All results reuse raster-d owners.
 Global domain: The source ROI defines the complete topology/distance domain.
 Cropping input can change results; crop completed output for viewport use.
 No fixed halo makes these global operations independently tileable.
+Every owned result has roi.width by roi.height pixels and local origin (0,0),
+corresponding to source (roi.x,roi.y). A subsequent operation must use that new
+owner's local coordinates; preserve the earlier offset separately as metadata.
 +/
 module imagery.mask_topology;
 import imagery.raster_ops : ImageOperationLimits,RasterImageError,preflight,payload,allocateRaster,validAt;
@@ -36,7 +39,9 @@ struct MaskInput
 {
     import core.stdc.stdlib : malloc,free;
     import std.exception : enforce;
-    import raster : OwnedByteResource,PlaneByteLayout,tryAdoptMallocResource,tryImportOwnedRaster;
+    import imagery.mask_topology;
+    import imagery.raster_ops : ImageOperationLimits;
+    import raster : RasterView,RasterLease,Region2D,OwnedByteResource,PlaneByteLayout,tryAdoptMallocResource,tryImportOwnedRaster;
     auto memory=cast(ubyte*)malloc(9);enforce(memory !is null);
     memory[0..9]=[ubyte(0),0,0,0,255,255,0,255,255];
     OwnedByteResource bytes;
@@ -421,7 +426,8 @@ Params:
     limits = Two-plane result, four byte snapshots plus size_t queue per pixel, and cancellation.
     validity = Optional full-source availability combined with both internal availability planes.
 Returns: Independently owned 0/255 value/validity planes, or an error without a
-partial owner. Invalid marker/mask containment at an available cell fails as
+partial owner. Output dimensions equal roi.width/height with local origin zero.
+Invalid marker/mask containment at an available cell fails as
 invalidParameter. Output validity is the intersection of marker, mask and
 external availability. Empty marker under dilation stays empty. No source is
 modified; keep all backing stable during the synchronous call. Limits exclude
@@ -581,7 +587,8 @@ Params:
     limits = Two-plane result, scratch/label payload and cancellation budgets.
     validity = Optional one-plane full-source availability, combined with input validity.
 Returns: Independently owned 0/255 value/validity planes or an error without a
-partial owner. Object removal happens first; hole filling sees that result.
+partial owner. Output dimensions equal roi.width/height with local origin zero.
+Object removal happens first; hole filling sees that result.
 Neutral options copy available membership. Unavailable centers remain 0/0.
 Working storage includes byte snapshots, labels/decisions and the existing
 component engine's conservative per-horizontal-run provisional-label capacity. It excludes
@@ -716,7 +723,7 @@ bounded-domain operations; each pass uses the same explicit outside value.
 
 Params:
     source = Stable borrowed byte observations with no inferred alpha meaning.
-    roi = Complete operation domain and output origin in source coordinates.
+    roi = Complete operation domain in source coordinates; returned owner starts at local zero.
     input = Value and optional availability-plane indices.
     footprint = Borrowed nonempty offsets, at most 66049 entries in [-128,128] on each axis; duplicates do not change binary results.
     operation = Dilation, erosion or their two-pass composition.
@@ -724,7 +731,8 @@ Params:
     outsideForeground = False background or true foreground outside roi, independently of NoData.
     validity = Optional full-source availability; unavailable interior support is always false, and unavailable centers remain invalid.
 Returns: Independent 0/255 value/validity owner, or an error without a partial
-owner. Footprints are snapshotted before cancellation callbacks. Source/mask
+owner. Output dimensions equal roi.width/height with local origin zero.
+Footprints are snapshotted before cancellation callbacks. Source/mask
 backing must stay stable; source is unchanged. Scratch includes three byte planes
 and the copied offsets; metadata, scalar stack, allocator overhead and RSS are excluded.
 Throws: Allocation and cancellation-query exceptions propagate. Work is pixels

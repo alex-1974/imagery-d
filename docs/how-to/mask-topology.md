@@ -85,6 +85,12 @@ mask and external availability. A source validity plane is optional; select it
 explicitly when it represents availability. An unrelated zero alpha plane is
 ignored when `validityPlane=size_t.max`.
 
+All binary and distance owners start at local `(0,0)` and have the ROI's width
+and height. For example, after cleaning source ROI `(1,1,3,1)`, use
+`Region2D(0,0,3,1)` on the cleaned owner's view for thinning or distances;
+reusing `(1,1,3,1)` would be outside that 3x1 view. Keep the earlier `(1,1)`
+offset externally when translating later provenance to the original image.
+
 ## Distances and nearest-source provenance
 
 Distance output has four double planes: distance, nearest-background x and y,
