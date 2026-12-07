@@ -319,6 +319,14 @@ package(imagery) struct Sum
         if(magnitude>scale){total=scale?total*(scale/magnitude):0;scale=magnitude;}
         if(scale)total+=(value/scale)*coefficient;
     }
+    // A caller may use this only after establishing that its entire weighted
+    // sum fits double (unsigned/f32 storage or normalized color, bounded taps).
+    void addOrdinary(double value,double coefficient) pure nothrow @nogc
+    {
+        if(coefficient==0)return;
+        if(!seen){seen=true;reference=value;}else if(value!=reference)constant=false;
+        scale=1;total+=value*coefficient;
+    }
     double value(double denominator=1) const pure nothrow @nogc
     {return constant&&seen?reference:scale*(total/denominator);}
 }

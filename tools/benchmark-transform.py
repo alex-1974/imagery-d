@@ -20,8 +20,9 @@ for d in imagery:
         else:
             # Include inverse, target coordinate construction, double source
             # conversion and complete three-plane Float32 output in C timing.
-            inverse=np.linalg.inv(matrix);yy,xx=np.indices((192,256));v=inverse@np.stack([xx.ravel(),yy.ravel(),np.ones(xx.size)])
-            coordinates=np.array([v[1]/v[2],v[0]/v[2]]).reshape(2,192,256)
+            inverse=np.linalg.inv(matrix);yy,xx=np.indices((192,256))
+            denominator=inverse[2,0]*xx+inverse[2,1]*yy+inverse[2,2]
+            coordinates=np.array([(inverse[1,0]*xx+inverse[1,1]*yy+inverse[1,2])/denominator,(inverse[0,0]*xx+inverse[0,1]*yy+inverse[0,2])/denominator])
             converted=source.astype(np.float64);out=np.empty_like(source)
             for c in range(3):out[:,:,c]=ndimage.map_coordinates(converted[:,:,c],coordinates,order=0 if d['kind']=='nearest' else 1,mode='nearest',prefilter=False).astype(np.float32)
         elapsed=(time.perf_counter_ns()-start)/1e6

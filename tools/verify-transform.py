@@ -143,8 +143,12 @@ def main():
             yy,xx=np.indices((oh,ow));target=np.stack([(xx+wx+expected['ox']).ravel(),(yy+wy+expected['oy']).ravel(),np.ones(xx.size)])
             coordinates=np.linalg.solve(np.array(q['matrix']).reshape(3,3),target)
             coordinates=np.array([coordinates[1]/coordinates[2]-ry,coordinates[0]/coordinates[2]-rx]).reshape(2,oh,ow)
+            # The public nearest policy selects an integer first, then extends
+            # the index. SciPy's continuous mirror extension has a different
+            # negative-half tie, so pass the already selected integer centers.
+            if q['filter']==0:coordinates=np.floor(coordinates+.5)
             input=np.array(q['values'],dtype=TYPES[q['type']]).astype(float).reshape(q['c'],q['h'],q['w'])[:,ry:ry+rh,rx:rx+rw]
-            control=np.array([ndimage.map_coordinates(plane,coordinates,order=q['filter'],mode=['nearest','reflect','mirror','grid-wrap','grid-constant'][q['border']],cval=(q['fill'] or [0.])[c],prefilter=False) for c,plane in enumerate(input)]).astype(TYPES[q['type']]).ravel()
+            control=np.array([ndimage.map_coordinates(plane,coordinates,order=q['filter'],mode=['nearest','reflect','mirror','grid-wrap','grid-constant'][q['border']],cval=(q['fill'] or [0.]*q['c'])[c],prefilter=False) for c,plane in enumerate(input)]).astype(TYPES[q['type']]).ravel()
             err=float(np.max(abs(a-control),initial=0))/scale
             assert err<(3e-7 if q['type']=='f32' else 1e-14),(i,q,err,a,control)
             scipy_error=max(scipy_error,err);scipy_cases+=1

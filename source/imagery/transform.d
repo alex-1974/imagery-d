@@ -360,25 +360,30 @@ struct WarpWorkspace
 private:
     double[] sample, output, fill;
     Sum[] sums;
+    double[] weights;
     @disable this(this);
-    @disable this(double[], double[], double[], Sum[]);
+    @disable this(double[], double[], double[], Sum[], double[]);
 public:
     /// Returns: Retained explicit array payload, excluding metadata/allocator overhead and unreachable GC blocks.
     size_t payloadBytes() const pure nothrow @nogc
-    { return (sample.length + output.length + fill.length) * double.sizeof + sums.length * Sum.sizeof; }
+    { return (sample.length + output.length + fill.length + weights.length) * double.sizeof + sums.length * Sum.sizeof; }
 }
 
-private bool reserve(ref WarpWorkspace workspace, size_t count, size_t budget)
+private bool reserve(ref WarpWorkspace workspace, size_t count, size_t taps, size_t budget)
 {
     if (count > size_t.max / (3 * double.sizeof + Sum.sizeof)) return false;
     const n = max(count, max(workspace.sample.length, max(workspace.output.length, max(workspace.fill.length, workspace.sums.length))));
     if (n > size_t.max / (3 * double.sizeof + Sum.sizeof)) return false;
-    const bytes = n * (3 * double.sizeof + Sum.sizeof);
+    const t=max(taps,workspace.weights.length);
+    size_t bytes = n * (3 * double.sizeof + Sum.sizeof);
+    if(t>(size_t.max-bytes)/double.sizeof)return false;
+    bytes+=t*double.sizeof;
     const old = workspace.payloadBytes;
     // Conservative old+new overlap for any growth; no allocator/RSS promise.
-    if (bytes > budget || (n > workspace.sample.length && old > budget - bytes)) return false;
+    if (bytes > budget || ((n > workspace.sample.length || t > workspace.weights.length) && old > budget - bytes)) return false;
     if (n > workspace.sample.length)
     { workspace.sample = new double[n]; workspace.output = new double[n]; workspace.fill = new double[n]; workspace.sums = new Sum[n]; }
+    if(t>workspace.weights.length)workspace.weights=new double[t];
     return true;
 }
 
@@ -406,7 +411,9 @@ private Result!(RasterLease!T, RasterImageError) render(T, ResizePixels pixels)(
     if (!payload(window.width, window.height, source.planeCount, T.sizeof, bytes)) return R.failure(RasterImageError.invalidParameter);
     if (bytes > limits.maxResultBytes) return R.failure(RasterImageError.budgetExceeded);
     const lanes = pixels == ResizePixels.numeric ? source.planeCount : 4;
-    if (!reserve(workspace, lanes, limits.maxWorkBytes)) return R.failure(RasterImageError.budgetExceeded);
+    const radius = options.filter == ResizeFilter.nearest ? .5 : options.filter == ResizeFilter.bilinear ? 1. : options.filter == ResizeFilter.bicubic ? 2. : 3.;
+    const taps=options.filter==ResizeFilter.nearest?1:cast(size_t)ceil(2*radius*options.footprintX)+1;
+    if (!reserve(workspace, lanes, taps, limits.maxWorkBytes)) return R.failure(RasterImageError.budgetExceeded);
     auto sample = workspace.sample[0 .. lanes], output = workspace.output[0 .. lanes], fill = workspace.fill[0 .. lanes];
     fill[] = 0;
     static if (pixels != ResizePixels.numeric) if (source.planeCount == 3) fill[3] = 1;
@@ -425,7 +432,6 @@ private Result!(RasterLease!T, RasterImageError) render(T, ResizePixels pixels)(
     if (!allocateRaster(window.width, window.height, source.planeCount, bytes, owner)) return R.failure(RasterImageError.allocationFailed);
     bool writable; scope auto destination = owner.tryWritableView(writable);
     if (!writable) return R.failure(RasterImageError.sampleFailure);
-    const radius = options.filter == ResizeFilter.nearest ? .5 : options.filter == ResizeFilter.bilinear ? 1. : options.filter == ResizeFilter.bicubic ? 2. : 3.;
     foreach (y; 0 .. window.height)
     {
         if (cancelled(limits)) return R.failure(RasterImageError.cancelled);
@@ -442,6 +448,28 @@ private Result!(RasterLease!T, RasterImageError) render(T, ResizePixels pixels)(
             { sx = max(-radius * options.footprintX, min(plan.region.width - 1 + radius * options.footprintX, sx));
               sy = max(-radius * options.footprintY, min(plan.region.height - 1 + radius * options.footprintY, sy)); }
             if (!outside && (abs(sx) > maxCoordinate || abs(sy) > maxCoordinate)) return R.failure(RasterImageError.invalidParameter);
+            static if(pixels==ResizePixels.numeric)
+            {
+                if(!outside&&options.filter==ResizeFilter.nearest&&options.samples.clipping==ResizeClip.automatic)
+                {
+                    size_t ix,iy;
+                    const insideX=mapped(cast(long)floor(sx+.5),plan.region.width,options.border,ix);
+                    const insideY=mapped(cast(long)floor(sy+.5),plan.region.height,options.border,iy);
+                    if(insideX&&insideY)
+                    {
+                        ix+=plan.region.x;iy+=plan.region.y;
+                        if(!validAt(validity,ix,iy))return R.failure(RasterImageError.invalidSample);
+                        foreach(c;0..source.planeCount)
+                        {
+                            T value;
+                            if(!source.trySample(c,ix,iy,value))return R.failure(RasterImageError.sampleFailure);
+                            static if(is(T==float)||is(T==double))if(!isFinite(value))return R.failure(RasterImageError.invalidSample);
+                            if(!destination.trySetSample(c,x,y,value))return R.failure(RasterImageError.sampleFailure);
+                        }
+                        continue;
+                    }
+                }
+            }
             if (outside) output[] = fill[];
             else
             {
@@ -452,6 +480,9 @@ private Result!(RasterLease!T, RasterImageError) render(T, ResizePixels pixels)(
                 const right = nearest ? left : cast(long)floor(sx + radius * options.footprintX);
                 const top = nearest ? cast(long)floor(sy + .5) : cast(long)ceil(sy - radius * options.footprintY);
                 const bottom = nearest ? top : cast(long)floor(sy + radius * options.footprintY);
+                const width=cast(size_t)(right-left+1);
+                if(width>workspace.weights.length)return R.failure(RasterImageError.invalidParameter);
+                foreach(i;0..width)workspace.weights[i]=nearest?1.:kernel(options.filter,(sx-(left+cast(long)i))/options.footprintX);
                 foreach (vy; top .. bottom + 1)
                 {
                     if (cancelled(limits)) return R.failure(RasterImageError.cancelled);
@@ -459,7 +490,7 @@ private Result!(RasterLease!T, RasterImageError) render(T, ResizePixels pixels)(
                     if (wy == 0) continue;
                     foreach (vx; left .. right + 1)
                     {
-                        const coefficient = wy * (nearest ? 1. : kernel(options.filter, (sx - vx) / options.footprintX));
+                        const coefficient = wy * workspace.weights[cast(size_t)(vx-left)];
                         if (coefficient == 0) continue;
                         size_t ix, iy;
                         const insideX = mapped(vx, plan.region.width, options.border, ix);
@@ -484,7 +515,11 @@ private Result!(RasterLease!T, RasterImageError) render(T, ResizePixels pixels)(
                             if (!decode!(T, pixels)(sample)) return R.failure(RasterImageError.invalidSample);
                         }
                         mass += coefficient;
-                        foreach (c; 0 .. lanes) workspace.sums[c].add(sample[c], coefficient);
+                        foreach (c; 0 .. lanes)
+                        {
+                            static if(is(T==double)&&pixels==ResizePixels.numeric)workspace.sums[c].add(sample[c], coefficient);
+                            else workspace.sums[c].addOrdinary(sample[c], coefficient);
+                        }
                     }
                 }
                 if (mass == 0 || !isFinite(mass)) return R.failure(RasterImageError.invalidSample);
