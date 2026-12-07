@@ -26,6 +26,12 @@ Types omitted from a row are unsupported, not implicit conversion requests.
 The table does not promise every overload/type/feature combination; see each
 entry point's Ddoc and [complete composition example](how-to/raster-operators.md).
 
+`imagery.transform` additionally admits exact orientation and prepared affine/
+projective grids for u8/u16/f32/f64. General reconstruction reuses resize's
+declared numeric/color/alpha policies, explicit borders and caller-selected
+source-space footprints. Its target ROI and grid origin are distinct from the
+prepared source region; see [image transforms](how-to/transforming.md).
+
 ## Reusable conventions for #239–#246
 
 - Use raster-d RasterView/Region2D for borrowed inputs and RasterLease for owned

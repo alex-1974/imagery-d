@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-07",
+  "production_commit": "210e439",
+  "build": "optimized-checks, assertions and safe bounds retained; v3 explicitly adds -mcpu=x86-64-v3",
+  "reports": {
+    "dmd-2.111.0": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "dmd-2.112.1": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "dmd-2.113.0": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "ldc-1.41.0": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "ldc-1.42.0": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "ldc-1.43.0": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "v3": {
+      "cases": 574,
+      "expected_failures": 5,
+      "float32_scaled_error": 0.0,
+      "float64_scaled_error": 5.88418203051333e-15,
+      "integer_differing_samples": 18,
+      "integer_boundary_gate": 5e-08,
+      "scipy_controls": 44,
+      "scipy_scaled_error": 3.037675177388184e-15,
+      "gates": {
+        "float32_scaled": 6e-08,
+        "float64_scaled": 1e-14
+      },
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    }
+  }
+}

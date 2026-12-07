@@ -23,6 +23,11 @@ masks, exact-tie global Otsu and adaptive mean/Gaussian/Sauvola classification
 with independent estimation, application and validity. The other #237
 extensions remain open.
 
+#240 adds exact orientations and grid metadata, arbitrary rotation, affine/
+projective geometry and bounded inverse sampling. Reconstruction reuses resize
+color/alpha policies and explicit footprints, with source and target ROIs kept
+distinct. The remaining direct core extensions are #243–#246.
+
 v0.5.0 remains pre-1.0. The maintainer explicitly waived the independent
 readability review for 0.x; #220 is deferred to v1.0.0. The technical API audit,
 candidate API freeze and full exact-candidate release gates still apply.

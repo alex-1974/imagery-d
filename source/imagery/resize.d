@@ -174,7 +174,7 @@ private bool cancelled(scope ImageOperationLimits limits)
 private bool cancelled(scope ResizePlanRequest r)
 {return r.cancelled !is null&&r.cancelled();}
 private bool extent(size_t n) pure nothrow @nogc {return n>0&&n<=maxExtent;}
-private double kernel(ResizeFilter filter,double x) pure nothrow @nogc
+package(imagery) double kernel(ResizeFilter filter,double x) pure nothrow @nogc
 {
     x=abs(x);
     final switch(filter)
@@ -290,7 +290,7 @@ Result!(void,RasterImageError) tryPrepareResize(scope ResizePlanRequest request,
     assert(copy.initialized&&copy.width==2&&copy.height==1&&copy.payloadBytes>0);
 }
 
-private bool optionsValid(ResizeOptions o,ResizeFilter filter,size_t channels) pure nothrow @nogc
+package(imagery) bool optionsValid(ResizeOptions o,ResizeFilter filter,size_t channels) pure nothrow @nogc
 {
     if(cast(uint)o.pixels>ResizePixels.max||cast(uint)o.validity>ResizeValidity.max||cast(uint)o.clipping>ResizeClip.max)
         return false;
@@ -307,7 +307,7 @@ private bool optionsValid(ResizeOptions o,ResizeFilter filter,size_t channels) p
 
 // Scale finite terms to avoid avoidable overflow when averaging large signed
 // scientific samples. Constant support is exact, including at type extremes.
-private struct Sum
+package(imagery) struct Sum
 {
     double scale=0,total=0,reference=0;
     bool seen=false,constant=true;
@@ -318,6 +318,14 @@ private struct Sum
         const magnitude=abs(value);
         if(magnitude>scale){total=scale?total*(scale/magnitude):0;scale=magnitude;}
         if(scale)total+=(value/scale)*coefficient;
+    }
+    // A caller may use this only after establishing that its entire weighted
+    // sum fits double (unsigned/f32 storage or normalized color, bounded taps).
+    void addOrdinary(double value,double coefficient) pure nothrow @nogc
+    {
+        if(coefficient==0)return;
+        if(!seen){seen=true;reference=value;}else if(value!=reference)constant=false;
+        scale=1;total+=value*coefficient;
     }
     double value(double denominator=1) const pure nothrow @nogc
     {return constant&&seen?reference:scale*(total/denominator);}
@@ -342,7 +350,7 @@ private T stored(T)(double value) pure nothrow @nogc
     else return cast(T)value;
 }
 
-private bool decode(T,ResizePixels pixels)(scope double[] values) pure nothrow @nogc
+package(imagery) bool decode(T,ResizePixels pixels)(scope double[] values) pure nothrow @nogc
 {
     static if(pixels!=ResizePixels.numeric)
     {
@@ -1139,7 +1147,7 @@ if(supported!T)
     return Status.success();
 }
 
-private bool writePixel(T,ResizePixels pixels)(scope double[] values,ResizeOptions options,
+package(imagery) bool writePixel(T,ResizePixels pixels)(scope double[] values,ResizeOptions options,
     scope WritableRasterView!T destination,size_t x,size_t y) nothrow @nogc
 {
     static if(pixels==ResizePixels.numeric)

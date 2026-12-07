@@ -97,6 +97,8 @@ are not included in the v0.5.0 tag. Direct owned Gaussian/nearest raster adapter
 are also available in development; see [raster composition](docs/how-to/raster-operators.md).
 For general resizing, aspect/crop/pad thumbnails and reusable overview generation,
 see [resizing](docs/how-to/resizing.md).
+For exact orientation, deskewing and affine/projective grids, see
+[image transforms](docs/how-to/transforming.md).
 For configurable spatial kernels and channel/luminance sharpening, see
 [convolution and unsharp](docs/how-to/convolution.md).
 For scalar fixed/Otsu/adaptive masks and connected-component composition, see
