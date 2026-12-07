@@ -25,11 +25,11 @@ def coordinate(v,lo,hi,outside):
  if outside and np.any((v<lo)|(v>hi)):raise ValueError('invalidSample')
  if math.isfinite(hi-lo):return np.clip((v-lo)/(hi-lo),0,1)
  scale=max(abs(lo),abs(hi));return np.clip((v/scale-lo/scale)/(hi/scale-lo/scale),0,1)
-def reference(q):
+def reference(q,prepared=None):
  dtype={'u8':np.uint8,'u16':np.uint16,'f32':np.float32,'f64':np.float64}[q['type']]
  maximum=255 if dtype==np.uint8 else 65535 if dtype==np.uint16 else 1
- src=np.array(q['values'],dtype=dtype).reshape(q['c'],q['h'],q['w']);x,y,w,h=q['roi'];sel=np.s_[y:y+h,x:x+w]
- pixels=src[:,y:y+h,x:x+w].transpose(1,2,0).copy();coverage=np.array(q['coverage']).reshape(q['h'],q['w'])[sel]/255.;valid=np.array(q['validity'],bool).reshape(q['h'],q['w'])[sel]
+ src=np.asarray(q['values'],dtype=dtype).reshape(q['c'],q['h'],q['w']);x,y,w,h=q['roi'];sel=np.s_[y:y+h,x:x+w]
+ pixels=src[:,y:y+h,x:x+w].transpose(1,2,0);pixels=pixels.copy() if q['kind']!='pseudo' else pixels;coverage=np.array(q['coverage']).reshape(q['h'],q['w'])[sel]/255.;valid=np.array(q['validity'],bool).reshape(q['h'],q['w'])[sel]
  active=coverage!=0
  try:
   if q['kind']=='pseudo':
@@ -39,11 +39,13 @@ def reference(q):
     if q['signal']==2:rgb=decode(rgb)
     v=rgb@RGB_XYZ[1]
    available=valid&np.isfinite(v)
+   if q.get('signal',0):available&=np.all(np.isfinite(pixels[...,:3])&(pixels[...,:3]>=0)&(pixels[...,:3]<=maximum),axis=-1)
    if q['input_domain']:available&=(v>=0)&(v<=1)
    if q['threshold_missing'] and np.any(active&~available):raise ValueError('invalidSample')
    chosen=active&available;result=np.zeros((h,w,5),np.float32)
    if chosen.any():
-    u=coordinate(v[chosen],q['lower'],q['upper'],q['outside']);table=np.array(q['palette']).reshape(-1,4).copy();table[:,:3]=decode(table[:,:3])*table[:,3:4]
+    u=coordinate(v[chosen],q['lower'],q['upper'],q['outside']);table=prepared['palette'] if prepared is not None and 'palette' in prepared else np.array(q['palette']).reshape(-1,4).copy()
+    if prepared is None or 'palette' not in prepared:table[:,:3]=decode(table[:,:3])*table[:,3:4]
     out=np.stack([np.interp(u,np.linspace(0,1,len(table)),table[:,k]) for k in range(4)],axis=-1)
     rgb=np.divide(out[:,:3],out[:,3:4],out=np.zeros_like(out[:,:3]),where=out[:,3:4]>0);out[:,:3]=np.clip(encode(rgb),0,1)
     result[chosen,:4]=out;result[chosen,4]=1
@@ -51,12 +53,12 @@ def reference(q):
   if q['kind']=='lut':
    if not any(q['affected']):active[:]=False
    if not q['missing'] and np.any(active&~valid):raise ValueError('invalidSample')
-   chosen=active&valid;result=pixels.copy()
+   chosen=active&valid;result=pixels
    for c,affected in enumerate(q['affected']):
     if not affected or not chosen.any():continue
     v=pixels[...,c][chosen].astype(float)/(maximum if q['input_domain'] else 1)
     if q['input_domain'] and np.any((v<0)|(v>1)):raise ValueError('invalidSample')
-    u=coordinate(v,q['lower'],q['upper'],q['outside']);table=np.array(q['tables'][0 if len(q['tables'])==1 else c]);p=u*(len(table)-1)
+    u=coordinate(v,q['lower'],q['upper'],q['outside']);tables=prepared['tables'] if prepared is not None and 'tables' in prepared else q['tables'];table=np.asarray(tables[0 if len(tables)==1 else c]);p=u*(len(table)-1)
     if q['interpolation']:mapped=table[np.floor(p+.5).astype(int)]
     else:
      # Independent NumPy interpolation, except signed extreme intervals where
@@ -72,7 +74,7 @@ def reference(q):
     result[...,c][chosen]=mapped.astype(dtype)
    return result.transpose(2,0,1).ravel()
   if not q['missing'] and np.any(active&~valid):raise ValueError('invalidSample')
-  chosen=active&valid;result=pixels.copy()
+  chosen=active&valid;result=pixels
   if not chosen.any():return result.transpose(2,0,1).ravel()
   rgb=pixels[chosen,:3].astype(float)/maximum
   if np.any((rgb<0)|(rgb>1)|~np.isfinite(rgb)):raise ValueError('invalidSample')
@@ -86,8 +88,8 @@ def reference(q):
     a,b=lab[:,1].copy(),lab[:,2].copy();lab[:,1]=(a*math.cos(angle)-b*math.sin(angle))*q['saturation'];lab[:,2]=(a*math.sin(angle)+b*math.cos(angle))*q['saturation']
     mapped[chromatic]=(lab@LAB_LMS.T)**3@LMS_XYZ.T@XYZ_RGB.T
   else:
-   working=encode(original) if q['working']==0 else original;edge=q['edge'];table=np.array(q['table']).reshape(edge,edge,edge,3)
-   interp=RegularGridInterpolator((np.linspace(0,1,edge),)*3,table,bounds_error=True)
+   working=encode(original) if q['working']==0 else original;edge=q['edge']
+   interp=prepared['cube'] if prepared is not None and 'cube' in prepared else RegularGridInterpolator((np.linspace(0,1,edge),)*3,np.array(q['table']).reshape(edge,edge,edge,3),bounds_error=True)
    mapped=interp(np.clip(working,0,1)[:,::-1]);mapped=decode(mapped) if q['working']==0 else mapped
   if q['gamut'] and np.any((mapped<0)|(mapped>1)|~np.isfinite(mapped)):raise ValueError('invalidSample')
   mapped=np.clip(mapped,0,1);mapped=original*(1-coverage[chosen,None])+mapped*coverage[chosen,None]
@@ -116,6 +118,13 @@ def cases():
   if kind=='lut':q.update(tables=[[-1e300,1e300]],input_domain=0,output_domain=0,lower=-1e300,upper=1e300);q['values']=[-1e300,0.,1e300]*16;q['coverage']=[255]*12
   else:q.update(lower=.4,upper=.6,outside=1,threshold_missing=1)
   yield q
+ for kind in ['correct','lut','cube','pseudo']:
+  q=next(c for c in cases_base() if c['kind']==kind and c['type']=='f64');q['missing']=0;q['validity'][1]=0
+  if kind=='pseudo':q['threshold_missing']=1
+  yield q
+ for kind in ['correct','cube']:
+  q=next(c for c in cases_base() if c['kind']==kind and c['type']=='f64');q['values'][1]=2.;yield q
+ q=next(c for c in cases_base() if c['kind']=='correct' and c['type']=='f64');q.update(gains=[4.,4.,4.],matrix=np.eye(3).ravel().tolist(),offsets=[0.,0.,0.],hue=0.,saturation=1.,gamut=1);yield q
 
 def cases_base():
  # Select from the finite product without recursing into special controls.

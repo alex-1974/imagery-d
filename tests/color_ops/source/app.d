@@ -42,6 +42,12 @@ private T get(T)(scope RasterView!T view,size_t c,size_t x,size_t y) @safe
 private void set(T)(ref RasterLease!T image,size_t c,size_t x,size_t y,T value) @safe
 {bool writable;scope auto view=image.tryWritableView(writable);enforce(writable&&view.trySetSample(c,x,y,value));}
 
+// Test-only initialized same-size unions: every floating bit pattern is a valid
+// representation, no pointer/borrow escapes. They verify raw storage preservation.
+private ulong bits(T)(T value) @trusted
+{static if(is(T==float)){union B{float value;uint raw;}B b;b.value=value;return b.raw;}else{union B{double value;ulong raw;}B b;b.value=value;return b.raw;}}
+private T fromBits(T)(ulong raw) @trusted
+{static if(is(T==float)){union B{float value;uint raw;}B b;b.raw=cast(uint)raw;return b.value;}else{union B{double value;ulong raw;}B b;b.raw=raw;return b.value;}}
 private ImageOperationLimits limits() @safe {return ImageOperationLimits(64_000_000,0);}
 private ColorPlanLimits planLimits() @safe {return ColorPlanLimits(64_000_000,128_000_000);}
 private void contracts(T)() @safe
@@ -73,6 +79,19 @@ private void contracts(T)() @safe
     auto tiny=limits();tiny.maxResultBytes=1;enforce(source.view.tryCorrectColorOwned(roi,ColorInput.init,correction,tiny).error()==RasterImageError.budgetExceeded);
     tiny=limits();tiny.cancelled=() @safe {return true;};enforce(source.view.tryCorrectColorOwned(roi,ColorInput.init,correction,tiny).error()==RasterImageError.cancelled);
     auto previous=lut;auto denied=planLimits();denied.maxPlanBytes=0;enforce(table.tryPrepareLut(options,denied,lut).hasError&&lut.payloadBytes==previous.payloadBytes);
+    source=RasterLease!T.init;neutral=typeof(neutral).init;enforce(get(copied.view,0,0,0)==cast(T)(.2*scale));
+    static if(is(T==float)||is(T==double))
+    {
+        auto special=fixture!T(1,1,4);foreach(c;0..3)set(special,c,0,0,cast(T).5);
+        enum nanBits=is(T==float)?0x7fc1_2345UL:0x7ff8_1234_5678_9abcUL;
+        set(special,3,0,0,fromBits!T(nanBits));
+        auto preserved=special.view.tryCorrectColorOwned(Region2D(0,0,1,1),ColorInput.init,correction,limits());enforce(preserved.hasValue);auto originalBits=preserved.value();enforce(bits(get(originalBits.view,3,0,0))==nanBits);
+        auto selection=fixture!ubyte(1,1);set(selection,0,0,0,cast(ubyte)0);set(special,0,0,0,fromBits!T(nanBits));
+        auto skipped=special.view.tryCorrectColorOwned(Region2D(0,0,1,1),ColorInput.init,correction,limits(),ColorMissing.reject,selection.view);enforce(skipped.hasValue);auto unselected=skipped.value();enforce(bits(get(unselected.view,0,0,0))==nanBits);
+        set(selection,0,0,0,cast(ubyte)255);auto invalid=special.view.tryCorrectColorOwned(Region2D(0,0,1,1),ColorInput.init,correction,limits(),ColorMissing.preserve,selection.view);enforce(invalid.hasError&&!invalid.hasValue&&invalid.error()==RasterImageError.invalidSample);
+        auto availability=fixture!ubyte(1,1);set(availability,0,0,0,cast(ubyte)0);
+        auto missing=special.view.tryCorrectColorOwned(Region2D(0,0,1,1),ColorInput.init,correction,limits(),ColorMissing.preserve,selection.view,availability.view);enforce(missing.hasValue);auto unchanged=missing.value();enforce(bits(get(unchanged.view,0,0,0))==nanBits);
+    }
     writeln("COLOR_CONTRACTS=PASS ",T.stringof);
 }
 private double number(JSONValue v)
@@ -117,8 +136,64 @@ private JSONValue run(T)(JSONValue q)
         default:enforce(false);return JSONValue.init;
     }
 }
+private void benchmark()
+{
+    import core.time : MonoTime;import core.memory : GC;import std.algorithm : sort;
+    enum w=128,h=96;auto source=fixture!float(w,h,4);const roi=Region2D(0,0,w,h);
+    ColorCorrection correction;correction.gains=[1.1,.9,.8];correction.matrix=[.9,.1,0,.03,.97,0,0,.1,.9];correction.offsets=[.01,0,-.005];correction.hueRadians=.7;correction.saturation=1.3;
+    LutOptions lutOptions;lutOptions.inputDomain=ImageSampleDomain.normalized;lutOptions.outputDomain=ImageSampleDomain.normalized;
+    double[][] tables=[new double[256]];foreach(i;0..256){const t=i/255.;tables[0][i]=t*t;}
+    enum edge=17;auto cube=new double[edge*edge*edge*3];foreach(b;0..edge)foreach(g;0..edge)foreach(r;0..edge)
+    {const i=3*(b*edge*edge+g*edge+r);cube[i]=.8*r/(edge-1.)+.2*g/(edge-1.);cube[i+1]=.9*g/(edge-1.)+.1*b/(edge-1.);cube[i+2]=.7*b/(edge-1.)+.3*r/(edge-1.);}
+    auto rgba=new double[256*4];foreach(i;0..256){const t=i/255.;rgba[4*i]=t;rgba[4*i+1]=1-t;rgba[4*i+2]=.25;rgba[4*i+3]=.3+.7*t;}
+    LutPlan lut;ColorLutPlan colorLut;PalettePlan palette;bool[4] affected=[true,true,true,false];
+    void prepare(string kind,ref LutPlan l,ref ColorLutPlan c,ref PalettePlan p)
+    {
+        if(kind=="lut")enforce(tables.tryPrepareLut(lutOptions,planLimits(),l).hasValue);
+        if(kind=="cube")enforce(cube.tryPrepareColorLut(edge,ColorTransfer.linear,planLimits(),c).hasValue);
+        if(kind=="pseudo")enforce(rgba.tryPreparePalette(planLimits(),p).hasValue);
+    }
+    auto apply(string kind,bool oneShot)
+    {
+        auto l=lut;auto c=colorLut;auto p=palette;if(oneShot)prepare(kind,l,c,p);
+        if(kind=="correct")return source.view.tryCorrectColorOwned(roi,ColorInput.init,correction,limits());
+        if(kind=="lut")return source.view.tryApplyLutOwned(roi,affected[],l,limits());
+        if(kind=="cube")return source.view.tryApplyColorLutOwned(roi,ColorInput.init,c,ColorGamut.clip,limits());
+        return source.view.tryPseudocolorOwned(roi,ThresholdInput.init,p,PseudocolorOptions.init,limits());
+    }
+    JSONValue[] sourceValues;foreach(c;0..4)foreach(y;0..h)foreach(x;0..w)sourceValues~=JSONValue(cast(double)get(source.view,c,x,y));
+    JSONValue[] records;
+    foreach(kind;["correct","lut","cube","pseudo"])
+    {
+        double[] preparation;
+        foreach(round;0..8){GC.collect();LutPlan l;ColorLutPlan c;PalettePlan p;const start=MonoTime.currTime;prepare(kind,l,c,p);const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;if(round>=3)preparation~=elapsed;}
+        preparation.sort;prepare(kind,lut,colorLut,palette);
+        foreach(oneShot;[false,true])
+        {
+            if(kind=="correct"&&oneShot)continue;
+            double[] times;size_t allocated;JSONValue output;
+            foreach(round;0..8)
+            {
+                GC.collect();const before=GC.stats.allocatedInCurrentThread;const start=MonoTime.currTime;
+                auto result=apply(kind,oneShot);enforce(result.hasValue);
+                const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;const used=GC.stats.allocatedInCurrentThread-before;
+                if(round>=3){times~=elapsed;allocated+=used;}if(round==7)output=serialized(result);
+            }
+            JSONValue q;q["kind"]=kind;q["type"]="f32";q["w"]=w;q["h"]=h;q["c"]=4;q["roi"]=JSONValue([0,0,w,h]);q["values"]=JSONValue(sourceValues);q["coverage"]=JSONValue(new int[w*h]);q["validity"]=JSONValue(new int[w*h]);
+            foreach(i;0..w*h){q["coverage"][i]=255;q["validity"][i]=1;}q["transfer"]=0;q["missing"]=0;q["gamut"]=0;
+            if(kind=="correct"){q["gains"]=JSONValue(correction.gains);q["matrix"]=JSONValue(correction.matrix);q["offsets"]=JSONValue(correction.offsets);q["hue"]=correction.hueRadians;q["saturation"]=correction.saturation;}
+            if(kind=="lut"){q["tables"]=JSONValue(tables);q["input_domain"]=1;q["output_domain"]=1;q["lower"]=0.;q["upper"]=1.;q["outside"]=0;q["interpolation"]=0;q["affected"]=JSONValue(affected);}
+            if(kind=="cube"){q["table"]=JSONValue(cube);q["edge"]=edge;q["working"]=1;}
+            if(kind=="pseudo"){q["palette"]=JSONValue(rgba);q["input_domain"]=0;q["signal"]=0;q["lower"]=0.;q["upper"]=1.;q["outside"]=0;q["threshold_missing"]=0;}
+            JSONValue record;record["kind"]=kind;record["one_shot"]=oneShot;record["rounds_ms"]=JSONValue(times);times.sort;record["median_ms"]=times[2];record["preparation_ms"]=kind=="correct"?0.:preparation[2];record["gc_bytes_per_round"]=allocated/5;
+            record["plan_payload_bytes"]=kind=="lut"?lut.payloadBytes:kind=="cube"?colorLut.payloadBytes:kind=="pseudo"?palette.payloadBytes:0;record["result_bytes"]=w*h*(kind=="pseudo"?5:4)*float.sizeof;record["output"]=output;record["request"]=q;records~=record;
+        }
+    }
+    writeln(JSONValue(records));
+}
 void main(string[] args)
 {
+    if(args.length==2&&args[1]=="--benchmark"){benchmark();return;}
     if(args.length==2)
     {
         JSONValue[] output;foreach(q;parseJSON(readText(args[1])).array)
