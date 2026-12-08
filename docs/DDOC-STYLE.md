@@ -148,7 +148,7 @@ must describe the implemented behavior without silently changing it.
 
 The maintainer explicitly waived the separate independent readability review
 for pre-1.0. Subsequently authorized independent review agents completed the
-current family-level review; see the [coverage report](qualification/reader-coverage-2026-12-08.md).
+current family-level review; see the [retained coverage report](https://github.com/alex-1974/imagery-d/blob/068c7d7125de5fa7ae53e4d56e12e53353ef10f8/docs/qualification/reader-coverage-2026-12-08.md).
 These are separate AI readers under the same operator, not human or
 organizationally independent approval. New public families still receive the
 six-question review. An author review records what was examined and tested,
