@@ -156,6 +156,7 @@ jobs:
         run: |
           dub run --root=tests/documentation_review/owned --compiler="$DC" --build=debug --force
           dub run --root=tests/documentation_review/core --compiler="$DC" --build=debug --force
+          dub run --root=tests/documentation_review/watershed --compiler="$DC" --build=debug --force
           dub run --root=tests/documentation_review/color --compiler="$DC" --build=debug --force
           dub run --root=tests/documentation_review/contours --config=no-io --compiler="$DC" --build=debug --force
           dub run --root=tests/documentation_review/contours --config=geometry --compiler="$DC" --build=debug --force

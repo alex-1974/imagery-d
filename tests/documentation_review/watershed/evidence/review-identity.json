@@ -1,0 +1,44 @@
+{
+  "utc": "2026-12-08T08:59:46.865778+00:00",
+  "root": "/home/alexander/Dokumente/ChatGPT/imagery-marker-watershed",
+  "head_start": "4b4b452f8c3f70354a1b8aa106038f25d110fb44",
+  "head_end": "588be1bb88cf22626e2d38487628e7984f7b3468",
+  "manifest_entries": 88,
+  "manifest_sha256": "b498483d258c59c3cddd26fea648c1d57d2f6f690744ceaca2a0503afc8673ad",
+  "drift": [],
+  "sha256": {
+    "source/imagery/watershed.d": "5f548a6e5fa44cd88851fa560c8a763a707e71bda93ecc69fee70c486f36977a",
+    "docs/how-to/watershed.md": "30c114e98fe42c96c0aaee232b51907a55d207ec1c88761cc88dae26c4118a84",
+    "dub.sdl": "a9055def4a1d81eaada779c752d02f61c93978b93ab9270131d9f04d49ffc2f0"
+  },
+  "consumer_sha256": "10f13ca480b94561e540e0e881e8add1eb61afb1d901c19eee01c14907c0849e",
+  "review_status_equal": true,
+  "original_status_equal": true,
+  "compiler_flags": {
+    "dmd-standard": {
+      "debug": true,
+      "release": false,
+      "dip1000": false,
+      "imageio_io": false
+    },
+    "ldc-standard": {
+      "debug": true,
+      "release": false,
+      "dip1000": false,
+      "imageio_io": false
+    },
+    "dmd-dip1000": {
+      "debug": true,
+      "release": false,
+      "dip1000": true,
+      "imageio_io": false
+    },
+    "ldc-dip1000": {
+      "debug": true,
+      "release": false,
+      "dip1000": true,
+      "imageio_io": false
+    }
+  },
+  "final_snapshot_utc": "2026-12-08T09:02:47.666557+00:00"
+}

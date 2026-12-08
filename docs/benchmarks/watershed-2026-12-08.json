@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-08",
+  "revision": "4b4b452f8c3f70354a1b8aa106038f25d110fb44",
+  "source_sha256": "5f548a6e5fa44cd88851fa560c8a763a707e71bda93ecc69fee70c486f36977a",
+  "compiler": "LDC 1.43.0 ordinary DUB release, default portable ISA/bounds",
+  "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+  "platform": "Linux-6.17.0-22-generic-x86_64-with-glibc2.44",
+  "affinity": [
+    0
+  ],
+  "frequency_control": "host defaults, no thermal/frequency lock",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "warmups": 3,
+  "measured_rounds": 5,
+  "workload": "128x96 padded double elevation and uint markers, sixteen seeds with unique initial heights; full byte availability, four neighbors; both line policies",
+  "versions": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "skimage": "0.26.0"
+  },
+  "allocation_scope": "Explicit 37*n scratch payload plus 12*n malloc-owned output. GC delta includes arrays and raster metadata, excludes malloc output pixels, sources, allocator overhead and RSS.",
+  "results": [
+    {
+      "gc_bytes_per_round": 471136,
+      "lines": false,
+      "median_ms": 1.4554,
+      "result_pixel_bytes": 147456,
+      "rounds_ms": [
+        1.4926,
+        1.9168,
+        1.4034,
+        1.3678,
+        1.4554
+      ],
+      "work_payload_cap": 454656,
+      "mature_label_identity": true,
+      "reference_rounds_ms": [
+        2.391025,
+        1.905553,
+        2.274544,
+        1.571913,
+        1.828051
+      ],
+      "reference_median_ms": 1.905553,
+      "D_over_reference": 0.7637677881433893,
+      "reference_scope": "scikit-image dense float64 elevation/int64 marker input; one label output, no explicit result/work budget, arbitrary raster layout or cancellation. Matching flood/unique initial priorities, exact benchmark labels verified; D additionally emits separate availability/ridge planes."
+    },
+    {
+      "gc_bytes_per_round": 471136,
+      "lines": true,
+      "median_ms": 1.5588,
+      "result_pixel_bytes": 147456,
+      "rounds_ms": [
+        1.5588,
+        1.9479,
+        1.9115,
+        1.5381,
+        1.5079
+      ],
+      "work_payload_cap": 454656,
+      "mature_label_identity": false,
+      "reference_rounds_ms": [
+        4.841057,
+        3.510317,
+        3.793471,
+        4.643286,
+        3.74577
+      ],
+      "reference_median_ms": 3.793471,
+      "D_over_reference": 0.4109165458230734,
+      "reference_scope": "scikit-image dense float64 elevation/int64 marker input; one label output, no explicit result/work budget, arbitrary raster layout or cancellation. Different watershed_line algorithm/queue policy; context cost only, not equivalent label work."
+    }
+  ]
+}
