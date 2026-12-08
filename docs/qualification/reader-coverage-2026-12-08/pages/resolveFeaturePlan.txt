@@ -1,0 +1,24 @@
+Function resolveFeaturePlan
+Sort the measurements you ask for into the order in which they must be computed, adding those they depend on, with no duplicates.
+Use it to see which work several measurements share. It works from a fixed table of dependencies; it does not schedule threads and does not build a freely extensible graph.
+Throws an Exception for an unknown feature or a cycle in the dependencies.
+Feature[] resolveFeaturePlan(
+scope const(Feature[]) requested
+) @safe;
+Parameters
+NameDescription
+requested Measurements to compute. The list is read during the call.
+Returns
+The requested measurements and their dependencies, in the order of computation.
+Throws
+Exception for an unknown feature or a dependency cycle.
+Example
+Inspect dependencies and channel units before requesting a feature view.
+auto descriptor=Feature.gradient.describeFeature();
+assert(descriptor.channels[0].unit==FeatureUnit.sourcePerPixel);
+auto plan=[Feature.gradient,Feature.gradient].resolveFeaturePlan();
+assert(plan.length!=0);
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

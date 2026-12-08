@@ -1,0 +1,120 @@
+Enum Feature
+Choose a reusable image measurement for the region engine.
+enum Feature : int { ... }
+Use describeFeature for channel meanings, units, input domain, validity,
+parameters and dependencies. Most entries are tiled kernels; distribution
+and fitted normalization have dedicated operations. RGB8 input is decoded
+where the descriptor requires linear luminance. .init selects luminance.
+Features describe image measurements, not object classes or memberships.
+Enum members
+NameDescription
+bilateral
+Spatial and intensity-weighted smoothing.
+bottomHat
+Closed minus original response.
+box
+Small uniform neighborhood mean.
+clahe
+Source-anchored local histogram equalization.
+clipping
+RGB channel saturation indicator.
+closing
+Dilation followed by erosion.
+closingProfile
+Closing responses at three radii.
+cooccurrence
+Local gray-level contrast, energy and homogeneity.
+diffusion
+One edge-weighted diffusion step.
+dilation
+Square-neighborhood maximum.
+directedClosing
+Closing along three fixed line directions.
+directedEdges
+Responses along three fixed axes.
+directedOpening
+Opening along three fixed line directions.
+distribution
+Global RGB8 luminance histogram; use distribution rather than a tiled kernel.
+dynamicRange
+Local maximum minus minimum.
+edgeDensity
+Fraction of qualifying local edges.
+edgeEvidence
+Bounded edge-strength evidence.
+entropy
+Local quantized entropy in bits.
+erosion
+Square-neighborhood minimum.
+exposureMatched
+Luminance mapped between two fitted percentile profiles.
+gabor
+Maximum response over the configured Gabor bank.
+gaborCoarse0
+Gabor response at 0 degrees and 4-pixel wavelength.
+gaborCoarse135
+Gabor response at 135 degrees and 4-pixel wavelength.
+gaborCoarse45
+Gabor response at 45 degrees and 4-pixel wavelength.
+gaborCoarse90
+Gabor response at 90 degrees and 4-pixel wavelength.
+gaborFine0
+Gabor response at 0 degrees and 2-pixel wavelength.
+gaborFine135
+Gabor response at 135 degrees and 2-pixel wavelength.
+gaborFine45
+Gabor response at 45 degrees and 2-pixel wavelength.
+gaborFine90
+Gabor response at 90 degrees and 2-pixel wavelength.
+gaussian
+Small Gaussian-weighted neighborhood smoothing.
+gradient
+Sobel gradient strength and orientation in radians.
+laplacian
+Signed cross-stencil Laplacian.
+lineResponse
+Bright line strength, axial direction and scale.
+localBinaryPattern
+Eight-neighbor binary pattern code.
+localNormalization
+Local standardized scalar response.
+localStatistics
+Local mean and population standard deviation.
+luminance
+Scalar measurement or decoded linear RGB luminance.
+median
+Small neighborhood median.
+noise
+Local residual-based noise estimate.
+normalizedLuminance
+Luminance normalized by a fitted percentile profile.
+oklab
+D65 OKLab lightness and two opponent color axes.
+opening
+Erosion followed by dilation.
+openingProfile
+Opening responses at three radii.
+orientationHistogram
+Local edge orientation proportions along three axes.
+pathClosing
+Closing along supported monotone paths.
+pathOpening
+Opening along supported monotone paths.
+relativeDarkness
+Local relative darkness response.
+ridge
+Bright ridge strength, axial direction and scale.
+shadowCandidate
+Soft darkness-based shadow evidence; not an object exclusion mask.
+sharpness
+Absolute cross-stencil Laplacian.
+topHat
+Original minus opened response.
+underexposure
+Low linear-luminance indicator.
+visibility
+Soft image visibility evidence.
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

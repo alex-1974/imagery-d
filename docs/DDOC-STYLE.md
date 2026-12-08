@@ -147,8 +147,13 @@ consumer review. Handle newly found behavior defects separately; documentation
 must describe the implemented behavior without silently changing it.
 
 The maintainer explicitly waived the separate independent readability review
-for pre-1.0; it remains tracked in #220 for 1.0. An author review still records
-what was examined and tested, and never claims to be independent.
+for pre-1.0. Subsequently authorized independent review agents completed the
+current family-level review; see the [coverage report](qualification/reader-coverage-2026-12-08.md).
+These are separate AI readers under the same operator, not human or
+organizationally independent approval. New public families still receive the
+six-question review. An author review records what was examined and tested,
+and never claims to be independent. The historical 0.x release waiver does
+not approve a future 1.0 release or freeze.
 
 Documented unittest extraction checks balanced source bodies before DDox reads
 the derived `docs.json`. Some supported frontend JSON end positions include the

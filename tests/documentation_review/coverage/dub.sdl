@@ -1,0 +1,4 @@
+name "imagery-independent-doc-coverage"
+targetType "executable"
+dependency "imagery-d" path="../../.."
+subConfiguration "imagery-d" "no-io"

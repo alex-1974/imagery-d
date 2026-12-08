@@ -1,0 +1,67 @@
+Struct Float32FeatureWorker
+Noncopyable, serial worker with explicitly prepared capacity. .init is
+unprepared. prepare allocates once for a selected family and capacities
+1..256 per axis; successful evaluation is @nogc/nothrow and reuses scratch.
+Inputs must stay stable during the call and must not alias worker outputs.
+Supports tile features except encoded-RGB-only oklab/clipping/underexposure/
+visibility and dedicated global/fitted/CLAHE operations. Other RGB-only
+descriptors accept an explicitly prepared linear-luminance working plane.
+struct Float32FeatureWorker;
+Properties
+NameTypeDescription
+feature[get]
+FeatureTell which feature the worker is set up for.
+halo[get]
+ulongTell how many extra pixels around a tile the worker needs to compute it. Supply this border in the input window. Near the image edge you decide how to fill it (for example by repeating the edge pixels).
+parameters[get]
+stringParameter identity matching the float64 engine; storage is explicitly
+float32 through this worker/result type. No source-data cache is owned.
+scratchBytes[get]
+ulongTell how much memory the worker holds for its output planes, masks and working arrays. Metadata, allocator overhead and the shared Gabor table are not counted.
+Methods
+NameDescription
+prepare
+(feature, width, height, inputDomain)
+Set up the worker to compute one feature with its default settings, for images of one size.
+Preparation allocates the memory once; later calls reuse it. If the settings are invalid, an Exception is thrown and the earlier setup and its results stay as they were. It also throws if the feature, input domain or size is unsupported, or if memory runs out.
+prepare
+(feature, width, height, parameters, inputDomain)
+Set up the worker for a feature that looks at a square window around each pixel (local statistics, range, normalization, darkness), with a window size of your own.
+Throws an Exception if the feature does not use window settings.
+prepare
+(feature, width, height, parameters, inputDomain)
+Set up the worker for a feature that follows paths through the pixels, with a path length and a sideways step of your own.
+Throws an Exception if the feature does not use path settings.
+prepare
+(feature, width, height, parameters, inputDomain)
+Set up the worker for ridge detection, with the range of across-line radii of your own.
+Throws an Exception if the feature does not use ridge settings.
+prepare
+(feature, width, height, parameters, inputDomain)
+Set up the worker for line detection, with your own radii across the line and along it.
+Throws an Exception if the feature does not use line settings.
+prepare
+(feature, width, height, parameters, inputDomain)
+Set up the worker for Gabor texture filters, with wavelengths and angles of your own. The filter weights are calculated once and shared by all later tiles.
+Throws an Exception if the feature does not use Gabor settings.
+prepare
+(feature, width, height, parameters, inputDomain)
+Set up the worker for shadow detection, with a window and a brightness limit of your own. The feature accepts RGB images only.
+Throws an Exception if the feature does not use shadow settings.
+prepareGaussian32
+(width, height, inputDomain)
+Set up the worker for a fast Gaussian blur over a 3×3 neighborhood, computed in float32.
+The result differs from the exact double-precision filter by at most three times the float32 rounding step, but it is faster. It applies only where the whole neighborhood is valid and the values lie in [0, 1]. At missing pixels, signed zeros or wider supports the exact method is used. The normal prepare always uses the exact method. The input must be normalized to [0, 1] or be linear luminance; raw scalar values are rejected. Throws an Exception for a raw scalar domain.
+tryEvaluate
+(input, core, result, mask)
+Compute the prepared feature for one tile and return the result as float32 planes.
+The input is a window of a raster that already contains the tile plus the border given by halo. Rows and samples may be stored with negative strides. An optional mask of the same size marks valid pixels (nonzero = valid). Non-finite samples count as missing. For a linear-luminance input, finite values outside [0, 1] are an error (invalidLuminance).
+Example
+Capacity and parameters are prepared before entering @nogc data callbacks.
+Float32FeatureWorker worker;
+worker.prepare(Feature.ridge,64,64,RidgeParams(2,7));
+assert(worker.halo==7 && worker.scratchBytes<8*1024*1024);
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

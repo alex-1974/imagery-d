@@ -1,0 +1,102 @@
+runFeatureView - multiple declarations
+Function runFeatureView
+Function runFeatureView
+Function runFeatureView
+Function runFeatureView
+Compute several measurements of one image region in a single pass and deliver them tile by tile.
+A tile is delivered for each selected measurement in turn, tile after tile. When a tile is not in the cache, all measurements share the largest input window that any of them needs, and one preparation of the scalar values. That is faster than running them one after another.
+Throws an Exception for an invalid source, region, feature, tile size or setting. Exceptions from your reader and sink pass through; tiles that were already delivered stay delivered.
+void runFeatureView(
+ref Engine engine,
+const(Source) source,
+raster.region.Region2D region,
+scope const(Feature[]) requested,
+ulong edge,
+scope @safe void delegate(raster.region.Region2D, const(Value)[], Provenance) sink
+) @safe;
+Parameters
+NameDescription
+engine Engine that holds the cache and counters; it is reused from call to call and changes during it.
+source Pixel provider of the image to process, with its identity and revision. See Source.
+region Rectangle to process, in source pixels.
+requested Measurements to compute. The list is read during the call.
+edge Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+sink Callback that receives each finished tile. The data is borrowed; copy it to keep it.
+Throws
+Exception for an invalid source, region, selection, tile size or settings. Reader and sink exceptions propagate; earlier tiles may already have been delivered.
+Function runFeatureView
+Compute several measurements in a single pass, with your own settings for one group of features.
+At least one of the selected measurements must use that group; the other groups keep their defaults. Invalid settings or an invalid selection throw an Exception before any pixel is read. CLAHE has its own interface. To set several groups at once, use FeatureViewParams.
+void runFeatureView(P)(
+ref Engine engine,
+const Source source,
+Region2D region,
+scope const Feature[] requested,
+size_t edge,
+P parameters,
+scope Sink sink
+)
+if (isTileFeatureParameter!P);
+Parameters
+NameDescription
+engine Engine that holds the cache and counters; it is reused from call to call and changes during it.
+source Pixel provider of the image to process, with its identity and revision. See Source.
+region Rectangle to process, in source pixels.
+requested Measurements to compute. The list is read during the call.
+edge Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+parameters Settings for this feature; see their type for units and ranges.
+sink Callback that receives each finished tile. The data is borrowed; copy it to keep it.
+Throws
+Exception for No selected feature uses these parameters.
+Function runFeatureView
+Compute several measurements in a single pass, with your own settings for several groups of features at once.
+The measurements that use local moments share the window in parameters.statistics; every other group uses its own field. All settings are checked before any work starts, including those that are not used. Settings that spell out the defaults give the same results and the same cache identity as the plain call.
+void runFeatureView(
+ref Engine engine,
+const(Source) source,
+raster.region.Region2D region,
+scope const(Feature[]) requested,
+ulong edge,
+FeatureViewParams parameters,
+scope @safe void delegate(raster.region.Region2D, const(Value)[], Provenance) sink
+) @safe;
+Parameters
+NameDescription
+engine Engine that holds the cache and counters; it is reused from call to call and changes during it.
+source Pixel provider of the image to process, with its identity and revision. See Source.
+region Rectangle to process, in source pixels.
+requested Measurements to compute. The list is read during the call.
+edge Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+parameters Settings for all groups; see FeatureViewParams.
+sink Callback that receives each finished tile. The data is borrowed; copy it to keep it.
+Throws
+Exception for an invalid source, region, selection, tile size or settings. Reader and sink exceptions propagate; earlier tiles may already have been delivered.
+Example
+Configure ridge and path support together, sharing one source read.
+Source source;source.width=source.height=8;source.band="scalar";source.unit="K";
+size_t reads,samples;
+source.read=(Region2D r,scope Sample[] values) {
+++reads;foreach(ref value;values)value=Sample(273,[0,0,0],true);
+};
+FeatureViewParams parameters;
+parameters.ridge=RidgeParams(2,5);parameters.paths=PathMorphologyParams(5,2);
+Engine engine;
+engine.runFeatureView(source,Region2D(0,0,8,8),[Feature.ridge,Feature.pathOpening],8,parameters,
+(Region2D r,scope const(Value)[] values,Provenance origin){samples+=values.length;});
+assert(reads==1 && samples==128);
+Example
+Share configured moments between statistics and normalization.
+Source source;
+source.width=source.height=8;source.band="scalar";source.unit="K";
+source.read=(Region2D r,scope Sample[] values) {
+foreach(i,ref value;values)value=Sample(273+cast(double)(r.x+i%r.width),[0,0,0],true);
+};
+Engine engine;size_t samples;
+engine.runFeatureView(source,Region2D(0,0,8,8),
+[Feature.localStatistics,Feature.localNormalization],8,LocalStatisticsParams(1,5),
+(Region2D r,scope const(Value)[] values,Provenance origin){samples+=values.length;});
+assert(samples==128);
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

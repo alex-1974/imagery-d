@@ -1,0 +1,43 @@
+Struct Provenance
+Identify the inputs, region and parameters behind an analytical tile.
+struct Provenance;
+Keep this value with copied results to distinguish revisions and grids.
+.init has no source identity or extent and does not prove a completed run.
+Fields
+NameTypeDescription
+band
+stringIdentifier of the measured band or channel.
+exposureReference
+LuminanceProfileFitted reference profile for exposure matching.
+extent
+raster.region.Region2DSource-pixel region represented by this result.
+feature
+FeatureOperation that produced the result.
+grid
+stringIdentifier of the sample-alignment grid.
+gridHeight
+ulongFull source-grid height in pixels.
+gridWidth
+ulongFull source-grid width in pixels.
+identity
+stringStable identifier of the source.
+implementationVersion
+uintFeature implementation version.
+level
+ulongCaller-selected source level identifier.
+metadata
+ImageSourceMetadataValidated source sample/spatial/product facts.
+normalization
+LuminanceProfileFitted source normalization profile, when applicable.
+parameters
+stringCanonical operation parameters.
+revision
+stringRevision that changes when source samples or validity change.
+unit
+stringUnit of the scalar samples.
+validity
+stringDescription of sample inclusion and invalid-result rules.
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator
