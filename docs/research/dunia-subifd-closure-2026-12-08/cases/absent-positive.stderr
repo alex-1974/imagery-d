@@ -1,0 +1,12 @@
+coarse-before-read
+coarse-after-read
+coarse-after-statistics
+coarse-after-presentation
+coarse-before-publish
+coarse-published
+fine-before-read
+fine-after-read
+fine-after-statistics
+fine-after-presentation
+fine-before-publish
+fine-published

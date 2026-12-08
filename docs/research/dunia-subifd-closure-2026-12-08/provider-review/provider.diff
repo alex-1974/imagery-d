@@ -1,0 +1,125 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ff94104..6661c07 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,10 @@ This file records release changes and post-release validation commitments.
+ 
+ ## 0.1.2
+ 
++- Preserve raw SubIFDs tag presence and first count during TIFF inspection,
++  allowing strict consumers to reject embedded overview containers without
++  traversing them. No child-directory decoding support is added.
++
+ - Resolve uniform component BitsPerSample arrays during TIFF inspection, before
+   layout/decode planning. Correct inline integer arrays for classic/BigTIFF and
+   both byte orders. Preserve mixed-depth rejection and bounded metadata reads.
+diff --git a/experiments/native_tiff_regression/check.py b/experiments/native_tiff_regression/check.py
+index df179ca..c7bcfbe 100644
+--- a/experiments/native_tiff_regression/check.py
++++ b/experiments/native_tiff_regression/check.py
+@@ -111,3 +111,39 @@ with tempfile.TemporaryDirectory(prefix='imageio-native-tiff-') as directory:
+     print(f'NATIVE_TIFF_REVIEW_REGRESSION=PASS; {len(cases)} cases, '
+         f'{len(positive)} GDAL native controls/{scalar_count} scalars, '
+         f'{comparisons} decoded whole/ROI scalar comparisons')
++
++    # Technical metadata only: do not traverse/admit child directories. These
++    # independent byte-level fixtures separately exercise absent vs present0.
++    metadata = []
++    expected_metadata = []
++    for big in [False, True]:
++        for little in [False, True]:
++            for count in [None, 0, 1, 2, 'invalid-type-zero']:
++                present = count is not None
++                size = 1 if count == 'invalid-type-zero' else count
++                case = fixture.make(f'subifd-{big}-{little}-{count}', big=big,
++                    little=little, format_values=([0]*size if present else None),format_type=4)
++                if present:
++                    path = Path(case['path']); data = bytearray(path.read_bytes())
++                    order = 'little' if little else 'big'
++                    offset, stride, count_size = (16,20,8) if big else (8,12,2)
++                    entries = int.from_bytes(data[offset:offset+count_size],order)
++                    for i in range(entries):
++                        p = offset + count_size + i*stride
++                        if int.from_bytes(data[p:p+2],order)==339:
++                            data[p:p+2]=(330).to_bytes(2,order)
++                            if count == 'invalid-type-zero': data[p+2:p+4]=bytes(2)
++                            break
++                    else: raise AssertionError('missing generator tag')
++                    path.write_bytes(data)
++                metadata.append(case); expected_metadata.append((present,size or 0))
++    requests.write_text(json.dumps(metadata))
++    results = json.loads(subprocess.check_output([str(Path(sys.argv[1]).resolve()),str(requests)],text=True))
++    assert len(results)==len(metadata)==20
++    for case,result,expected in zip(metadata,results,expected_metadata):
++        assert result['inspect_ok'] and (result['has_sub_ifds'],result['sub_ifd_count'])==expected,case['name']
++        for window in result['windows']:
++            assert window['plan_ok'] and window['decoded_ok'],case['name']
++            assert (window['plan_has_sub_ifds'],window['plan_sub_ifd_count'])==expected,case['name']
++            assert (window['decoded_has_sub_ifds'],window['decoded_sub_ifd_count'])==expected,case['name']
++    print('SUBIFD_METADATA=PASS;20 classic/BigTIFF endian/presence/count controls; no child traversal')
+diff --git a/experiments/native_tiff_regression/source/app.d b/experiments/native_tiff_regression/source/app.d
+index c3ffa45..504d9d6 100644
+--- a/experiments/native_tiff_regression/source/app.d
++++ b/experiments/native_tiff_regression/source/app.d
+@@ -17,6 +17,8 @@ void main(string[] args)
+         r["name"] = request["name"];
+         r["inspect_ok"] = JSONValue(inspected.ok);
+         r["inspect_error"] = JSONValue(to!string(inspected.error));
++        r["has_sub_ifds"] = JSONValue(inspected.info.hasSubIfds);
++        r["sub_ifd_count"] = JSONValue(inspected.info.subIfdCount);
+         r["bits"] = JSONValue(inspected.info.bitsPerSample);
+         r["little"] = JSONValue(inspected.info.header.littleEndian);
+         r["big"] = JSONValue(inspected.info.header.bigTiff);
+@@ -29,6 +31,10 @@ void main(string[] args)
+             auto decoded = decodeRegion(source, xywh[0], xywh[1], xywh[2], xywh[3]);
+             JSONValue w;
+             w["xywh"] = JSONValue(xywh[]);
++            w["plan_has_sub_ifds"] = JSONValue(plan.plan.info.hasSubIfds);
++            w["plan_sub_ifd_count"] = JSONValue(plan.plan.info.subIfdCount);
++            w["decoded_has_sub_ifds"] = JSONValue(decoded.sourceInfo.hasSubIfds);
++            w["decoded_sub_ifd_count"] = JSONValue(decoded.sourceInfo.subIfdCount);
+             w["plan_ok"] = JSONValue(plan.ok);
+             w["plan_error"] = JSONValue(to!string(plan.error));
+             w["decoded_ok"] = JSONValue(decoded.ok);
+diff --git a/source/imageio/tiff.d b/source/imageio/tiff.d
+index efc1556..cd29cc6 100644
+--- a/source/imageio/tiff.d
++++ b/source/imageio/tiff.d
+@@ -118,6 +118,15 @@ struct TiffImageInfo
+     private TiffTagReference modelTransformationValues;
+     private TiffTagReference noData;
+     private TiffTagReference jpegTables;
++    /** Whether tag 330 occurs in this directory, even with zero entries.
++        This is a raw presence fact, not validation/traversal of child IFDs.
++        A consumer restricting input to one directory can reject this flag.
++     */
++    bool hasSubIfds;
++    /** Raw declared entry count of the first SubIFDs tag, or zero if absent.
++        No child offsets or overview support are inferred from this count.
++     */
++    ulong subIfdCount;
+     ulong nextIfdOffset;
+ 
+     /** Look up a SHORT GeoKey value from GeoKeyDirectoryTag.
+@@ -568,6 +577,10 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
+             case 278: info.rowsPerStrip = scalar; break;
+             case 284: info.planarConfiguration = scalar; break;
+             case 317: info.predictor = scalar; break;
++            case 330:
++                if (!info.hasSubIfds) info.subIfdCount = elements;
++                info.hasSubIfds = true;
++                break;
+             case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
+             case 322: info.tileWidth = scalar; break;
+             case 323: info.tileLength = scalar; break;
+@@ -648,6 +661,10 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
+             case 278: info.rowsPerStrip = cast(uint) scalar; break;
+             case 284: info.planarConfiguration = cast(uint) scalar; break;
+             case 317: info.predictor = cast(uint) scalar; break;
++            case 330:
++                if (!info.hasSubIfds) info.subIfdCount = elements;
++                info.hasSubIfds = true;
++                break;
+             case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
+             case 322: info.tileWidth = cast(uint) scalar; break;
+             case 323: info.tileLength = cast(uint) scalar; break;

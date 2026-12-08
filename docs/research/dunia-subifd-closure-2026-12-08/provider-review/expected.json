@@ -1,0 +1,130 @@
+{
+  "classic-be-absent": {
+    "presence": false,
+    "count": 0
+  },
+  "classic-be-present-zero": {
+    "presence": true,
+    "count": 0
+  },
+  "classic-be-self": {
+    "presence": true,
+    "count": 1
+  },
+  "classic-be-unbacked-two": {
+    "presence": true,
+    "count": 2
+  },
+  "classic-be-duplicate-zero-first": {
+    "presence": true,
+    "count": 0
+  },
+  "classic-be-duplicate-three-first": {
+    "presence": true,
+    "count": 3
+  },
+  "classic-be-invalid-type": {
+    "presence": true,
+    "count": 1
+  },
+  "classic-be-max-raw-count": {
+    "presence": true,
+    "count": 4294967295
+  },
+  "classic-le-absent": {
+    "presence": false,
+    "count": 0
+  },
+  "classic-le-present-zero": {
+    "presence": true,
+    "count": 0
+  },
+  "classic-le-self": {
+    "presence": true,
+    "count": 1
+  },
+  "classic-le-unbacked-two": {
+    "presence": true,
+    "count": 2
+  },
+  "classic-le-duplicate-zero-first": {
+    "presence": true,
+    "count": 0
+  },
+  "classic-le-duplicate-three-first": {
+    "presence": true,
+    "count": 3
+  },
+  "classic-le-invalid-type": {
+    "presence": true,
+    "count": 1
+  },
+  "classic-le-max-raw-count": {
+    "presence": true,
+    "count": 4294967295
+  },
+  "big-be-absent": {
+    "presence": false,
+    "count": 0
+  },
+  "big-be-present-zero": {
+    "presence": true,
+    "count": 0
+  },
+  "big-be-self": {
+    "presence": true,
+    "count": 1
+  },
+  "big-be-unbacked-two": {
+    "presence": true,
+    "count": 2
+  },
+  "big-be-duplicate-zero-first": {
+    "presence": true,
+    "count": 0
+  },
+  "big-be-duplicate-three-first": {
+    "presence": true,
+    "count": 3
+  },
+  "big-be-invalid-type": {
+    "presence": true,
+    "count": 1
+  },
+  "big-be-max-raw-count": {
+    "presence": true,
+    "count": 18446744073709551615
+  },
+  "big-le-absent": {
+    "presence": false,
+    "count": 0
+  },
+  "big-le-present-zero": {
+    "presence": true,
+    "count": 0
+  },
+  "big-le-self": {
+    "presence": true,
+    "count": 1
+  },
+  "big-le-unbacked-two": {
+    "presence": true,
+    "count": 2
+  },
+  "big-le-duplicate-zero-first": {
+    "presence": true,
+    "count": 0
+  },
+  "big-le-duplicate-three-first": {
+    "presence": true,
+    "count": 3
+  },
+  "big-le-invalid-type": {
+    "presence": true,
+    "count": 1
+  },
+  "big-le-max-raw-count": {
+    "presence": true,
+    "count": 18446744073709551615
+  }
+}

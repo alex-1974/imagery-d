@@ -32,7 +32,7 @@ those commits need acceptance.
 | --- | --- |
 | color-d | [PR #212](https://github.com/alex-1974/color-d/pull/212) integrated as c1c7b0a; [#213](https://github.com/alex-1974/color-d/pull/213) as 195cc41. Dependency-aware public/value probes and actually enabled ordinary/optimized unittests pass all four supported compilers. Exact-head fast/canary/perf/manual matrix receipts pass on 540ef4f7a63209857a3a000a0a54982f0000d355. Independent excess-precision investigation justifies test-only bounded comparisons; production arithmetic is unchanged. The diagnostic 2.111 pair retains genuine CTFE/purity failures; no all-six success is claimed. |
 | error-d | [PR #21](https://github.com/alex-1974/error-d/pull/21) repairs platform executable selection and adds strict fixed-DUB matrix. Four older compilers pass seven checks; DMD 2.113/LDC1.43 fail generic pointer-owner construction/copy, tracked in [#20](https://github.com/alex-1974/error-d/issues/20), TC-0020. These are explicit diagnostic failures, not weakened safety checks. Integrated into the new develop line as a1d439b; main is unchanged. |
-| imageio-d | [PR #27](https://github.com/alex-1974/imageio-d/pull/27) is a prepared, unmerged 0.1.2 maintenance candidate. Final source caccd095 and final head b9b922948a335464981cfbbe1d665d76cfb9aed1 pass six fixed-DUB local cells and all three hosted workflows, including the 99-case native corpus. Independent native Predictor2/SampleFormat closure is retained; broader gates/archive/DDox keep their own revision scopes. The maintainer explicitly chose only preparation, no publication on 2026-12-08. Main/tag/registry/Pages remain unchanged. Candidate qualification is not released dependency or deployed Dunia acceptance. |
+| imageio-d | [PR #28](https://github.com/alex-1974/imageio-d/pull/28) forwards already-published main4cbc5ee (v0.1.1) plus controlled CI into develop600bb54. Production source is identical to that published baseline, excluding the held0.1.2 corrections. All six controlled/two fast PR jobs and existing checks pass on41689d7; both develop-push workflows pass. This completes normal-suite compiler adoption independently of publication. Separately, [PR #27](https://github.com/alex-1974/imageio-d/pull/27) remains prepared/unmerged: source9ba87c5/headcb06501 pass all three hosted workflows, native99plusmetadata20 on all six local compilers, archive runtime and rendered Ddoc. Scoped independent SubIFD closure passes8 application and32 metadata controls per DMD/LDC endpoint. The maintainer explicitly holds0.1.2 publication; main/tag/registry/Pages remain unchanged. |
 | euclid-core-d | [PR #11](https://github.com/alex-1974/euclid-core-d/pull/11) integrated as 78ea13e; six fixed-DUB hosted jobs and fast pair pass on f5ec9f501f435b5fdc2a821ce5ed197f0dbd20e9. |
 | geo3-d | [PR #30](https://github.com/alex-1974/geo3-d/pull/30) integrated as 53eedf2; six fixed-DUB hosted jobs/lifetime contracts and fast pair pass on 230032553b3be752a16d98c5bdab0687a72771b6. |
 | geodesy-d | [PR #146](https://github.com/alex-1974/geodesy-d/pull/146) integrated as ddc2b39; six fixed-DUB hosted compiler/consumer jobs and all applicable PR workflows pass on d1671cf0ab7614387ab3fd8a683dc28c3ce65fe1. PM-G4 research matrix now selects fixed DUB explicitly; its broader numerical/performance scope stays separate. |
@@ -45,7 +45,10 @@ those commits need acceptance.
 
 The detailed read-only audit preserves original dirty checkout identities and
 exact run/branch/dependency records. Subsequent repairs supplement it; they do
-not rewrite its historical observations. The held imageio integration keeps #16 open; configured or candidate checks
-are not silently promoted to released/adopted workspace state. External
-dependencies retain their separate lifecycle; they do not acquire a workspace
-release gate merely by being named here.
+not rewrite its historical observations. The admitted production participants now have an explicit compiler-comparison
+recipe, retained execution evidence and recorded diagnostic exceptions. This
+completes the adoption coordination of #16, not a simultaneous qualification of
+every latest commit, every platform, or every compiler-specific strict contract.
+Known color/error diagnostics remain owner work. External dependencies retain
+their separate lifecycle; research/planned components have no invented release
+gate. The held0.1.2 native-decoder integration remains separate in imagery#145.

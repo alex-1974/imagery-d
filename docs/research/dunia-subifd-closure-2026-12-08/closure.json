@@ -1,0 +1,17 @@
+{
+  "finding": "F1",
+  "status": "closed",
+  "dunia_commit": "a0e7766c361b827f50c1d65ea5d9f42d763f8614",
+  "provider_commit": "9ba87c56fee4e2a0a16e4a205dea520e9c000032",
+  "executable_sha256": "ee8e9ac770fc22c1ad484fa5ac1b8c222a978ed0205d68af700cb8ac1e8c6872",
+  "application_runs": 8,
+  "application_all_passed": true,
+  "public_metadata_fixtures_per_compiler": 32,
+  "public_metadata_compilers": [
+    "DMD 2.111.0",
+    "LDC 1.43.0"
+  ],
+  "additional_public_metadata_closure_fixtures": 7,
+  "original_evidence_preserved": true,
+  "approval_scope": "SubIFD admission finding only; no broad release or GUI approval"
+}

@@ -1,0 +1,21 @@
+{
+    "current_stage": "fine",
+    "max_result_payload_bytes": 196608,
+    "max_roi_pixels": 16384,
+    "old_owner_preserved": true,
+    "progress": [
+        "coarse-before-read",
+        "coarse-after-read",
+        "coarse-after-statistics",
+        "coarse-after-presentation",
+        "coarse-before-publish",
+        "coarse-published",
+        "fine-before-read",
+        "fine-after-read",
+        "fine-after-statistics",
+        "fine-after-presentation",
+        "fine-before-publish",
+        "fine-published"
+    ],
+    "status": "complete"
+}

@@ -1,0 +1,482 @@
+[
+    {
+        "decodedHasSubIfds": false,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": false,
+        "name": "classic-be-absent",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": false,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "classic-be-present-zero",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "classic-be-self",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 2,
+        "hasSubIfds": true,
+        "name": "classic-be-unbacked-two",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 2,
+        "subIfdCount": 2
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "classic-be-duplicate-zero-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 3,
+        "hasSubIfds": true,
+        "name": "classic-be-duplicate-three-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 3,
+        "subIfdCount": 3
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "classic-be-invalid-type",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 4294967295,
+        "hasSubIfds": true,
+        "name": "classic-be-max-raw-count",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 4294967295,
+        "subIfdCount": 4294967295
+    },
+    {
+        "decodedHasSubIfds": false,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": false,
+        "name": "classic-le-absent",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": false,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "classic-le-present-zero",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "classic-le-self",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 2,
+        "hasSubIfds": true,
+        "name": "classic-le-unbacked-two",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 2,
+        "subIfdCount": 2
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "classic-le-duplicate-zero-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 3,
+        "hasSubIfds": true,
+        "name": "classic-le-duplicate-three-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 3,
+        "subIfdCount": 3
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "classic-le-invalid-type",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 4294967295,
+        "hasSubIfds": true,
+        "name": "classic-le-max-raw-count",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 4294967295,
+        "subIfdCount": 4294967295
+    },
+    {
+        "decodedHasSubIfds": false,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": false,
+        "name": "big-be-absent",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": false,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "big-be-present-zero",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "big-be-self",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 2,
+        "hasSubIfds": true,
+        "name": "big-be-unbacked-two",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 2,
+        "subIfdCount": 2
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "big-be-duplicate-zero-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 3,
+        "hasSubIfds": true,
+        "name": "big-be-duplicate-three-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 3,
+        "subIfdCount": 3
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "big-be-invalid-type",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 18446744073709551615,
+        "hasSubIfds": true,
+        "name": "big-be-max-raw-count",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 18446744073709551615,
+        "subIfdCount": 18446744073709551615
+    },
+    {
+        "decodedHasSubIfds": false,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": false,
+        "name": "big-le-absent",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": false,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "big-le-present-zero",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "big-le-self",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 2,
+        "hasSubIfds": true,
+        "name": "big-le-unbacked-two",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 2,
+        "subIfdCount": 2
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "big-le-duplicate-zero-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 3,
+        "hasSubIfds": true,
+        "name": "big-le-duplicate-three-first",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 3,
+        "subIfdCount": 3
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "big-le-invalid-type",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 18446744073709551615,
+        "hasSubIfds": true,
+        "name": "big-le-max-raw-count",
+        "pixels": [
+            7,
+            11,
+            13,
+            17
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 18446744073709551615,
+        "subIfdCount": 18446744073709551615
+    }
+]

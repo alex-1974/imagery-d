@@ -1,0 +1,26 @@
+{
+  "source_commit": "a0e7766c361b827f50c1d65ea5d9f42d763f8614",
+  "source_sha256": "9279a4eaec988e9567aaa7b0f5ecade58b15e51f9f78dd122e59c68a7d94faf1",
+  "checks": [
+    {
+      "command": [
+        "dub-dlang-baseline",
+        "build",
+        "--root=preview",
+        "--compiler=/home/alexander/.local/bin/dmd-2.113.0",
+        "--force"
+      ],
+      "exit": 0
+    },
+    {
+      "command": [
+        "dub-dlang-baseline",
+        "build",
+        "--root=preview",
+        "--compiler=/home/alexander/.local/bin/ldc-1.43.0",
+        "--force"
+      ],
+      "exit": 0
+    }
+  ]
+}
