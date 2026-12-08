@@ -1,0 +1,18 @@
+Struct Value
+Read one analytical result and its independent validity flags.
+struct Value;
+Channel meanings and units come from describeFeature. A direction is
+usable only when orientationValid is true. .init has zero channels and
+false flags, so it is an invalid result rather than a measured zero.
+Fields
+NameTypeDescription
+channels
+double[3]Up to three float64 result channels in descriptor order; ignore them when invalid.
+orientationValid
+boolTrue when the result defines a direction; zero response may still be valid without one.
+valid
+boolTrue when the mathematical result is valid; independent of direction validity.
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

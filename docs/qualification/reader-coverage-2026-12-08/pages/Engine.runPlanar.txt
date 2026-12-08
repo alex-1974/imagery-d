@@ -1,0 +1,50 @@
+Engine.runPlanar - multiple declarations
+Function Engine.runPlanar
+Function Engine.runPlanar
+Function Engine.runPlanar
+Compute one measurement for an image region and deliver it as compact float32 planes.
+The calculation itself stays in double precision. A pixel whose math has no result is marked invalid. A pixel whose valid result does not fit into float32 is marked as a range failure. When a strength rounds to zero, its direction is marked undefined. A finished tile takes 15 bytes per pixel (three channels and three masks) instead of the 32 bytes of a Value. The data is lent to the callback only. run keeps the double-precision form. Source identity and revision must be set and stable, because they identify cached data.
+Throws an Exception for invalid input or settings. Exceptions from your reader and sink pass through. Do not keep the lent data after the callback returns.
+void runPlanar(
+const(Source) source,
+raster.region.Region2D region,
+Feature feature,
+ulong edge,
+scope @safe void delegate(raster.region.Region2D, FeaturePlanes32, Provenance) sink
+) @safe;
+Parameters
+NameDescription
+source Pixel provider of the image to process, with its identity and revision. See Source.
+region Rectangle to process, in source pixels.
+feature Which measurement to compute, for example gradient or ridge. See Feature.
+edge Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+sink Callback that receives each finished tile as float32 planes. The data is borrowed; copy it to keep it.
+Throws
+Exception for invalid input/settings. Reader and sink exceptions propagate. Borrowed outputs must not be retained or used after callback completion.
+Function Engine.runPlanar
+Compute one measurement as float32 planes, with settings of your own for its group of features.
+The settings have the same cache identity and border as in run; the float32 output form is recorded in addition.
+Throws an Exception for invalid input or settings. Exceptions from your reader and sink pass through. Do not keep the lent data after the callback returns.
+void runPlanar(P)(
+const Source source,
+Region2D region,
+Feature feature,
+size_t edge,
+P parameters,
+scope PlanarSink sink
+)
+if (isTileFeatureParameter!P);
+Parameters
+NameDescription
+source Pixel provider of the image to process, with its identity and revision. See Source.
+region Rectangle to process, in source pixels.
+feature Which measurement to compute, for example gradient or ridge. See Feature.
+edge Largest tile edge in pixels, from 1 to 256. The result arrives in tiles of at most this size.
+parameters Settings for this feature; see their type for units and ranges.
+sink Callback that receives each finished tile as float32 planes. The data is borrowed; copy it to keep it.
+Throws
+Exception for invalid input/settings. Reader and sink exceptions propagate. Borrowed outputs must not be retained or used after callback completion.
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

@@ -1,0 +1,18 @@
+Struct Sample
+Supply one scalar measurement or encoded sRGB8 pixel with explicit validity.
+struct Sample;
+Source.rgb selects which numeric field is read. Missing samples have
+valid=false; zero is a valid numeric value. .init is invalid. The engine
+also rejects nonfinite scalar values when it evaluates a scalar stencil.
+Fields
+NameTypeDescription
+rgb
+ubyte[3]Encoded sRGB bytes in red, green, blue order; unused for scalar sources.
+scalar
+doubleScalar measurement in Source.unit; unused for RGB sources.
+valid
+boolTrue when the provider supplies a sample; false for NoData or missing pixels.
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

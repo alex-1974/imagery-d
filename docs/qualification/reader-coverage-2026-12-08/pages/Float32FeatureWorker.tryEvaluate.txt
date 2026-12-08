@@ -1,0 +1,40 @@
+Function Float32FeatureWorker.tryEvaluate
+Compute the prepared feature for one tile and return the result as float32 planes.
+The input is a window of a raster that already contains the tile plus the border given by halo. Rows and samples may be stored with negative strides. An optional mask of the same size marks valid pixels (nonzero = valid). Non-finite samples count as missing. For a linear-luminance input, finite values outside [0, 1] are an error (invalidLuminance).
+Result!(void,FeatureWorkerError) tryEvaluate(T)(
+scope const ref RasterPlaneWindow!T input,
+Region2D core,
+out FeaturePlanes32 result,
+scope const RasterPlaneWindow!ubyte mask = RasterPlaneWindow!ubyte.init
+) nothrow @nogc
+if (is(T == float) || is(T == double));
+If the call fails, result is reset to .init; the buffers of the last successful result stay unchanged. A successful call allocates nothing. Read or copy the result before the next call.
+Parameters
+NameDescription
+input Window of float or double samples, with the border already included. Borrowed during the call.
+core The tile to compute, in coordinates relative to the window; the border lies around it.
+result Output: the computed planes and masks; borrowed from the worker, valid until its next evaluation or preparation.
+mask Optional byte mask with the same size as the window; nonzero marks a valid pixel.
+Returns
+Success, or a FeatureWorkerError that names the failure.
+Example
+Keep the raster borrow inside its synchronous callback; the result
+refers only to the worker's own output arrays.
+import raster : RasterView,withPlane;
+static bool processTile(scope ref const RasterView!double view,
+ref Float32FeatureWorker worker,Region2D core,
+out FeaturePlanes32 result,out Result!(void,FeatureWorkerError) status) nothrow @nogc
+{
+return withPlane(view,0,(scope ref const RasterPlaneWindow!double input) @safe nothrow @nogc {
+status=worker.tryEvaluate(input,core,result);
+});
+}
+RasterView!double empty;
+Float32FeatureWorker worker;
+FeaturePlanes32 result;Result!(void,FeatureWorkerError) status;
+assert(!processTile(empty,worker,Region2D(0,0,1,1),result,status));
+assert(status.isEmpty && result.validity.length==0);
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

@@ -1,0 +1,9 @@
+{
+  "report": "/tmp/imagery-220-reader-coverage.md",
+  "sha256": "dd141213df263ed8d673f31da3b546f4ccc6d7c58b412f862d3343b013b59c0f",
+  "consumer": "/tmp/imagery-220-reader-coverage-consumer/source/app.d",
+  "tier1_families": 12,
+  "tier2_families": 8,
+  "open_coverage_gaps": [],
+  "scope": "family-level qualitative audit; not per-declaration, algorithm, CI or release approval"
+}

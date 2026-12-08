@@ -1,0 +1,38 @@
+Struct FeaturePlanes32
+Borrowed SoA result, valid until the worker's next successful evaluation or
+prepare. .init is empty, not success. Invalid sample channels are zero.
+A finite double result whose float conversion is nonfinite has validity=0
+and rangeFailure=1. Underflow to zero is normal float32 quantization;
+orientationValid is cleared when strength rounds to zero. Ignore direction
+whenever its mask is zero. Input must not alias these worker-owned buffers.
+struct FeaturePlanes32;
+Fields
+NameTypeDescription
+channels
+const(float)[][3]The descriptor's three numeric channels, separately stored as float32.
+height
+ulongOutput height in pixels; sample (x,y) has index y*width+x.
+inputSampleBytes
+ulongInput sample size, 4 or 8 bytes, for the selected working-plane type.
+orientationValid
+const(ubyte)[]One for a defined direction with nonzero float32 strength.
+rangeFailure
+const(ubyte)[]One for a valid mathematical result lost to float32 overflow.
+validity
+const(ubyte)[]One for valid, representable samples; zero otherwise.
+width
+ulongOutput width in pixels; sample (x,y) has index y*width+x.
+Methods
+NameDescription
+tryCopyTo
+(frameWidth, target, channels, valid, oriented, range)
+Copy the finished tile into larger frame arrays that you own, so that several tiles together make a full image.
+The copy is exact: values and masks are copied bit by bit, with no conversion and no allocation. The destination arrays must be separate from the tile and from each other. The frame height follows from the length of valid divided by frameWidth. If the sizes do not fit, the function returns false before it writes anything. Pixels of the frame outside target stay unchanged.
+Example
+Empty results are detectable without guessing from a numeric channel.
+FeaturePlanes32 result;
+assert(result.width==0 && result.channels[0].length==0 && result.validity.length==0);
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

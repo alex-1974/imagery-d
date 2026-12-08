@@ -1,0 +1,18 @@
+Function describeFeature
+Look up everything about a measurement: what it takes as input, which channels it outputs and in what units, how large a border it needs, when its result is invalid, what it depends on, and in which version it was implemented.
+Use it before you choose a tiled kernel or a dedicated operation, such as a histogram, a fitted profile or a source-cell operation. It also covers measurements that are not tiled.
+Throws an Exception if the feature is unknown.
+FeatureDescriptor describeFeature(
+Feature feature
+) @safe;
+Parameters
+NameDescription
+feature Measurement to describe.
+Returns
+The description of the measurement, including those that are not tiled.
+Throws
+Exception if the feature identifier is unknown.
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator

@@ -1,0 +1,82 @@
+Struct Source
+Provide synchronous pixels from one image grid and revision.
+struct Source;
+Use this descriptor with Engine or runFeatureView. read fills exactly the
+requested row-major buffer. It is required even when an optional borrowed
+scalar-plane transport is supplied. Retain the provider and its backing
+for every call; callbacks run synchronously and must not keep borrowed slices.
+Change revision whenever pixel values, validity or sample interpretation
+change. Identity, revision, grid, band, unit, level, dimensions, metadata,
+feature and parameters participate in tile identity. Level is an opaque
+caller-selected identifier; no numeric ordering is inferred. .init has
+no reader or extent and cannot be processed.
+Fields
+NameTypeDescription
+band
+stringIdentifier of the measured band or channel.
+grid
+stringIdentifier of the sample-alignment grid.
+height
+ulongSource-grid height in pixels.
+identity
+stringStable identifier of the source.
+level
+ulongCaller-selected level identifier; not a scale factor.
+metadata
+ImageSourceMetadataOptional explicit encoding, band, spatial and product facts, validated against the sample model.
+read
+@safe void delegate(raster.region.Region2D, Sample[])Fill the supplied row-major buffer synchronously. Throw on read failure.
+readPlane
+@safe bool delegate(raster.region.Region2D, nothrow @nogc @safe void delegate(scope ref const(raster.data_plane.RasterPlaneWindow!(double))))Optional scalar-only transport of the exact requested halo window.
+Return true after exactly one synchronous consumer call, or false with
+no call to use read. Every sample must have the same value and validity
+as read; sources with an explicit invalid mask must decline this path.
+The backing must remain unchanged throughout the callback. No owning
+lease is transferred. Both transports and .init are optional/null.
+readPlane32
+@safe bool delegate(raster.region.Region2D, nothrow @nogc @safe void delegate(scope ref const(raster.data_plane.RasterPlaneWindow!(float))))Float32 variant of readPlane, promoted exactly to the working Float64.
+revision
+stringRevision that changes when source samples or validity change.
+rgb
+boolTrue for encoded sRGB8 triplets; false for scalar measurements.
+unit
+stringUnit of the scalar samples.
+width
+ulongSource-grid width in pixels.
+Example
+Read a scalar source through the planar engine and use its output as path costs.
+import imagery.analysis.cost_path : CostPath;
+Source source;
+source.identity="example"; source.revision="1";
+source.grid="pixels"; source.band="cost"; source.unit="relative";
+source.width=source.height=3;
+source.read=(Region2D region, scope Sample[] samples) {
+foreach (ref sample; samples) sample=Sample(1,[0,0,0],true);
+};
+Engine engine;
+engine.reservePlanar();
+float[9] costs;
+size_t received;
+engine.runPlanar(source,Region2D(0,0,3,3),Feature.luminance,3,
+(Region2D tile,scope const FeaturePlanes32 planes,Provenance origin) {
+assert(origin.identity=="example" && tile.width==3);
+costs[]=planes.channels[0][];
+received=planes.validity.length;
+});
+assert(received==9 && costs[4]==1);
+CostPath search;
+size_t[1] seeds=[0];
+search.prepare(costs[],3,3,seeds[]);
+assert(search.advance(8));
+size_t[3] path;
+assert(search.pathTo(8,path[])==3);
+assert(path==[0,4,8]);
+Example
+Ordinary sources need only read. Borrowing is optional and does not change
+source identity, units, cache keys or full-precision numerical semantics.
+Source source;
+assert(source.readPlane is null&&source.readPlane32 is null);
+Authors
+Copyright
+License
+Generated using the DDOX documentation generator
