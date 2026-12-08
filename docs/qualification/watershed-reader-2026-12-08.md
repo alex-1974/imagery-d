@@ -168,3 +168,16 @@ Der Commitdiff der zwei geänderten Dateien und die vollständige aktualisierte 
 | Vorhandene aktualisierte tryMarkerWatershedOwned.html | `4e53b9fb78ae94420a74a2df58c0021a58ea4c4eba8354b311987b576c3d4a3d` |
 
 Neue Belege stehen separat unter `../../tests/documentation_review/watershed/evidence/followup-f2ac00941a2c/` (HTML-Hauptinhalt, Hashes und Prüfangaben). Source, Consumer, ursprüngliche Matrix und Produktivcheckout wurden nicht verändert. Diese Nachprüfung bestätigt Dokumentationskorrekturen und erweitert die ursprüngliche numerische/algorithmische Aussage nicht.
+
+
+## Abschließende gezielte Guidebestätigung G1 nach Rebase – 2026-12-08
+
+**G1 ist behoben** durch `5d52e22efa240920b360e0712782a674ad8c1b19` – `docs(watershed): distinguish availability reads from missing measurements`. Der Fehlerabschnitt nennt jetzt ausdrücklich **“failed marker/availability reads sampleFailure”** und **“Failed elevation measurements follow the selected missing policy.”** Damit entspricht die Guide-Passage der bereits nachgeprüften Funktionsreferenz. F1, F2 und G1 sind für den hier belegten Dokumentumfang geschlossen.
+
+Die Guide-Datei im Arbeitsbaum ist bytegleich mit diesem Korrekturcommit und dem abschließend beobachteten HEAD **`55df9d2ee7dc9c04620586add39ccb1a68f78da3`**. Guide-SHA-256: **`8f56d240ab54484b34cfbb54bf28e3a140c29a084ceef5359474e85da963f3f5`**. Der gezielt gelesene Commitdiff ändert ausschließlich die beanstandete Formulierung im Fehlerabschnitt.
+
+Der Rebase war beim Snapshot beendet: keine rebase-merge-/rebase-apply-Metadaten, keine Konfliktmarker in der geprüften Guide-Datei. Der neue develop-Basispunkt **`11d1793dc85b876987000e5db381432430505470`** ist nachweislich Vorfahr des beobachteten HEAD. Die vollständige watershed.d ist bytegleich mit der vorher nachgeprüften F1/F2-Fassung aus `f2ac00941a2c7d81526b1d93a12ec3f16eb5fcf4`; SHA-256 weiterhin `a1ccf3dca02ecb7d45e46685a408fc2e53a5c8759d7250f5cf2e459426318647`. Die Rebase- und späteren Qualifikationscommits erweitern meine eigene numerische Evidenz nicht.
+
+Wie angefordert: ausschließlich gezielte Source-/Guide- und Revisionsprüfung, **kein Compiler-, Numerik- oder DDox-Lauf**, keine erneute HTML-Prüfung. Keine Änderungen an gemeinsamem Source oder Produktivcheckout. Neue Schlussbelege einschließlich Guidekopie, Commit-/Hash-/Rebaseprüfung liegen unter `../../tests/documentation_review/watershed/evidence/closure-5d52e22efa24/`.
+
+Die Retention ist abschließend aktualisiert: Dieser Bericht, `../../tests/documentation_review/watershed/source/app.d`, DUB-Rezept/Selection, Runner und sämtliche ursprünglichen erfolgreichen sowie fehlgeschlagenen Prüfbelege bleiben erhalten. Consumer-SHA-256 unverändert `10f13ca480b94561e540e0e881e8add1eb61afb1d901c19eee01c14907c0849e`. Die vorherigen Berichtsabschnitte wurden nicht überschrieben; ihre jeweiligen Revisions- und Scopegrenzen bleiben gültig. Der unabhängige Readerreview ist damit abgeschlossen.
