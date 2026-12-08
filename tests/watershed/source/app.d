@@ -79,8 +79,36 @@ private JSONValue run(T)(JSONValue q)
  WatershedOptions options;if(q["lines"].boolean)options.lines=WatershedLinePolicy.blockConflicts;if(q["eight"].boolean)options.connectivity=MaskConnectivity.eight;
  auto result=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,limits(),valid.view);return serialized(result);
 }
+private void benchmark()
+{
+ import core.time : MonoTime;import std.algorithm : sort;
+ enum w=128,h=96;auto field=fixture!double(w,h);auto markers=fixture!uint(w,h);auto valid=fixture!ubyte(w,h);
+ foreach(y;0..h)foreach(x;0..w)
+ {
+  const block=x/32+4*(y/24);set(field,0,x,y,((x*13+y*7)%97)*.01+block*.00001);
+  set(markers,0,x,y,cast(uint)(x%32==16&&y%24==12?block+1:0));set(valid,0,x,y,cast(ubyte)1);
+ }
+ JSONValue[] records;
+ foreach(lines;[false,true])
+ {
+  WatershedOptions options;if(lines)options.lines=WatershedLinePolicy.blockConflicts;
+  double[] times;size_t allocated;JSONValue output;
+  foreach(round;0..8)
+  {
+   GC.collect();const before=GC.stats.allocatedInCurrentThread;const start=MonoTime.currTime;
+   auto status=field.view.tryMarkerWatershedOwned(markers.view,Region2D(0,0,w,h),ThresholdInput.init,options,limits(),valid.view);enforce(status.hasValue);
+   const elapsed=(MonoTime.currTime-start).total!"nsecs"/1e6;const used=GC.stats.allocatedInCurrentThread-before;
+   if(round>=3){times~=elapsed;allocated+=used;}if(round==7)output=serialized(status);
+  }
+  JSONValue[] heights,seeds;foreach(y;0..h)foreach(x;0..w){heights~=JSONValue(get(field.view,0,x,y));seeds~=JSONValue(get(markers.view,0,x,y));}
+  JSONValue q;q["w"]=w;q["h"]=h;q["type"]="double";q["roi"]=JSONValue([0,0,w,h]);q["layout"]=0;q["eight"]=false;q["lines"]=lines;q["values"]=JSONValue(heights);q["markers"]=JSONValue(seeds);q["validity"]=JSONValue(new int[w*h]);foreach(i;0..w*h)q["validity"][i]=1;
+  JSONValue record;record["lines"]=lines;record["rounds_ms"]=JSONValue(times);times.sort;record["median_ms"]=times[2];record["gc_bytes_per_round"]=allocated/5;record["result_pixel_bytes"]=12*w*h;record["work_payload_cap"]=37*w*h;record["request"]=q;record["output"]=output;records~=record;
+ }
+ writeln(JSONValue(records));
+}
 void main(string[] args)
 {
+ if(args.length==2&&args[1]=="--benchmark"){benchmark();return;}
  if(args.length==2){JSONValue[] result;foreach(q;parseJSON(readText(args[1])).array){const type=q["type"].str;if(type=="ubyte")result~=run!ubyte(q);else if(type=="ushort")result~=run!ushort(q);else if(type=="float")result~=run!float(q);else result~=run!double(q);}writeln(JSONValue(result));return;}
  contracts();writeln("WATERSHED_CONSUMER=PASS");
 }

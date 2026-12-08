@@ -179,6 +179,13 @@ jobs:
           python tools/verify-contour-geometry.py tests/contours/imagery-contour-consumer
           API_PROBE_CONFIG=geometry bash tools/verify-api-probes.sh
           bash tools/verify-contours-archive.sh release
+      - name: Marker watershed priority, plateau and ownership references
+        shell: bash
+        run: |
+          python -m pip install -r tests/watershed/requirements.txt
+          dub run --root=tests/watershed --compiler="$DC" --build=release
+          python tools/verify-watershed.py tests/watershed/imagery-watershed-consumer
+          bash tools/verify-watershed-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

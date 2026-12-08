@@ -38,3 +38,8 @@ tools/verify-isolines.py export-ignore
 tools/verify-contour-geometry.py export-ignore
 tools/verify-contours-archive.sh export-ignore
 tools/benchmark-contours.py export-ignore
+
+# Marker watershed qualification drivers are repository evidence.
+tools/verify-watershed.py export-ignore
+tools/verify-watershed-archive.sh export-ignore
+tools/benchmark-watershed.py export-ignore
