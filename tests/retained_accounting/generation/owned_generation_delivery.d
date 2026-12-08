@@ -20,6 +20,7 @@ private struct GenerationRecord
     size_t deliveredCharge;
     size_t subscribers;
     bool cacheHeld;
+    size_t borrowers;
 }
 
 // Three independent generations, even when all belong to SAME cache slot.
@@ -43,6 +44,8 @@ final class GenerationAccounting
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered&&r.cacheHeld)n+=r.deliveredCharge;return n;}
     size_t deliveredPayloadBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered&&r.subscribers)n+=r.deliveredCharge;return n;}
+    size_t borrowedPayloadBytes() const @safe
+    {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered&&r.borrowers)n+=r.deliveredCharge;return n;}
     size_t reservedBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.reserved)n+=r.charged;return n;}
     size_t retainedPayloadBytes() const @safe
@@ -88,7 +91,7 @@ private:
     {
         auto record = find(id);
         if (record is null || record.phase != GenerationPhase.delivered ||
-            record.cacheHeld || record.subscribers != 0)
+            record.cacheHeld || record.subscribers != 0 || record.borrowers != 0)
             return;
         assert(record.charged <= charged_);
         charged_ -= record.charged;
@@ -188,7 +191,17 @@ public:
     bool withView(scope bool delegate(scope RasterView!SRgba8) @safe consume) @safe
     {
         if(account_ is null||consume is null)return false;
-        scope auto frame=lease_.view();return consume(frame);
+        auto accounting=account_;const id=id_;auto record=accounting.find(id);
+        if(record is null||record.phase!=GenerationPhase.delivered||record.borrowers==size_t.max)return false;
+        // A callback can reenter close/eviction. A real temporary lease and a
+        // separate known borrow participant keep both pixels and charge alive.
+        auto held=lease_;++record.borrowers;
+        scope(exit)
+        {
+            held=RasterLease!SRgba8.init;
+            --record.borrowers;accounting.maybeRefund(id);
+        }
+        scope auto frame=held.view();return consume(frame);
     }
 
     bool tryRetain(ref GenerationDelivery result) @safe

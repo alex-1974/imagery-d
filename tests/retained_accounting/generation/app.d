@@ -77,6 +77,21 @@ private void budgetCancel() @safe
     enforce(one.close()&&exact.auditForResearch.charged==64);check(two,50);enforce(exact.evict(0));check(two,50);
     enforce(two.close()&&frees(12)==1&&exact.auditForResearch.charged==0);
 }
+private void reentrantBorrow() @safe
+{
+    auto cache=GenerationCache(128);auto ledger=cache.auditForResearch();size_t id;
+    enforce(put(cache,0,15,70,id));GenerationDelivery only;enforce(cache.tryDeliver(0,only)&&cache.evict(0));
+    enforce(only.withView((scope RasterView!SRgba8 frame) @safe {
+        enforce(only.close());GC.collect();
+        enforce(ledger.deliveredPayloadBytes==0&&ledger.borrowedPayloadBytes==64&&ledger.retainedPayloadBytes==64&&frees(15)==0);
+        SRgba8 value;return frame.trySample(0,0,0,value)&&value==SRgba8(70,2,3,255);
+    }));
+    enforce(ledger.charged==0&&frees(15)==1);
+    enforce(put(cache,0,16,80,id));GenerationDelivery second;enforce(cache.tryDeliver(0,second)&&cache.evict(0));bool caught=false;
+    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);throw new Exception("borrow");});}
+    catch(Exception e){caught=e.msg=="borrow";}
+    enforce(caught&&ledger.charged==0&&frees(16)==1);
+}
 private void costs() @safe
 {
     const before=GC.stats.allocatedInCurrentThread;auto cache=GenerationCache(128);const metadata=GC.stats.allocatedInCurrentThread-before;size_t id;
@@ -114,4 +129,4 @@ private void costs() @safe
     writeln("ACCOUNTING_STORAGE metadata_gc_bytes=",metadata," delivery_size=",GenerationDelivery.sizeof," cache_size=",GenerationCache.sizeof," acquisition_loop_gc_bytes=",delta);
 }
 void main() @safe
-{lifecycle();budgetCancel();costs();writeln("GENERATION_PROOF=PASS; real SRgba8, cache-object exit, same-slot A/B/C, complete frame borrows, seven tagged frees, pending/late cancellation and separate payload/metadata costs");}
+{lifecycle();budgetCancel();reentrantBorrow();costs();writeln("GENERATION_PROOF=PASS; real SRgba8, cache-object exit, same-slot A/B/C, complete frame borrows, nine tagged frees, pending/late cancellation and separate payload/metadata costs");}
