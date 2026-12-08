@@ -1,0 +1,18 @@
+/tmp/imagery-watershed-core-review/public_unsupported.d(7): Error: no property `tryMarkerWatershedOwned` for `elevation` of type `RasterView!uint`
+    auto status=elevation.tryMarkerWatershedOwned(markers,Region2D(0,0,1,1),ThresholdInput.init,WatershedOptions.init,ImageOperationLimits(12,37));
+                                                 ^
+/tmp/imagery-watershed-core-review/public_unsupported.d(7):        the following error occured while looking for a UFCS match
+    auto status=elevation.tryMarkerWatershedOwned(markers,Region2D(0,0,1,1),ThresholdInput.init,WatershedOptions.init,ImageOperationLimits(12,37));
+                                                 ^
+/tmp/imagery-watershed-core-review/public_unsupported.d(7): Error: template `tryMarkerWatershedOwned` is not callable using argument types `!()(RasterView!uint, RasterView!uint, Region2D, ThresholdInput, WatershedOptions, ImageOperationLimits)`
+    auto status=elevation.tryMarkerWatershedOwned(markers,Region2D(0,0,1,1),ThresholdInput.init,WatershedOptions.init,ImageOperationLimits(12,37));
+                                                 ^
+/tmp/imagery-watershed-core-review/snapshot/source/imagery/watershed.d(115):        Candidate is: `tryMarkerWatershedOwned(T)(scope RasterView!T elevation, scope RasterView!uint markers, Region2D roi, ThresholdInput input, WatershedOptions options, scope ImageOperationLimits limits, scope RasterView!ubyte validity = RasterView!ubyte.init)`
+  with `T = uint`
+  must satisfy one of the following constraints:
+`       is(T == ubyte)
+       is(T == ushort)
+       is(T == float)
+       is(T == double)`
+Result!(RasterLease!uint,RasterImageError) tryMarkerWatershedOwned(T)(
+                                           ^

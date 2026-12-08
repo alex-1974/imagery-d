@@ -35,8 +35,11 @@ why overlapping pointer storage requires a proof beyond ordinary `@safe` code.
 ## Construction proof and scope
 
 The internal `imagery.result.rasterSuccess` accepts only the exact raster-d
-`RasterLease` type over `ubyte`, `ushort`, `float` or `double`, plus an integral
+`RasterLease` type over `ubyte`, `ushort`, `float`, `double` or uint label storage, plus an integral
 enum error type. It cannot accept a caller-defined owner, destructor or callback.
+The uint admission supports exact marker-watershed IDs; it uses the same POD
+lease backing/copy/move/destruction proof and strict constructor canary as the
+other sample types, without widening the trusted constructor body.
 Separate local packers handle exactly `OwnedRgbMaterialization!T` and
 `MosaicFrame` in the modules defining those types.
 

@@ -29,6 +29,7 @@ configuration "default" {
 configuration "no-io" {
     sourceFiles "source/imagery/contour_geometry.d"
     sourceFiles "source/imagery/contours.d"
+    sourceFiles "source/imagery/watershed.d"
     sourceFiles "source/imagery/mask_topology.d"
     sourceFiles "source/imagery/color_ops.d"
     sourceFiles "source/imagery/threshold.d"

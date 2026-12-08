@@ -1,0 +1,24 @@
+{
+  "commit": "f2ac00941a2c7d81526b1d93a12ec3f16eb5fcf4",
+  "utc": "2026-12-08T09:04:39.937819+00:00",
+  "source_only_Ddoc_changes": true,
+  "sha256": {
+    "source/imagery/watershed.d": "a1ccf3dca02ecb7d45e46685a408fc2e53a5c8759d7250f5cf2e459426318647",
+    "docs/how-to/watershed.md": "a9a8165479c516393aec861723c998a36104ae0d746cad620f5601353efd8647"
+  },
+  "html_sha256": "4e53b9fb78ae94420a74a2df58c0021a58ea4c4eba8354b311987b576c3d4a3d",
+  "html_new_errors": true,
+  "html_new_budget": true,
+  "html_private_type": false,
+  "html_mtime_utc": "2026-12-08T09:04:21.801276+00:00",
+  "source_guide_match_commit": true,
+  "findings": {
+    "F1": "resolved",
+    "F2": "resolved",
+    "G1": "additional P3 guide precision suggestion"
+  },
+  "numerical_retests": false,
+  "own_ddox_build": false,
+  "report_prefix_sha256": "8d5f2ebf439220fb8933925f8d38a6880dc7d26a59f7a4696c36bdf6e30b849c",
+  "report_append_sha256": "517ce608586224afcc7c218996cab53329ac367749f6cde6d0a7f6006446bace"
+}

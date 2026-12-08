@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd",
+    "-debug",
+    "-g",
+    "-preview=dip1000",
+    "-Isource/",
+    "-I/home/alexander/Dokumente/ChatGPT/imagery-marker-watershed/source/",
+    "-Idub-home/packages/color-d/0.4.0/color-d/source/",
+    "-Idub-home/packages/error-d/0.4.2/error-d/source",
+    "-Idub-home/packages/raster-d/0.5.5/raster-d/source/",
+    "-Idub-home/packages/mir-algorithm/3.22.5/mir-algorithm/source/",
+    "-Idub-home/packages/mir-core/1.7.4/mir-core/source/",
+    "-c",
+    "source/app.d",
+    "-of/tmp/imagery-watershed-reader/evidence/dmd-dip-consumer.o"
+  ],
+  "compile_exit": 0
+}

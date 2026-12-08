@@ -1,0 +1,3 @@
+/tmp/imagery-watershed-core-review/public_escape.d(9): Error: returning `owner.view()` escapes a reference to local variable `owner`
+    return owner.view();
+                     ^

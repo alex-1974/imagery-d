@@ -1,0 +1,11 @@
+object.Exception@/tmp/imagery-watershed-core-review/core.d(97): Enforcement failed
+----------------
+??:? pure @safe noreturn std.exception.bailOut!(Exception).bailOut(immutable(char)[], ulong, scope const(char)[]) [0x5e90261c5427]
+??:? pure @safe bool std.exception.enforce!().enforce!(bool).enforce(bool, lazy const(char)[], immutable(char)[], ulong) [0x5e90261c53a3]
+??:? @safe void core_review.compare!(double).compare(ulong, ulong, double[], uint[], ubyte[], uint, bool, bool, bool) [0x5e90261c64f8]
+??:? @safe void core_review.extraEdges() [0x5e90261c4872]
+??:? _Dmain [0x5e90261c4fda]
+BOUNDARIES_MISSING_MARKER_UINTMAX_BUDGET=PASS
+CANCEL_ALL_8_CHECKPOINTS_EXCEPTION_INPUT_STABILITY=PASS
+THRESHOLD_MEASUREMENT_NORMALIZATION_RGB_ALPHA=PASS
+MISMATCH case=2 shape=6x1 eight=false lines=true cxy=0,4,0 got=7 expected=0 e=[-1.79769e+308, -2.22507e-308, -0, 0, 2.22507e-308, 1.79769e+308] seeds=[7, 0, 0, 0, 0, 4294967295] active=[1, 1, 1, 1, 1, 1]

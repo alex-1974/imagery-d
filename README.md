@@ -105,7 +105,8 @@ For scalar fixed/Otsu/adaptive masks and connected-component composition, see
 [thresholding](docs/how-to/thresholding.md). For distances, thinning, reconstruction
 and component cleanup, see [binary region analysis](docs/how-to/mask-topology.md). For manual RGB gains/mixing, immutable
 LUTs and scalar palettes, see [color operations](docs/how-to/color-operations.md). For ordered label/mask
-boundaries and level curves, see [contours](docs/how-to/contours.md).
+boundaries and level curves, see [contours](docs/how-to/contours.md). To separate touching
+objects from explicit seeds, see [marker watershed](docs/how-to/watershed.md).
 For edited-image original search, see [local matching](docs/how-to/local-matching.md).
 Its optional `opencv` configuration requires a caller-installed native runtime;
 descriptor import and pair matching also work without that dependency.

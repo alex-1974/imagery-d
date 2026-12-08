@@ -1,0 +1,6 @@
+/tmp/imagery-watershed-core-review/canary_flipped.d(18): Error: static assert:  "Upstream owner-result construction is safe: remove/requalify the local bridges"
+        static assert(upstreamSafe,
+        ^
+/tmp/imagery-watershed-core-review/canary_flipped.d(23):        instantiated from here: `verify!float`
+alias floatCanary=verify!float;
+                  ^

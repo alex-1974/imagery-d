@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-08T09:08:37.305594+00:00",
+  "guide_commit": "5d52e22efa240920b360e0712782a674ad8c1b19",
+  "head": "55df9d2ee7dc9c04620586add39ccb1a68f78da3",
+  "develop_base": "11d1793dc85b876987000e5db381432430505470",
+  "develop_base_is_ancestor": true,
+  "rebase_metadata_present": {
+    "rebase-merge": false,
+    "rebase-apply": false
+  },
+  "G1": "resolved",
+  "F1_F2": "remain resolved for unchanged source Ddoc",
+  "guide_sha256": "8f56d240ab54484b34cfbb54bf28e3a140c29a084ceef5359474e85da963f3f5",
+  "source_sha256": "a1ccf3dca02ecb7d45e46685a408fc2e53a5c8759d7250f5cf2e459426318647",
+  "source_equals_prior_f2ac009": true,
+  "guide_worktree_equals_head_and_correction_commit": true,
+  "compiler_run": false,
+  "numerical_retests": false,
+  "ddox_build": false,
+  "html_reinspection": false,
+  "consumer_sha256": "10f13ca480b94561e540e0e881e8add1eb61afb1d901c19eee01c14907c0849e",
+  "report_prefix_sha256": "4f19ad3cf16fb1023708de9d19cdad61a846718ebc4812054db6d14feec63e32",
+  "report_append_sha256": "1765eb9cd5c4b2d51bed669a1aabdc7257d753aeeebafca9054d02a92fd724ef",
+  "report_final_sha256": "ebf332e363ea9d23af8549bcf463c942bb8adbc74bf0b325f630d29a51a2ebc3",
+  "reader_review_status": "complete; F1/F2/G1 resolved"
+}

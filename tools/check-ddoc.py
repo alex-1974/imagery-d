@@ -224,6 +224,8 @@ def check_example_pages(site):
         'threshold/tryAdaptiveThresholdFieldOwned': 'Inspect a Gaussian threshold field',
         'contours/ContourSet': 'Compose mask rings',
         'contour_geometry/trySimplifyContoursOwned': 'Select the explicit adapter',
+
+        'watershed/tryMarkerWatershedOwned': 'Separate touching objects',
         'mask_topology/MaskInput': 'Compose owned mask operations',
         'mask_topology/tryDistanceTransformOwned': 'Choose anisotropic physical spacing',
         'mask_topology/tryCleanMaskOwned': 'Configure size thresholds',
@@ -299,6 +301,8 @@ def check_ufcs_example_pages(site, examples=None):
             'threshold/tryAdaptiveThresholdFieldOwned': ['input.view.tryAdaptiveThresholdFieldOwned('],
             'contours/ContourSet': ['source.view.tryMaskContoursOwned(', 'labels.view.tryLabelContoursOwned(', 'source.view.tryIsolinesOwned(', 'rings.trySimplifyContoursOwned('],
             'contour_geometry/trySimplifyContoursOwned': ['ContourSet.init.trySimplifyContoursOwned('],
+
+            'watershed/tryMarkerWatershedOwned': ['height.view.tryMarkerWatershedOwned('],
             'mask_topology/tryDistanceTransformOwned': ['RasterView!ubyte.init.tryDistanceTransformOwned('],
             'mask_topology/tryCleanMaskOwned': ['RasterView!ubyte.init.tryCleanMaskOwned('],
             'mask_topology/trySkeletonizeOwned': ['RasterView!ubyte.init.trySkeletonizeOwned('],

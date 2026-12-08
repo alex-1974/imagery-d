@@ -1,0 +1,36 @@
+{
+  "dmd-standard": {
+    "deprecations": [],
+    "safety_deprecations": []
+  },
+  "ldc-standard": {
+    "deprecations": [
+      "dub-home/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129,12): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major",
+      "dub-home/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144,16): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major"
+    ],
+    "safety_deprecations": []
+  },
+  "dmd-consumer-dip-library": {
+    "deprecations": [],
+    "safety_deprecations": []
+  },
+  "dmd-consumer-dip-consumer": {
+    "deprecations": [],
+    "safety_deprecations": []
+  },
+  "ldc-consumer-dip-library": {
+    "deprecations": [
+      "dub-home/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129,12): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major",
+      "dub-home/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144,16): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major"
+    ],
+    "safety_deprecations": []
+  },
+  "ldc-consumer-dip-consumer": {
+    "deprecations": [
+      "dub-home/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major",
+      "dub-home/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major"
+    ],
+    "safety_deprecations": []
+  },
+  "assessment": "DUB exit 2 only for global DIP1000 builds, caused by compiler scope errors in window_kernels/feature_regions. No -de flags used. Not a promised global-consumer-contract failure. Standard and isolated consumer-DIP runs pass."
+}

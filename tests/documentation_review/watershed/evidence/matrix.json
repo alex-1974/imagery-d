@@ -1,0 +1,62 @@
+[
+  {
+    "cell": "dmd-standard",
+    "command": [
+      "dub",
+      "build",
+      "--config=standard",
+      "--compiler=/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd",
+      "--build=debug",
+      "--combined",
+      "--skip-registry=all",
+      "--verbose"
+    ],
+    "build_exit": 0,
+    "run_exit": 0,
+    "output": "PASS independent watershed reader: 604 checks; frontend=2111\n"
+  },
+  {
+    "cell": "ldc-standard",
+    "command": [
+      "dub",
+      "build",
+      "--config=standard",
+      "--compiler=/home/alexander/dlang/ldc-1.43.0/bin/ldc2",
+      "--build=debug",
+      "--combined",
+      "--skip-registry=all",
+      "--verbose"
+    ],
+    "build_exit": 0,
+    "run_exit": 0,
+    "output": "PASS independent watershed reader: 604 checks; frontend=2113\n"
+  },
+  {
+    "cell": "dmd-dip1000",
+    "command": [
+      "dub",
+      "build",
+      "--config=dip1000",
+      "--compiler=/home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd",
+      "--build=debug",
+      "--combined",
+      "--skip-registry=all",
+      "--verbose"
+    ],
+    "build_exit": 2
+  },
+  {
+    "cell": "ldc-dip1000",
+    "command": [
+      "dub",
+      "build",
+      "--config=dip1000",
+      "--compiler=/home/alexander/dlang/ldc-1.43.0/bin/ldc2",
+      "--build=debug",
+      "--combined",
+      "--skip-registry=all",
+      "--verbose"
+    ],
+    "build_exit": 2
+  }
+]
