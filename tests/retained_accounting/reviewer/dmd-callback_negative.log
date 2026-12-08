@@ -1,0 +1,9 @@
+callback_negative.d(2): Error: module `raster.owned_resource` member `tryAdoptResourceEntryAssumeOwned` is not visible from module `callback_negative`
+import raster.owned_resource : OwnedByteResource, tryAdoptResourceEntryAssumeOwned;
+       ^
+callback_negative.d(3): Error: module `raster.resource` member `ResourceEntry` is not visible from module `callback_negative`
+import raster.resource : ResourceEntry, ResourceAccess;
+       ^
+callback_negative.d(3): Error: module `raster.resource` member `ResourceAccess` is not visible from module `callback_negative`
+import raster.resource : ResourceEntry, ResourceAccess;
+       ^

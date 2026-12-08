@@ -1,0 +1,2 @@
+PASS: two subscribers/A+B/eviction/move/RAII/reuse, hidden-owner/writable-alias counterexample, precommit rollback, occupied outputs/.init, empty geometry; 8 tagged payload frees
+sizeof Delivery=24; Registry(3 records)=72; payload bytes/generation=64; allocator/control metadata not included

@@ -1,0 +1,3 @@
+copy_negative.d(3): Error: struct `review.closed_delivery.Delivery` is not copyable because it has a disabled postblit
+void bad(ref Delivery original) { auto copy = original; }
+                                       ^
