@@ -88,7 +88,7 @@ private void reentrantBorrow() @safe
     }));
     enforce(ledger.charged==0&&frees(15)==1);
     enforce(put(cache,0,16,80,id));GenerationDelivery second;enforce(cache.tryDeliver(0,second)&&cache.evict(0));bool caught=false;
-    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);throw new Exception("borrow");});}
+    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);if(frame.width)throw new Exception("borrow");return false;});}
     catch(Exception e){caught=e.msg=="borrow";}
     enforce(caught&&ledger.charged==0&&frees(16)==1);
 }
