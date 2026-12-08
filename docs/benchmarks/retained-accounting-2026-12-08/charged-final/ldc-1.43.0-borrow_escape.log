@@ -1,0 +1,21 @@
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    static if (LLVM_version >= 1300)
+               ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/borrow_escape.d(8): Error: assigning scope variable `view` to `escaped` with longer lifetime is not allowed in a `@safe` function
+    delivery.withView((scope RasterView!SRgba8 view) @safe {escaped=view;return true;});
+                                                                   ^

@@ -1,0 +1,3 @@
+/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/borrow_escape.d(8): Error: assigning scope variable `view` to `escaped` with longer lifetime is not allowed in a `@safe` function
+    delivery.withView((scope RasterView!SRgba8 view) @safe {escaped=view;return true;});
+                                                                   ^

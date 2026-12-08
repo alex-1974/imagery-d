@@ -1,0 +1,6 @@
+/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/raw_escape.d(5): Error: no property `lease_` for `delivery` of type `owned_generation_delivery.GenerationDelivery`
+@safe RasterLease!SRgba8 forbidden(ref GenerationDelivery delivery){return delivery.lease_;}
+                                                                                   ^
+/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/owned_generation_delivery.d(172):        struct `GenerationDelivery` defined here
+struct GenerationDelivery
+^

@@ -1,0 +1,24 @@
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    static if (LLVM_version >= 1300)
+               ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/tmp/imagery-retained-followup/snapshot/app.d(91): Error: function `owned_generation_delivery.GenerationDelivery.withView(scope bool delegate(scope RasterView!(SRgba8)) @safe consume)` is not callable using argument types `(void delegate(scope RasterView!(SRgba8) frame) @safe)`
+    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);throw new Exception("borrow");});}
+                       ^
+/tmp/imagery-retained-followup/snapshot/app.d(91):        cannot pass argument `(scope RasterView!(SRgba8) frame) { enforce(second.close(...` of type `void delegate(scope RasterView!(SRgba8) frame) @safe` to parameter `scope bool delegate(scope RasterView!(SRgba8)) @safe consume`
+    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);throw new Exception("borrow");});}
+                        ^

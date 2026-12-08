@@ -1,0 +1,6 @@
+escape_negative.d(3): Error: no property `lease` for `original` of type `review.closed_delivery.Delivery`
+auto bad(ref Delivery original) { return original.lease; }
+                                                 ^
+closed_delivery.d(46):        struct `Delivery` defined here
+struct Delivery {
+^

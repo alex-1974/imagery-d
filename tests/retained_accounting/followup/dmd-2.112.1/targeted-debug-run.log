@@ -1,0 +1,7 @@
+PASS fixed reentrant close + GC + read; refund after callback
+PASS nested borrowers + close + inner return + outer Exception + refund exactly once
+PASS old record pinned across same-slot/new-handle replacement and false callback result
+PASS populated cache destructor, surviving handle without audit root, automatic final close
+COUNTEREXAMPLE naming: actual payload=64; retainedMetadata=4; *PayloadBytes accessors=68
+COUNTEREXAMPLE open adoption: charge=0 while hidden public lease retains 64-byte payload
+COUNTEREXAMPLE producer-plan mismatch: accepted fresh 256-byte backing under 64-byte retained charge

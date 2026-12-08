@@ -1,0 +1,3 @@
+borrow_negative.d(3): Error: returning `localOwner.view()` escapes a reference to parameter `localOwner`
+@safe auto bad(RasterLease!ubyte localOwner) { return localOwner.view(); }
+                                                                     ^

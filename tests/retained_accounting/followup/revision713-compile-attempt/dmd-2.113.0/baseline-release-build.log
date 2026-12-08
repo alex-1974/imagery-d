@@ -1,0 +1,6 @@
+/tmp/imagery-retained-followup/snapshot/app.d(91): Error: function `owned_generation_delivery.GenerationDelivery.withView(scope bool delegate(scope RasterView!(SRgba8)) @safe consume)` is not callable using argument types `(void delegate(scope RasterView!(SRgba8) frame) @safe)`
+    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);throw new Exception("borrow");});}
+                       ^
+/tmp/imagery-retained-followup/snapshot/app.d(91):        cannot pass argument `(scope RasterView!(SRgba8) frame) { enforce(second.close(...` of type `void delegate(scope RasterView!(SRgba8) frame) @safe` to parameter `scope bool delegate(scope RasterView!(SRgba8)) @safe consume`
+    try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);throw new Exception("borrow");});}
+                        ^

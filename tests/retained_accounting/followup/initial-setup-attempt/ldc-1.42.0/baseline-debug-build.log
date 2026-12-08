@@ -1,0 +1,11 @@
+/home/alexander/.dub/packages/color-d/0.4.0/color-d/source/color/result.d(10): Error: unable to read module `error_d`
+public import error_d : Result;
+              ^
+/home/alexander/.dub/packages/color-d/0.4.0/color-d/source/color/result.d(10):        Expected 'error_d.d' or 'error_d/package.d' in one of the following import paths:
+import path[0] = /home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source
+import path[1] = /home/alexander/.dub/packages/color-d/0.4.0/color-d/source
+import path[2] = /home/alexander/.dub/packages/euclid-core-d/0.1.2/euclid-core-d/source
+import path[3] = /home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source
+import path[4] = /home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source
+import path[5] = /tmp/imagery-retained-followup/snapshot
+import path[6] = /home/alexander/dlang/ldc-1.42.0/bin/../import

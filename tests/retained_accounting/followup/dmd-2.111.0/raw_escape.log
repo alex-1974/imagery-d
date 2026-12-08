@@ -1,0 +1,6 @@
+/tmp/imagery-retained-followup/snapshot/raw_escape.d(5): Error: no property `lease_` for `delivery` of type `owned_generation_delivery.GenerationDelivery`
+@safe RasterLease!SRgba8 forbidden(ref GenerationDelivery delivery){return delivery.lease_;}
+                                                                                   ^
+/tmp/imagery-retained-followup/snapshot/owned_generation_delivery.d(170):        struct `GenerationDelivery` defined here
+struct GenerationDelivery
+^

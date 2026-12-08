@@ -43,3 +43,6 @@ tools/benchmark-contours.py export-ignore
 tools/verify-watershed.py export-ignore
 tools/verify-watershed-archive.sh export-ignore
 tools/benchmark-watershed.py export-ignore
+
+# Retained accounting is isolated research, not a consumer runtime tool.
+tools/verify-retained-accounting.py export-ignore

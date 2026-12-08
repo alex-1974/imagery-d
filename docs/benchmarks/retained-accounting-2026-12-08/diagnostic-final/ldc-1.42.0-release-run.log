@@ -1,0 +1,5 @@
+ACCOUNTING_COST mode=0 median_ns=3.34 rounds_ns=[3.34, 3.34, 3.34, 3.34, 3.34]
+ACCOUNTING_COST mode=1 median_ns=17.275 rounds_ns=[16.455, 17.14, 17.275, 17.545, 21.545]
+ACCOUNTING_COST mode=2 median_ns=15.075 rounds_ns=[15.01, 15.02, 15.075, 15.155, 16.9]
+ACCOUNTING_STORAGE metadata_gc_bytes=256 delivery_size=24 cache_size=56 acquisition_loop_gc_bytes=0
+GENERATION_PROOF=PASS; real SRgba8, cache-object exit, same-slot A/B/C, complete frame borrows, ten tagged frees, pending/late cancellation and separate payload/metadata costs

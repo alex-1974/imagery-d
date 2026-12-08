@@ -1,0 +1,30 @@
+{
+  "tested_revision": "ac1df5d385d20e0b2619133a419f73ac476d5e0a",
+  "current_head": "ac1df5d385d20e0b2619133a419f73ac476d5e0a",
+  "source_sha256": {
+    "/tmp/imagery-retained-followup/snapshot/raw_escape.d": "e921483038085a575fb246ec1779d71871e52b692fb630699a2077f00ca7b8c7",
+    "/tmp/imagery-retained-followup/snapshot/owned_payload_budget.d": "1a532648be9544aee66f6d0dde7943542da3f1edf0130c753b9cb057b79ae479",
+    "/tmp/imagery-retained-followup/snapshot/owned_generation_delivery.d": "8b7141e5fb76f50cb86e57a752457cba256ea64b4a3b3984abb15c3a87ff1bfa",
+    "/tmp/imagery-retained-followup/snapshot/free_witness.c": "6362db53e7477d0d7b893883811fa61be5ad1ec7e9fdc3213843d0cdf8a61f58",
+    "/tmp/imagery-retained-followup/snapshot/copy_negative.d": "4c3f094832016196c8a09b1f3209b3d2608cb88736bdc0812520042ed7b2e162",
+    "/tmp/imagery-retained-followup/snapshot/borrow_escape.d": "f42c00f64a3df9f4b6fbdb99eb9ec7481079d75df47f8a7ee5eb200857d4fc5c",
+    "/tmp/imagery-retained-followup/snapshot/app.d": "b72ec91fd69dfcb7036e7666c0c8f0a13b18f3fa5e68e0a667401d0ae1a16a4b"
+  },
+  "packages": {
+    "raster-d": "0.5.5",
+    "color-d": "0.4.0",
+    "error-d": "0.4.2",
+    "euclid-core-d": "0.1.2",
+    "mir-algorithm": "3.22.5",
+    "mir-core": "1.7.4"
+  },
+  "imports": [
+    "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+    "-I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source",
+    "-I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source",
+    "-I/home/alexander/.dub/packages/euclid-core-d/0.1.2/euclid-core-d/source",
+    "-I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source",
+    "-I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source",
+    "-I/tmp/imagery-retained-followup/snapshot"
+  ]
+}

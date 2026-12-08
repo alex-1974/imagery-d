@@ -1,0 +1,3 @@
+/tmp/imagery-retained-followup/snapshot/copy_negative.d(3): Error: struct `owned_generation_delivery.GenerationDelivery` is not copyable because it has a disabled postblit
+@safe void forbidden(ref GenerationDelivery delivery){auto copied=delivery;}
+                                                           ^

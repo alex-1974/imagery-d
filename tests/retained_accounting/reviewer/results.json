@@ -1,0 +1,315 @@
+[
+  {
+    "name": "cc",
+    "command": [
+      "cc",
+      "-c",
+      "-O2",
+      "free_witness.c",
+      "-o",
+      "free_witness.o"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "dmd-debug-build",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-i",
+      "app.d",
+      "closed_delivery.d",
+      "free_witness.o",
+      "-L=--wrap=free",
+      "-of=/tmp/imagery-retained-review/dmd-debug"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "dmd-debug-run",
+    "command": [
+      "/tmp/imagery-retained-review/dmd-debug"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "dmd-release-build",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-i",
+      "-O",
+      "-release",
+      "-boundscheck=on",
+      "-inline",
+      "app.d",
+      "closed_delivery.d",
+      "free_witness.o",
+      "-L=--wrap=free",
+      "-of=/tmp/imagery-retained-review/dmd-release"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "dmd-release-run",
+    "command": [
+      "/tmp/imagery-retained-review/dmd-release"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "dmd-public_probe",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "public_probe.d",
+      "-of=/tmp/imagery-retained-review/dmd-public_probe.o"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "dmd-callback_negative",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "callback_negative.d",
+      "-of=/tmp/imagery-retained-review/dmd-callback_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "dmd-copy_negative",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "copy_negative.d",
+      "closed_delivery.d",
+      "-of=/tmp/imagery-retained-review/dmd-copy_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "dmd-escape_negative",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "escape_negative.d",
+      "closed_delivery.d",
+      "-of=/tmp/imagery-retained-review/dmd-escape_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "dmd-borrow_negative",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "borrow_negative.d",
+      "-of=/tmp/imagery-retained-review/dmd-borrow_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "dmd-borrow_positive",
+    "command": [
+      "dmd",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "borrow_positive.d",
+      "-of=/tmp/imagery-retained-review/dmd-borrow_positive.o"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "ldc2-debug-build",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-i",
+      "app.d",
+      "closed_delivery.d",
+      "free_witness.o",
+      "-L=--wrap=free",
+      "-of=/tmp/imagery-retained-review/ldc2-debug"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "ldc2-debug-run",
+    "command": [
+      "/tmp/imagery-retained-review/ldc2-debug"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "ldc2-release-build",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-i",
+      "-O",
+      "-release",
+      "-boundscheck=on",
+      "app.d",
+      "closed_delivery.d",
+      "free_witness.o",
+      "-L=--wrap=free",
+      "-of=/tmp/imagery-retained-review/ldc2-release"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "ldc2-release-run",
+    "command": [
+      "/tmp/imagery-retained-review/ldc2-release"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "ldc2-public_probe",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "public_probe.d",
+      "-of=/tmp/imagery-retained-review/ldc2-public_probe.o"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  },
+  {
+    "name": "ldc2-callback_negative",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "callback_negative.d",
+      "-of=/tmp/imagery-retained-review/ldc2-callback_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "ldc2-copy_negative",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "copy_negative.d",
+      "closed_delivery.d",
+      "-of=/tmp/imagery-retained-review/ldc2-copy_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "ldc2-escape_negative",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "escape_negative.d",
+      "closed_delivery.d",
+      "-of=/tmp/imagery-retained-review/ldc2-escape_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "ldc2-borrow_negative",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "borrow_negative.d",
+      "-of=/tmp/imagery-retained-review/ldc2-borrow_negative.o"
+    ],
+    "returncode": 1,
+    "expectation": "compile rejection",
+    "passed": true
+  },
+  {
+    "name": "ldc2-borrow_positive",
+    "command": [
+      "ldc2",
+      "-de",
+      "-preview=dip1000",
+      "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+      "-c",
+      "borrow_positive.d",
+      "-of=/tmp/imagery-retained-review/ldc2-borrow_positive.o"
+    ],
+    "returncode": 0,
+    "expectation": "success",
+    "passed": true
+  }
+]
