@@ -1,0 +1,3 @@
+COMMAND: /usr/bin/dmd -i -allinst -I/tmp/contours-core-review-evidence/source -I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source -I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source -I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source -I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source -I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source -of=repro-zero-dmd repro-zero-output.d
+COMPILE_EXIT: 0
+RUN_EXIT: -8

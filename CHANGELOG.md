@@ -4,6 +4,10 @@
 
 ### Added
 
+- Add `imagery.contours`: ordered mask/label rings and typed scalar isolines,
+  immutable geometry, exact cell metrics, explicit closure/topology/availability,
+  and optional published geo-d simplification with individual-ring validation.
+
 - Add `imagery.mask_topology`: typed byte masks with separate availability,
   anisotropic Euclidean distances and exact nearest-seed ties, Guo–Hall thinning,
   component/hole cleanup, marker reconstruction and sparse binary footprints.

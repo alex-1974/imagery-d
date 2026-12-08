@@ -1,0 +1,51 @@
+COMMAND: /home/alexander/dlang/ldc-1.43.0/bin/ldc2 -i -allinst -I/tmp/contours-core-review-evidence/source-reviewed -I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source -I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source -I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source -I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source -I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source -of=reviewed-ldc143-core probe.d
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    static if (LLVM_version >= 1300)
+               ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+COMPILE_EXIT: 0
+PASS binary 512: exact area, perimeter, closure, directed unit edges
+NONCONSECUTIVE REPEAT code=142 cmp=greater high=four
+ path 0 closed=false count=5 area=0 len=5.0645 parent=18446744073709551615 hole=false border=true unknown=false
+  1.5,0
+  1,1
+  0,0
+  1,1
+  0,1.5
+NONCONSECUTIVE REPEAT code=151 cmp=greater high=four
+ path 0 closed=false count=5 area=0 len=5.36067 parent=18446744073709551615 hole=false border=true unknown=false
+  2,0
+  1,1
+  0,0
+  1,1
+  0,1.5
+NONCONSECUTIVE REPEAT code=160 cmp=greater high=four
+ path 0 closed=false count=5 area=0 len=5.0645 parent=18446744073709551615 hole=false border=true unknown=false
+  2,0.5
+  1,1
+  0,0
+  1,1
+  0,1.5
+NONCONSECUTIVE REPEAT code=385 cmp=greater high=four
+ path 0 closed=false count=5 area=0 len=5.0645 parent=18446744073709551615 hole=false border=true unknown=false
+  1.5,0
+  1,1
+  0,0
+  1,1
+  0,1.5
+scalar exhaustive accepted=78732 paths with repeats=2398 degenerate closed=0
+RUN_EXIT: 0

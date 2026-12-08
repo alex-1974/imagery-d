@@ -156,6 +156,9 @@ jobs:
         run: |
           dub run --root=tests/documentation_review/owned --compiler="$DC" --build=debug --force
           dub run --root=tests/documentation_review/core --compiler="$DC" --build=debug --force
+          dub run --root=tests/documentation_review/color --compiler="$DC" --build=debug --force
+          dub run --root=tests/documentation_review/contours --config=no-io --compiler="$DC" --build=debug --force
+          dub run --root=tests/documentation_review/contours --config=geometry --compiler="$DC" --build=debug --force
 
       - name: Typed color and independent interpolation references
         shell: bash
@@ -164,6 +167,18 @@ jobs:
           dub run --root=tests/color_ops --compiler="$DC" --build=release
           python tools/verify-color-ops.py tests/color_ops/imagery-color-consumer
           bash tools/verify-color-ops-archive.sh release
+
+      - name: Ordered boundaries, scalar curves and published geometry adapter
+        shell: bash
+        run: |
+          python -m pip install -r tests/contours/requirements.txt
+          dub run --root=tests/contours --compiler="$DC" --build=release
+          python tools/verify-contours.py tests/contours/imagery-contour-consumer
+          python tools/verify-isolines.py tests/contours/imagery-contour-consumer
+          dub run --root=tests/contours --config=geometry --compiler="$DC" --build=release
+          python tools/verify-contour-geometry.py tests/contours/imagery-contour-consumer
+          API_PROBE_CONFIG=geometry bash tools/verify-api-probes.sh
+          bash tools/verify-contours-archive.sh release
       - name: Compile negative and positive lifetime/public API probes
         shell: bash
         run: bash tools/verify-api-probes.sh

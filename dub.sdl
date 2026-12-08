@@ -27,6 +27,8 @@ configuration "default" {
 }
 
 configuration "no-io" {
+    sourceFiles "source/imagery/contour_geometry.d"
+    sourceFiles "source/imagery/contours.d"
     sourceFiles "source/imagery/mask_topology.d"
     sourceFiles "source/imagery/color_ops.d"
     sourceFiles "source/imagery/threshold.d"
@@ -74,6 +76,12 @@ configuration "no-io" {
     sourceFiles "source/imagery/analysis/feature_overviews.d"
     sourceFiles "source/imagery/analysis/feature_requests.d"
     sourceFiles "source/imagery/materialization.d"
+}
+
+// Optional geometry-only adapter, without automatic image ingestion.
+configuration "geometry" {
+    dependency "geo-d" version="~>3.0.0"
+    versions "ImageryGeometry"
 }
 
 // Optional native SIFT. Headers/libraries and C++ toolchain are caller-provided.

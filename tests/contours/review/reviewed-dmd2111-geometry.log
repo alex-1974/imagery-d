@@ -1,0 +1,4 @@
+COMMAND: /usr/bin/dmd -i -allinst -I/tmp/contours-core-review-evidence/source-reviewed -I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source -I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source -I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source -I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source -I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source -of=reviewed-dmd2111-geometry geometry.d -version=ImageryGeometry -I/home/alexander/.dub/packages/geo-d/3.0.0/geo-d/source -I/home/alexander/.dub/packages/euclid-core-d/0.1.2/euclid-core-d/source
+COMPILE_EXIT: 0
+PASS geometry budgets: exact work=1000 result=368; all four one-below caps; cancel queries=4; huge-tolerance fallback; empty zero-budget result; retained immutable arrays
+RUN_EXIT: 0

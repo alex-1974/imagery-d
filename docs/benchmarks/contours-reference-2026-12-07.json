@@ -1,0 +1,233 @@
+[
+  {
+    "compiler": "dmd-2.111.0",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  },
+  {
+    "compiler": "dmd-2.112.1",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  },
+  {
+    "compiler": "dmd-2.113.0",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  },
+  {
+    "compiler": "ldc-1.41.0",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  },
+  {
+    "compiler": "ldc-1.42.0",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  },
+  {
+    "compiler": "ldc-1.43.0",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  },
+  {
+    "compiler": "v3",
+    "cells": {
+      "cases": 650,
+      "geos_label_controls": 795,
+      "weak_vertex_touching_rings": 4,
+      "gate": "exact directed edge multiset, closure/canonical start, cell area, perimeter and 4/8 digital topology",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "shapely": "2.1.2",
+      "geos": "3.13.1"
+    },
+    "isolines": {
+      "cases": 1476,
+      "max_coordinate_abs_error": 1.7763568394002505e-15,
+      "coordinate_gate": 8e-14,
+      "max_metric_abs_error": 3.552713678800501e-15,
+      "metric_gate": 2e-12,
+      "scikit_image": "0.26.0",
+      "numpy": "2.5.5",
+      "scope": "directed full curves; binary 3x3 exhaustive, ternary equality/complement, both saddles, four storage types, 8 layouts, ROI/NoData, scalar unit invariance"
+    },
+    "geometry": {
+      "cases": 2600,
+      "max_source_vertex_distance": 1.3416407864998738,
+      "gate": "each source vertex distance <= supplied tolerance + 2e-13 pixels; ordered subset, closure/provenance, Euclidean length and individual ring validity",
+      "invalid_rings_explicit": 12,
+      "reduced_paths": 2208,
+      "shapely": "2.1.2",
+      "geos": "3.13.1",
+      "limitation": "no full polygon, cross-path or label-mesh topology guarantee; no general polygon validator called"
+    }
+  }
+]

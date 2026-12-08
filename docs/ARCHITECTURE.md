@@ -20,6 +20,8 @@ that supports it. Caller-facing choices are documented in
 | `imagery/pyramid/`, `imagery/mosaic/` | Overview policy, quality/validity and registered image assembly |
 | `imagery/materialization.d`, `imagery/io.d` | Conversion specifications and default imageio integration |
 | `imagery/convolution.d`, internal `imagery/gaussian_kernel.d` | Prepared numeric direct/separable kernels, explicit borders/masks, and channel/straight-RGB luminance unsharp; Gaussian coefficients shared with tensor analysis |
+| `imagery/contours.d` | Ordered source-coordinate cell rings and scalar isolines with immutable geometry, label hierarchy, explicit digital topology and bounded full-domain construction |
+| `imagery/contour_geometry.d` | Opt-in published geo-d simplification and individual-ring validation; no full polygon-topology claim or mandatory core dependency |
 | `imagery/mask_topology.d` | Whole-domain exact-metric distance provenance, Guo–Hall thinning, component cleanup, reconstruction and explicit binary footprints; reuses raster owners and component engine |
 
 | `imagery/color_ops.d` | Explicit straight-RGB correction using color-d, immutable numeric/3D LUTs and linear-premultiplied scalar palettes; point operations reuse raster owners and threshold measurement contracts |

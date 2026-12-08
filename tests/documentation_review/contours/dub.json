@@ -1,0 +1,26 @@
+{
+  "name": "imagery-contours-reader",
+  "targetType": "executable",
+  "dependencies": {
+    "imagery-d": {
+      "path": "../../.."
+    }
+  },
+  "configurations": [
+    {
+      "name": "no-io",
+      "subConfigurations": {
+        "imagery-d": "no-io"
+      }
+    },
+    {
+      "name": "geometry",
+      "subConfigurations": {
+        "imagery-d": "geometry"
+      },
+      "versions": [
+        "ReaderGeometry"
+      ]
+    }
+  ]
+}
