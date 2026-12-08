@@ -1,0 +1,6 @@
+/tmp/imagery-watershed-core-review/alias_sentinel.d(1): Error: static assert:  "BODY_INSTANTIATED"
+module alias_sentinel; void verify(T)() @safe { static assert(false, "BODY_INSTANTIATED"); } alias labelCanary=verify!uint;
+                                                ^
+/tmp/imagery-watershed-core-review/alias_sentinel.d(1):        instantiated from here: `verify!uint`
+module alias_sentinel; void verify(T)() @safe { static assert(false, "BODY_INSTANTIATED"); } alias labelCanary=verify!uint;
+                                                                                                               ^

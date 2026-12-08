@@ -1,0 +1,6 @@
+object.Exception@/tmp/imagery-watershed-core-review/core.d(125): Enforcement failed
+----------------
+??:? pure @safe noreturn std.exception.bailOut!(Exception).bailOut(immutable(char)[], ulong, scope const(char)[]) [0x60753d292427]
+??:? pure @safe bool std.exception.enforce!().enforce!(bool).enforce(bool, lazy const(char)[], immutable(char)[], ulong) [0x60753d2923a3]
+??:? @safe void core_review.boundaries() [0x60753d28a99f]
+??:? _Dmain [0x60753d291fcb]

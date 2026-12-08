@@ -1,0 +1,12 @@
+/tmp/imagery-watershed-core-review/safe-challenge/imagery/result.d(90): Deprecation: `@safe` function `pack` calling `success`
+            return R.success(value);
+                            ^
+/home/alexander/.dub/packages/error-d/0.4.2/error-d/source/error_d.d(284):        which calls `this`
+            else return Result(Storage(Good(move(value))));
+                                      ^
+/home/alexander/dlang/dmd-2.113.0/linux/bin64/../../src/phobos/std/sumtype.d(368):        and accessing overlapped field `Storage.values_1` with pointers makes it fail to infer `@safe`
+                storage.tupleof[tid] = __ctfe ? value : forward!value;
+                ^
+/tmp/imagery-watershed-core-review/pack_positive.d(9): Error: template instance `imagery.result.rasterSuccess!(E, uint)` error instantiating
+    auto result=rasterSuccess!E(moved);
+                               ^

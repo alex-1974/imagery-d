@@ -1,0 +1,8 @@
+{
+  "source/imagery/watershed.d": "5f548a6e5fa44cd88851fa560c8a763a707e71bda93ecc69fee70c486f36977a",
+  "source/imagery/result.d": "7d818505178eab08dff4ef7d03066ccae4c1f03976d5dfd723ec4bc8e098ec60",
+  "source/imagery/threshold.d": "8098a3ff3d184a530c2dd395840346a1159179a51008db331e23eada9ca9f2d6",
+  "source/imagery/raster_ops.d": "3bac7172725f0966ac6d5096b5cfb95af4bb9fa61f7541ec33efb8bbd0382170",
+  "tests/api_contract/result_storage_canary.d": "b34a7fa086f8d265e3871f6f9cb2888fccfd3fc133634462d140a8501e930763",
+  "tools/verify-api-probes.sh": "e6b21e433a4b19db906c73535a6fb0dff1f83ae37315cedf517b25549f87c979"
+}

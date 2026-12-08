@@ -1,0 +1,9 @@
+core.exception.ArrayIndexError@/tmp/imagery-watershed-core-review/mutations/short_heap/imagery/watershed.d(60): index [256] is out of bounds for array of length 256
+----------------
+??:? onArrayIndexError [0x5d3396118482]
+??:? _d_arraybounds_indexp [0x5d339610ad63]
+??:? pure nothrow @nogc @safe void imagery.watershed.push(scope imagery.watershed.FloodNode[], ref ulong, imagery.watershed.FloodNode) [0x5d33960f81c1]
+??:? @safe error_d.Result!(raster.backing.RasterLease!(uint).RasterLease, imagery.raster_ops.RasterImageError).Result imagery.watershed.tryMarkerWatershedOwned!(double).tryMarkerWatershedOwned(scope raster.view.RasterView!(double).RasterView, raster.view.RasterView!(uint).RasterView, raster.region.Region2D, imagery.threshold.ThresholdInput, imagery.watershed.WatershedOptions, imagery.raster_ops.ImageOperationLimits, raster.view.RasterView!(ubyte).RasterView) [0x5d33960f904f]
+??:? @safe error_d.Result!(raster.backing.RasterLease!(uint).RasterLease, imagery.raster_ops.RasterImageError).Result core_review.flood!(double).flood(ref raster.backing.RasterLease!(double).RasterLease, ref raster.backing.RasterLease!(uint).RasterLease, imagery.watershed.WatershedOptions) [0x5d339607be5a]
+??:? @safe void core_review.boundaries() [0x5d339606c9bf]
+??:? _Dmain [0x5d3396070fcb]

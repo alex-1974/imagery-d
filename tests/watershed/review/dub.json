@@ -1,0 +1,16 @@
+{
+  "name": "imagery-watershed-independent-core",
+  "targetType": "executable",
+  "sourcePaths": [],
+  "sourceFiles": [
+    "core.d"
+  ],
+  "dependencies": {
+    "imagery-d": {
+      "path": "../../.."
+    }
+  },
+  "subConfigurations": {
+    "imagery-d": "no-io"
+  }
+}
