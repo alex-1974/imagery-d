@@ -120,7 +120,9 @@ can still propagate. No priority among simultaneous invalid conditions is promis
 Source/markers/mask remain unchanged and stable through the call; no borrow
 survives. Retained output remains readable after input/Result release. Working
 storage is a double snapshot, uint labels, byte flags and n-entry fixed-capacity
-heap: conservative 37*n explicit bytes on the qualified platform. Owned output
+heap: conservative 37*n explicit bytes on qualified Linux x86-64
+(DMD 2.111–2.113/LDC 1.41–1.43; 24-byte queue entries). Other ABIs are not
+qualified by that coefficient; admission uses their actual internal layout. Owned output
 is 12*n pixel bytes, separately capped. Metadata, stack, allocator overhead,
 existing inputs/results and process RSS are excluded. Both default caps are zero;
 there is no hidden growing queue, second raster owner or universal memory limit.

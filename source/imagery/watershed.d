@@ -100,12 +100,22 @@ Protected adjacent markers are never erased, so a separator need not fit between
 them. This policy may leave unseeded pockets or variable-width barriers; it is not
 asserted identical to another library's watershed_line algorithm. No automatic
 minima, compactness or path-distance weighting is inferred.
+Invalid/unusable elevation yields invalidSource, an empty/outside/unrepresentable
+ROI invalidRegion, and incompatible external availability invalidMask. Marker
+extent/unsupported input or options yield invalidParameter; bad markerPlane yields
+invalidChannels. Missing-reject or a positive marker on excluded support yields
+invalidSample. Caps yield budgetExceeded, a positive query cancelled, failed
+marker/availability reads sampleFailure, and failed output allocation/import
+allocationFailed. Failed elevation measurements follow the missing policy. No
+priority among simultaneous invalid conditions is promised.
 Inputs stay unchanged and must remain stable through callbacks. No borrow survives.
 Full-domain results cannot be reproduced by independent fixed-halo viewport tiles;
 retain source ROI/grid offsets externally after this zero-origin operation.
-Work is O(n log n), with conservative explicit payload n*(13+FloodNode.sizeof)
-bytes (37*n on the qualified platform): double observations, uint labels, byte
-flags and n-entry queue. Newly owned output uses 12*n pixel bytes, separately
+Work is O(n log n). Explicit dynamic storage consists of n double observations,
+n uint labels, n byte flags and n priority-queue entries. On qualified Linux
+x86-64 with DMD 2.111–2.113/LDC 1.41–1.43, one queue entry uses 24 bytes,
+so the conservative working payload is 37*n bytes. Other ABIs are not qualified
+by that numeric coefficient; admission uses the actual internal layout. Newly owned output uses 12*n pixel bytes, separately
 capped. Both caps exclude metadata/stack/allocator overhead, old results and RSS.
 Pixel count is bounded by uint.max. Failure destroys staging; no partial raster
 is published. Throws: Allocation and cancellation-query exceptions propagate.
