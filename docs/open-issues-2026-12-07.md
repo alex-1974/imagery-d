@@ -16,12 +16,12 @@ qualified PRs; this task does not itself assign a release or promote main.
 | #247 | Reproducible restoration quality/cost decisions | Integrated through #270 as b18453b; measured research disposition, all PR/push checks pass |
 | #249 | Separate line/circle Hough decisions with exact controls | Integrated through #270 as b18453b; measured research disposition, all PR/push checks pass |
 | #250 | Flow quality/cost and validity/confidence decision | Integrated through #270 as b18453b; measured research disposition, all PR/push checks pass |
-| #74 | Multi-subscriber retained-resource accounting experiment and decision | Integrated through #278 as 6cd636b; closed serial delivery ADAPT / production DEFER, independent counterprobes and five exact-head workflows pass; push checks pending |
-| #145 | Released decoder and real Dunia metadata handoff | imageio-d PR #27 candidate prepared; independent native-format fixes qualified locally; released decoder and deployed viewport/cache still pending |
-| #146 | Complete satellite/orthophoto consumer pipeline | Actual Dunia application repository located; explicit headless image-preview integration in progress, no deployed GUI claim |
+| #74 | Multi-subscriber retained-resource accounting experiment and decision | Integrated through #278 as 6cd636b; closed serial delivery ADAPT / production DEFER, independent counterprobes and all five PR/four push workflows pass |
+| #145 | Released decoder and real Dunia metadata handoff | imageio-d PR #27 final candidate passes all local/hosted gates and independent fixes; maintainer explicitly holds publication. Dunia draft PR #4 prepares owned metadata/pipeline handoff; released decoder and deployed viewport/cache remain open |
+| #146 | Complete satellite/orthophoto consumer pipeline | Dunia draft PR #4 prepares a real Linux application pipeline alongside existing theme app: seven preview cells, eight package/theme stages and26-case author replay pass. Both exact-head hosted workflows pass on a11e795; final independent review pending. Separate color API generations and held decoder are explicit |
 | #187 | Reviewed scenes and shared multi-tool acceptance | Independent project/chat/scene provenance audit integrated by #274; recovered partial feedback does not complete the current manual multi-tool corpus |
 | #181 | Close feature-program umbrella after #187 acceptance | Library feature slice complete; umbrella remains dependent on real multi-tool #187 acceptance |
-| #16 | Confirm workspace-wide compiler matrix rollout | Current rollout repairs and exact evidence in docs/research/workspace-matrix-progress-2026-12-08.md; remaining sibling gaps stay open |
+| #16 | Confirm workspace-wide compiler matrix rollout | Compiler repairs integrated in color/error/euclid/geo3/geodesy/credentials/quantities/transport/georef develop lines. Exact local/hosted receipts and explicit diagnostic/external/research exceptions are recorded in docs/research/workspace-matrix-progress-2026-12-08.md. Prepared imageio integration is held; tracker remains open |
 | #220 | Unfamiliar-reader documentation review and corrections | Integrated through #277 as 48a404b; independent current-family review complete, all PR/push workflows pass; no future v1 approval |
 | #237 | Core-feature umbrella with composed consumers | Completed by #240 and #243–#246; marker/distance composed consumer integrated |
 
@@ -30,3 +30,26 @@ failure, budget, cancellation, public documentation and independent-reference
 requirements. An open acceptance criterion stays open until observed evidence
 supports completion. Research deferral is valid only after the requested work,
 not as a substitute for an unperformed experiment.
+
+
+## Consumer and release boundary
+
+The maintainer explicitly requested that imageio0.1.2 only be prepared, not
+published (2026-12-08). [imageio PR27](https://github.com/alex-1974/imageio-d/pull/27)
+therefore stays unmerged; main, tags, registry and Pages are unchanged. Its final
+b9b9229 head passes all three hosted workflows, six controlled compiler cells,
+99-case native regression and scoped independent closure. This is a qualified
+candidate, not a released dependency.
+
+[Dunia draft PR4](https://github.com/alex-1974/dunia/pull/4) preserves the existing
+theme entry point/module/root recipe. A separate preview package exercises the
+complete bounded RGB/NIR CLI pipeline. Theme uses newer color development APIs;
+released imagery0.5.0 requires older color0.4.0 decoder APIs absent there. The
+separate package/lockfile avoids DUB path selection spanning configurations.
+It does not establish a combined GUI, deployed viewport/cache or manually
+reviewed road/shore/water/building tool acceptance.
+
+These concrete remaining states keep #145/#146/#187/#181 open. #16 records
+workspace adoption separately from known diagnostic failures, held integration,
+research-only packages and external dependencies with their own lifecycle.
+The canonical workspace document inodes and original dirty checkouts are preserved.
