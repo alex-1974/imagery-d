@@ -113,8 +113,9 @@ observations. Reject yields invalidSample, as does a positive marker on excluded
 support. Wrong source/ROI/external mask yields invalidSource/invalidRegion/
 invalidMask; mismatched marker extent or unsupported options yields
 invalidParameter, bad marker plane invalidChannels. Insufficient caps yield
-budgetExceeded, a positive query cancelled, failed checked reads sampleFailure,
-and failed owned allocation/import allocationFailed. Allocation/query exceptions
+budgetExceeded, a positive query cancelled, failed marker/availability reads
+sampleFailure, and failed owned allocation/import allocationFailed. Failed
+elevation measurements follow the selected missing policy. Allocation/query exceptions
 can still propagate. No priority among simultaneous invalid conditions is promised.
 
 Source/markers/mask remain unchanged and stable through the call; no borrow
