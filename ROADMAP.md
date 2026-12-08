@@ -507,3 +507,10 @@ scalar level curves and an optional published geo-d geometry adapter. Immutable
 geometry records source coordinates, labels, holes and source hierarchy; explicit
 whole-domain, budget and validity contracts avoid claiming preserved polygon
 mesh topology after approximate simplification. See the contour guide/ADR 0037.
+
+
+The develop implementation of #246 admits typed marker-controlled priority
+flooding with deterministic row-order/FIFO ties and optional conflict barriers.
+The existing approximate watershed remains unchanged. Explicit marker IDs,
+validity/ridge planes, global-domain and resource/error contracts are documented
+in ADR 0039 and the marker watershed guide.

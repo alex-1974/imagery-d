@@ -12,6 +12,8 @@ result can use your existing buffers or needs an independently owned raster.
 | How do I apply custom kernels or sharpen an image? | [Convolution and unsharp (develop addition)](how-to/convolution.md) |
 | Classify scalar measurements and build masks | [Thresholding](how-to/thresholding.md) |
 | Extract ordered boundaries, holes and scalar curves | [Contours and geometry](how-to/contours.md) |
+
+| Separate touching objects from explicit markers | [Marker watershed](how-to/watershed.md) |
 | Measure distances, thin and clean binary regions | [Mask topology](how-to/mask-topology.md) |
 
 | Correct RGB, apply lookup tables or colorize measurements | [Color operations (develop addition)](how-to/color-operations.md) |
@@ -26,7 +28,7 @@ result can use your existing buffers or needs an independently owned raster.
 | What are the numerical and performance limits? | [Accuracy and validation](accuracy-and-validation.md) |
 
 The UFCS/range, raster-operator, resizing, convolution, thresholding, transform,
-mask-topology, color-operation, contour and local-matching guides include additions after v0.5.0.
+mask-topology, color-operation, contour, marker-watershed and local-matching guides include additions after v0.5.0.
 Check each guide’s introduction before using its APIs with a released dependency. The
 [migration guide](how-to/migrate-0.5.md) explains the changes from v0.4.0. The
 [v0.5.0 reference](https://alex-1974.github.io/imagery-d/v0.5.0/) contains the

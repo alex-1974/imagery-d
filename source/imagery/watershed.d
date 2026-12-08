@@ -188,3 +188,58 @@ if(is(T==ubyte)||is(T==ushort)||is(T==float)||is(T==double))
     if(stopped(limits))return R.failure(RasterImageError.cancelled);
     return rasterSuccess!RasterImageError(owner);
 }
+
+/// Separate touching objects with distance elevation and explicit markers using UFCS.
+@system unittest
+{
+import imagery.watershed;
+import imagery.threshold : ThresholdInput;
+import imagery.mask_topology : MaskInput,DistanceOptions,DistancePlane,tryDistanceTransformOwned;
+import imagery.raster_ops : ImageOperationLimits;
+import raster : RasterLease,OwnedByteResource,PlaneByteLayout,Region2D,
+    tryAdoptMallocResource,tryImportOwnedRaster;
+import core.stdc.stdlib : malloc,free;
+import std.exception : enforce;
+
+RasterLease!T fixture(T)(bool markers) @trusted
+{
+    // Example setup only: 45 initialized POD samples; validated layout adopts them.
+    auto memory=cast(T*)malloc(45*T.sizeof);enforce(memory !is null);memory[0..45]=0;
+    foreach(y;0..5)foreach(x;0..9)
+    {
+        const dx=cast(double)x-2,ex=cast(double)x-6,dy=cast(double)y-2;
+        memory[y*9+x]=cast(T)(markers?(y==2&&x==2?7:y==2&&x==6?11:0):
+            (dx*dx+dy*dy<=6.25||ex*ex+dy*dy<=6.25?255:0));
+    }
+    OwnedByteResource backing;
+    if(!tryAdoptMallocResource(memory,45*T.sizeof,backing)){free(memory);enforce(false);}
+    RasterLease!T owner;
+    enforce(tryImportOwnedRaster!T(backing,[PlaneByteLayout(0,9*T.sizeof,T.sizeof)],
+        Region2D(0,0,9,5),owner).ok);
+    return owner;
+}
+
+    auto mask=fixture!ubyte(false);auto markers=fixture!uint(true);
+    const roi=Region2D(0,0,9,5);auto limits=ImageOperationLimits(1_000_000,1_000_000);
+    auto distanceStatus=mask.view.tryDistanceTransformOwned(roi,MaskInput.init,
+        DistanceOptions(1,1,true),limits);
+    enforce(distanceStatus.hasValue);auto height=distanceStatus.value();
+    // Peaks of distance become minima of elevation. Other distance/provenance
+    // planes stay intact; the original binary mask supplies the analysis domain.
+    {
+        bool writable;scope auto view=height.tryWritableView(writable);enforce(writable);
+        foreach(y;0..5)foreach(x;0..9)
+        {
+            double value;enforce(view.trySample(DistancePlane.distance,x,y,value));
+            enforce(view.trySetSample(DistancePlane.distance,x,y,-value));
+        }
+    }
+    auto status=height.view.tryMarkerWatershedOwned(markers.view,roi,
+        ThresholdInput.init,WatershedOptions.init,limits,mask.view);
+    enforce(status.hasValue);auto separated=status.value();uint left,right,available;
+    enforce(separated.view.trySample(WatershedPlane.label,2,2,left)&&left==7);
+    enforce(separated.view.trySample(WatershedPlane.label,6,2,right)&&right==11);
+    enforce(separated.view.trySample(WatershedPlane.validity,0,0,available)&&available==0);
+    mask=RasterLease!ubyte.init;markers=RasterLease!uint.init;height=RasterLease!double.init;
+    enforce(separated.view.trySample(WatershedPlane.label,2,2,left)&&left==7);
+}

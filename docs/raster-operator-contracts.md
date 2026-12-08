@@ -118,3 +118,12 @@ labels, holes, domain/unknown contacts and source hierarchy remain explicit.
 Optional `imagery.contour_geometry` uses published geo-d through configuration
 `geometry`, with bounded provider buffers and individual-ring validity. The
 [guide](how-to/contours.md) states simplification/topology/cancellation limits.
+
+
+## Marker-controlled watershed
+
+`imagery.watershed` returns a raster-d uint lease with label/validity/ridge
+planes. Elevation uses the shared typed measurement boundary; uint marker IDs
+are protected and availability stays independent. Row-order/FIFO queue ties,
+optional procedural barriers and full-domain dependencies are explicit. See the
+[guide](how-to/watershed.md) for missing, ownership, failure and work admission.

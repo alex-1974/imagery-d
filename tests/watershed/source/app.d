@@ -6,6 +6,7 @@ import imagery.raster_ops : ImageOperationLimits,RasterImageError;
 import imagery.result : Result;
 import raster : RasterView,RasterLease,OwnedByteResource,PlaneByteLayout,Region2D,tryAdoptMallocResource,tryImportOwnedRaster;
 import std.exception : enforce;
+import core.memory : GC;
 import std.stdio : writeln;
 import std.json : JSONValue,JSONType,parseJSON;
 import std.file : readText;
@@ -52,7 +53,17 @@ private void contracts() @safe
  uint[5] expected=[7,7,7,11,11];foreach(x;0..5)enforce(get(output.view,0,x,0)==expected[x]);
  WatershedOptions options;options.lines=WatershedLinePolicy.blockConflicts;
  auto line=field.view.tryMarkerWatershedOwned(markers.view,Region2D(0,0,5,1),ThresholdInput.init,options,limits());enforce(line.hasValue);auto ridge=line.value();enforce(get(ridge.view,0,2,0)==0&&get(ridge.view,2,2,0)==1);
- writeln("WATERSHED_CONTRACTS=PASS");
+ auto roi=Region2D(0,0,5,1);
+ auto exact=ImageOperationLimits(5*12,5*37);auto boundary=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,exact);enforce(boundary.hasValue);
+ foreach(kind;0..2){auto cap=exact;if(kind==0)--cap.maxResultBytes;else --cap.maxWorkBytes;auto bad=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,cap);enforce(bad.hasError&&bad.error()==RasterImageError.budgetExceeded);}
+ size_t calls=0;auto counted=limits();counted.cancelled=() @safe{++calls;return false;};auto countedResult=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,counted);enforce(countedResult.hasValue);
+ foreach(target;1..calls+1){size_t at=0;auto cap=limits();cap.cancelled=() @safe{return ++at==target;};auto bad=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,cap);enforce(bad.hasError&&bad.error()==RasterImageError.cancelled);}
+ auto throwing=limits();throwing.cancelled=() @safe{throw new Exception("query");};bool caught=false;try{auto bad=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,throwing);}catch(Exception e){caught=e.msg=="query";}enforce(caught);
+ set(field,0,2,0,double.nan);options.missing=ThresholdMissing.reject;auto rejected=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,limits());enforce(rejected.hasError&&rejected.error()==RasterImageError.invalidSample);
+ options.missing=ThresholdMissing.exclude;auto excluded=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,limits());enforce(excluded.hasValue);auto excludedOwner=excluded.value();enforce(get(excludedOwner.view,1,2,0)==0);
+ set(markers,0,2,0,uint.max);auto invalidSeed=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,limits());enforce(invalidSeed.hasError&&invalidSeed.error()==RasterImageError.invalidSample);
+ set(field,0,2,0,0.);auto maxLabel=field.view.tryMarkerWatershedOwned(markers.view,roi,ThresholdInput.init,options,limits());enforce(maxLabel.hasValue);auto retained=maxLabel.value();maxLabel=typeof(maxLabel).init;field=RasterLease!double.init;markers=RasterLease!uint.init;GC.collect();enforce(get(retained.view,0,2,0)==uint.max);
+ writeln("WATERSHED_CONTRACTS=PASS; cancellation_points=",calls);
 }
 private JSONValue serialized(ref Result!(RasterLease!uint,RasterImageError) status)
 {
