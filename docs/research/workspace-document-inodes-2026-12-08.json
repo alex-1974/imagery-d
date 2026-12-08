@@ -1,0 +1,34 @@
+{
+  "README.md": {
+    "before_sha256": "11c96ecbb1a99e4796b993c87e5ccf80d8e46338df2b7d36f5191b919db0fc92",
+    "after_sha256": "9742492d58fe7f1dec7fc48b29f9beb71a39aeec3c01dfb7b8b1abd7d16ff3ed",
+    "inode": [
+      64512,
+      4384875
+    ]
+  },
+  "ROADMAP.md": {
+    "before_sha256": "fdd581496f5c03d33601df18a1b4ace4c756cc99f2ddcaf37396fa2f17677605",
+    "after_sha256": "059ebe17fa32863e6634f1e5fcea54ebe8b40a5345c3fedcaada7ad64bce9906",
+    "inode": [
+      64512,
+      4384821
+    ]
+  },
+  "RESEARCH.md": {
+    "before_sha256": "d8fcc796759d30de6cf117265dacf7b84539947c4451f880c2fb7e6ae3610e22",
+    "after_sha256": "ddf77df6c74ac4fb050765396bf14bd8fd55ae35a8d7d94cae34a0d9f45dcc50",
+    "inode": [
+      64512,
+      6591642
+    ]
+  },
+  "DLANG_PRACTICES.md": {
+    "before_sha256": "1fdf77f9e8c84a1a59272bda0bac564510e06bded2089aaf06856d445d4737d0",
+    "after_sha256": "f14254f193724b3319c7c82c808c8cff853f86146b330f72aa514567a193f78e",
+    "inode": [
+      64512,
+      6591641
+    ]
+  }
+}
