@@ -5,7 +5,7 @@ import error_d : Result;
 import raster.backing : RasterLease;
 
 enum Error : ubyte { rejected }
-void verify(Sample)() @safe
+template verify(Sample)
 {
     alias R = Result!(RasterLease!Sample, Error);
     enum upstreamSafe = __traits(compiles, () @safe {
@@ -17,8 +17,7 @@ void verify(Sample)() @safe
     else
         static assert(!upstreamSafe,
             "Upstream owner-result construction is safe: remove/requalify the local bridges");
+    enum verify=true;
 }
-// Actually instantiate the assertions above; a compiles wrapper alone could
-// accidentally hide their failure and defeat the removal trigger.
-alias floatCanary=verify!float;
-alias labelCanary=verify!uint;
+static assert(verify!float);
+static assert(verify!uint);
