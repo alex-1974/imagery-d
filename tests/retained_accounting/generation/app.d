@@ -46,11 +46,11 @@ private void lifecycle() @safe
         auto cache=GenerationCache(320);auto ledger=cache.auditForResearch();size_t aid,bid,cid;
         enforce(put(cache,0,8,10,aid)&&cache.tryDeliver(0,a)&&cache.tryDeliver(0,a2));
         enforce(ledger.charged==64&&ledger.subscribers(aid)==2&&frees(8)==0);
-        enforce(ledger.cachePayloadBytes==64&&ledger.deliveredPayloadBytes==64&&ledger.retainedPayloadBytes==64&&ledger.reservedBytes==0);
-        enforce(cache.evict(0));enforce(ledger.cachePayloadBytes==0&&ledger.deliveredPayloadBytes==64&&ledger.retainedPayloadBytes==64);check(a,10);check(a2,10);
+        enforce(ledger.cacheChargeBytes==64&&ledger.deliveredChargeBytes==64&&ledger.retainedChargeBytes==64&&ledger.reservedChargeBytes==0);
+        enforce(cache.evict(0));enforce(ledger.cacheChargeBytes==0&&ledger.deliveredChargeBytes==64&&ledger.retainedChargeBytes==64);check(a,10);check(a2,10);
         enforce(put(cache,0,9,20,bid)&&bid!=aid&&cache.tryDeliver(0,b)&&cache.evict(0));
         enforce(put(cache,0,10,30,cid)&&cid!=bid&&cid!=aid&&cache.tryDeliver(0,c)&&cache.evict(0));
-        enforce(ledger.charged==192&&ledger.active==3&&ledger.cachePayloadBytes==0&&ledger.deliveredPayloadBytes==192&&ledger.retainedPayloadBytes==192);size_t denied;
+        enforce(ledger.charged==192&&ledger.active==3&&ledger.cacheChargeBytes==0&&ledger.deliveredChargeBytes==192&&ledger.retainedChargeBytes==192);size_t denied;
         enforce(!cache.tryReserve(0,plan(),0,0,denied)); // bounded metadata, even though byte reservation would fit
         enforce(!cache.evict(0)&&!cache.abort(0,aid)); // stale generation cannot alter old/new charges
         enforce(a.close()&&!a.close());enforce(ledger.charged==192&&frees(8)==0);
@@ -66,7 +66,7 @@ private void lifecycle() @safe
 private void budgetCancel() @safe
 {
     auto tooSmall=GenerationCache(127);size_t id;enforce(!tooSmall.tryReserve(0,plan(),0,0,id));enforce(tooSmall.auditForResearch.charged==0);
-    auto exact=GenerationCache(128);enforce(exact.tryReserve(0,plan(),0,0,id));enforce(exact.auditForResearch.charged==128&&exact.auditForResearch.reservedBytes==128&&exact.auditForResearch.retainedPayloadBytes==0);
+    auto exact=GenerationCache(128);enforce(exact.tryReserve(0,plan(),0,0,id));enforce(exact.auditForResearch.charged==128&&exact.auditForResearch.reservedChargeBytes==128&&exact.auditForResearch.retainedChargeBytes==0);
     // Pre-production cancellation refunds only a pending reservation.
     enforce(exact.abort(0,id)&&!exact.abort(0,id)&&exact.auditForResearch.charged==0);
     // Imported but unpublished cancellation drops the real owner before refund.
@@ -83,7 +83,7 @@ private void reentrantBorrow() @safe
     enforce(put(cache,0,15,70,id));GenerationDelivery only;enforce(cache.tryDeliver(0,only)&&cache.evict(0));
     enforce(only.withView((scope RasterView!SRgba8 frame) @safe {
         enforce(only.close());GC.collect();
-        enforce(ledger.deliveredPayloadBytes==0&&ledger.borrowedPayloadBytes==64&&ledger.retainedPayloadBytes==64&&frees(15)==0);
+        enforce(ledger.deliveredChargeBytes==0&&ledger.borrowedChargeBytes==64&&ledger.retainedChargeBytes==64&&frees(15)==0);
         SRgba8 value;return frame.trySample(0,0,0,value)&&value==SRgba8(70,2,3,255);
     }));
     enforce(ledger.charged==0&&frees(15)==1);
@@ -91,6 +91,18 @@ private void reentrantBorrow() @safe
     try{second.withView((scope RasterView!SRgba8 frame) @safe {enforce(second.close()&&frees(16)==0);if(frame.width)throw new Exception("borrow");return false;});}
     catch(Exception e){caught=e.msg=="borrow";}
     enforce(caught&&ledger.charged==0&&frees(16)==1);
+}
+private void surchargeIsNotPixels() @safe
+{
+    auto cache=GenerationCache(160);auto ledger=cache.auditForResearch();size_t id;
+    enforce(cache.tryReserve(0,plan(),32,16,id)&&ledger.reservedChargeBytes==160);
+    auto owner=fresh(17,90);enforce(cache.adoptCompleted(0,id,owner));GenerationDelivery a,b;
+    enforce(cache.tryDeliver(0,a)&&cache.tryDeliver(0,b));
+    // 80 is a declared charge (64 requested pixels + 16 bookkeeping), not an
+    // observation of allocator bytes or RSS. Overlapping charges are not added.
+    enforce(ledger.cacheChargeBytes==80&&ledger.deliveredChargeBytes==80&&ledger.retainedChargeBytes==80&&frees(17)==0);
+    enforce(cache.evict(0)&&a.close()&&ledger.retainedChargeBytes==80&&frees(17)==0);
+    enforce(b.close()&&ledger.charged==0&&frees(17)==1);
 }
 private void costs() @safe
 {
@@ -129,4 +141,4 @@ private void costs() @safe
     writeln("ACCOUNTING_STORAGE metadata_gc_bytes=",metadata," delivery_size=",GenerationDelivery.sizeof," cache_size=",GenerationCache.sizeof," acquisition_loop_gc_bytes=",delta);
 }
 void main() @safe
-{lifecycle();budgetCancel();reentrantBorrow();costs();writeln("GENERATION_PROOF=PASS; real SRgba8, cache-object exit, same-slot A/B/C, complete frame borrows, nine tagged frees, pending/late cancellation and separate payload/metadata costs");}
+{lifecycle();budgetCancel();reentrantBorrow();surchargeIsNotPixels();costs();writeln("GENERATION_PROOF=PASS; real SRgba8, cache-object exit, same-slot A/B/C, complete frame borrows, ten tagged frees, pending/late cancellation and separate payload/metadata costs");}

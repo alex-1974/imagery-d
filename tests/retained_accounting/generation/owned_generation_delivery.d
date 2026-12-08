@@ -39,16 +39,18 @@ final class GenerationAccounting
     size_t capacity() const @safe { return capacity_; }
 
     // Research observations: cache and delivered are overlapping sets of the
-    // same physical generations. Never add them to estimate union residency.
-    size_t cachePayloadBytes() const @safe
+    // same generations. Charges include any caller-declared bookkeeping surcharge;
+    // only the zero-surcharge fixture equates them to requested pixel bytes.
+    // Never add overlapping cache and delivered charges to estimate the union.
+    size_t cacheChargeBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered&&r.cacheHeld)n+=r.deliveredCharge;return n;}
-    size_t deliveredPayloadBytes() const @safe
+    size_t deliveredChargeBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered&&r.subscribers)n+=r.deliveredCharge;return n;}
-    size_t borrowedPayloadBytes() const @safe
+    size_t borrowedChargeBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered&&r.borrowers)n+=r.deliveredCharge;return n;}
-    size_t reservedBytes() const @safe
+    size_t reservedChargeBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.reserved)n+=r.charged;return n;}
-    size_t retainedPayloadBytes() const @safe
+    size_t retainedChargeBytes() const @safe
     {size_t n;foreach(r;records_)if(r.phase==GenerationPhase.delivered)n+=r.deliveredCharge;return n;}
 
     size_t active() const @safe
