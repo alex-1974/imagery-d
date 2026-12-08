@@ -1,0 +1,27 @@
+{
+  "head": "5cc1fb3966400ce6a119bb520a67dc400e7defaf",
+  "source_sha256": {
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/owned_payload_budget.d": "1a532648be9544aee66f6d0dde7943542da3f1edf0130c753b9cb057b79ae479",
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/raw_escape.d": "e921483038085a575fb246ec1779d71871e52b692fb630699a2077f00ca7b8c7",
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/app.d": "533d9ae35fe0e8b196d22adf2374ac430663cd930dddc41fbe97fea23a9cfbaa",
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/copy_negative.d": "4c3f094832016196c8a09b1f3209b3d2608cb88736bdc0812520042ed7b2e162",
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/free_witness.c": "6362db53e7477d0d7b893883811fa61be5ad1ec7e9fdc3213843d0cdf8a61f58",
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/owned_generation_delivery.d": "3cd6b2abc3ccced8ec6c9bee66c3a5d9733d688316a96265dd18f0dc19af76c5",
+    "/home/alexander/Dokumente/ChatGPT/imagery-retained-accounting/tests/retained_accounting/generation/borrow_escape.d": "f42c00f64a3df9f4b6fbdb99eb9ec7481079d75df47f8a7ee5eb200857d4fc5c"
+  },
+  "packages": {
+    "raster-d": "0.5.5",
+    "color-d": "0.4.0",
+    "euclid-core-d": "0.1.2",
+    "mir-algorithm": "3.22.5",
+    "mir-core": "1.7.4"
+  },
+  "imports": [
+    "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+    "-I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source",
+    "-I/home/alexander/.dub/packages/euclid-core-d/0.1.2/euclid-core-d/source",
+    "-I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source",
+    "-I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source",
+    "-I/tmp/imagery-retained-followup/snapshot"
+  ]
+}

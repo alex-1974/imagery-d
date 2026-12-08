@@ -98,7 +98,7 @@ private void surchargeIsNotPixels() @safe
     enforce(cache.tryReserve(0,plan(),32,16,id)&&ledger.reservedChargeBytes==160);
     auto owner=fresh(17,90);enforce(cache.adoptCompleted(0,id,owner));GenerationDelivery a,b;
     enforce(cache.tryDeliver(0,a)&&cache.tryDeliver(0,b));
-    // 80 is a declared charge (64 requested pixels + 16 bookkeeping), not an
+    // 80 is a declared charge (64 requested pixel bytes + 16 bookkeeping), not an
     // observation of allocator bytes or RSS. Overlapping charges are not added.
     enforce(ledger.cacheChargeBytes==80&&ledger.deliveredChargeBytes==80&&ledger.retainedChargeBytes==80&&frees(17)==0);
     enforce(cache.evict(0)&&a.close()&&ledger.retainedChargeBytes==80&&frees(17)==0);

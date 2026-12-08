@@ -90,6 +90,9 @@ jobs:
       - name: Verify source release package shape and metadata
         shell: bash
         run: python3 tools/check-release-package.py
+      - name: Closed retained-output research contracts (no production API)
+        shell: bash
+        run: python3 tools/verify-retained-accounting.py --compiler="$DC" --output="$RUNNER_TEMP/retained-accounting"
       - name: Test and build root imagery package at declared frontend floor
         shell: bash
         run: |

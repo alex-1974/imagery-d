@@ -1,0 +1,12 @@
+{
+  "/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/dub.json": "bf26e0bb48514970117470635446858ddb653aea1536d1d1b5ae8a5883ddf703",
+  "/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source/raster/owned_resource.d": "65fd09481e06e41b425d9cf3fbf933a720abd3735c8db9096f5011c94bb35da8",
+  "/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source/raster/resource.d": "97df8c74a7d39ada2ba7766560534fe94a9f60776d9541ba885af44a33204fc8",
+  "/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source/raster/backing.d": "232df1a5c93693b09e77c94ef1fc398f725df1a385ecd2a506e2b7aad83562e4",
+  "/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source/raster/import_owned.d": "cb99e33237ee22f4ac4bb7686606d72dbdf94e122897f7798baa5e0c94bf5ae9",
+  "/home/alexander/.dub/packages/color-d/0.4.0/color-d/dub.json": "454a35a7429fc0f6c945f768f36ae8a65b0371b905d37fe4d9d67cc6d756db76",
+  "/home/alexander/.dub/packages/error-d/0.4.2/error-d/dub.json": "564a961c55bfe8a6a7968b74a788dce93855cf7b6cd8449fa3600c522de2da99",
+  "/home/alexander/.dub/packages/euclid-core-d/0.1.2/euclid-core-d/dub.json": "d60a7bfcec7a9dbe30483ba9a7fd27bff3a7af3d74d815f75492183f805ad153",
+  "/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/dub.json": "8f2478aacf68999d984bf0867e9b6da704efd6bb2f8ccf75ae2c00f3c85dca1a",
+  "/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/dub.json": "5d3b7fce555305e50e09cb5c34a75cb787cccc3021d29dc84c32bb7baeed313f"
+}

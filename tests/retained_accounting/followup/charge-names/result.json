@@ -1,0 +1,65 @@
+{
+  "revision": "86a7b3cdba885385fb79e7dcc56db0ba04824f0e",
+  "scope": "DMD2.111 Release, only surchargeIsNotPixels runtime; no repeated compiler matrix",
+  "commands": [
+    {
+      "command": [
+        "cc",
+        "-c",
+        "-O2",
+        "free_witness.c",
+        "-o",
+        "witness.o"
+      ],
+      "returncode": 0,
+      "log": "/tmp/imagery-retained-followup/charge-names/step0.log"
+    },
+    {
+      "command": [
+        "dmd-2.111.0",
+        "-i",
+        "-de",
+        "-preview=dip1000",
+        "-O",
+        "-release",
+        "-boundscheck=on",
+        "-inline",
+        "-I/home/alexander/.dub/packages/raster-d/0.5.5/raster-d/source",
+        "-I/home/alexander/.dub/packages/color-d/0.4.0/color-d/source",
+        "-I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source",
+        "-I/home/alexander/.dub/packages/euclid-core-d/0.1.2/euclid-core-d/source",
+        "-I/home/alexander/.dub/packages/mir-algorithm/3.22.5/mir-algorithm/source",
+        "-I/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source",
+        "-I/tmp/imagery-retained-followup/charge-names",
+        "surcharge_app.d",
+        "owned_generation_delivery.d",
+        "owned_payload_budget.d",
+        "witness.o",
+        "-L=--wrap=free",
+        "-of=/tmp/imagery-retained-followup/charge-names/surcharge-dmd2111"
+      ],
+      "returncode": 0,
+      "log": "/tmp/imagery-retained-followup/charge-names/step1.log"
+    },
+    {
+      "command": [
+        "/tmp/imagery-retained-followup/charge-names/surcharge-dmd2111"
+      ],
+      "returncode": 0,
+      "log": "/tmp/imagery-retained-followup/charge-names/step2.log"
+    }
+  ],
+  "sha256": {
+    "step2.log": "f524363d3df1aef04ef288561107769571da296f3b129cda3b316070d1988a54",
+    "step1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "surcharge-dmd2111": "2f412677c2262eb6ba0f33f65ae899922e40311b5d533e84085ab75f04d12b78",
+    "surcharge-dmd2111.o": "c12704ddcb97aca7c27e3e6f16028c61f5e2d0784ecf7a40421ae3f6f8d6535f",
+    "step0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "witness.o": "feb727c08260941fa402e6aa6c444179958c7757642bd9d80a3b9a42ce8f5f9e",
+    "surcharge_app.d": "3433d07887a920e0bccff49b32913e213547abc6b369958516cc9056b078d71b",
+    "free_witness.c": "6362db53e7477d0d7b893883811fa61be5ad1ec7e9fdc3213843d0cdf8a61f58",
+    "owned_payload_budget.d": "1a532648be9544aee66f6d0dde7943542da3f1edf0130c753b9cb057b79ae479",
+    "owned_generation_delivery.d": "8677c895d14787bd907c4c2858917593b29e37e7a4a93c9cc3adf7b8d6489ce4",
+    "app.d": "5c3c378aedb886707c6349831479a8ceefaa868de4d5a34c958fd7ffe68703b0"
+  }
+}

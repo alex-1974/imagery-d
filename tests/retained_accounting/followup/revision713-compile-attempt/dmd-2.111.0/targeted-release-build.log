@@ -1,0 +1,4 @@
+/tmp/imagery-retained-followup/targeted.d(76): Error: function `owned_generation_delivery.GenerationDelivery.withView(scope bool delegate(scope RasterView!(SRgba8)) @safe consume)` is not callable using argument types `(void delegate(scope RasterView!(SRgba8) outer) @safe)`
+        d.withView((scope RasterView!SRgba8 outer) @safe {
+                  ^
+/tmp/imagery-retained-followup/targeted.d(76):        cannot pass argument `(scope RasterView!(SRgba8) outer) { enforce(d.withView((s...` of type `void delegate(scope RasterView!(SRgba8) outer) @safe` to parameter `scope bool delegate(scope RasterView!(SRgba8)) @safe consume`
