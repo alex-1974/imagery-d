@@ -1,0 +1,124 @@
+{
+    "affine": [
+        1000000000.0,
+        10.0,
+        0.0,
+        -1000000000.0,
+        0.0,
+        -6.0
+    ],
+    "alpha": "absent",
+    "brightness": 0,
+    "contrast": 0,
+    "crs": "caller:local-m",
+    "export_encoding": "row-major float32 values in JSON; RGB plane order; validity separate",
+    "extent": [
+        1000000000.0,
+        -1000000012.0,
+        1000000030.0,
+        -1000000000.0
+    ],
+    "first_pixel_center": [
+        1000000005.0,
+        -1000000003.0
+    ],
+    "gamma": 1,
+    "grid": "grid-1",
+    "gsd": [
+        10.0,
+        6.0
+    ],
+    "height": 2,
+    "level": 1,
+    "level_revision": "level-1",
+    "metadata_authority": "caller manifest; no CRS transformation or colour management",
+    "nir_provenance": "\/tmp\/dunia-f1-closure-a0e7766\/cases\/nir-1.tif",
+    "nir_unit": "unit-reflectance",
+    "nodata": "external-binary-mask",
+    "pixel_interpretation": "PixelIsArea",
+    "planes": [
+        [
+            0.156862750649452209,
+            0.156862750649452209,
+            0.156862750649452209,
+            0.156862750649452209,
+            0.156862750649452209,
+            0.156862750649452209
+        ],
+        [
+            0.313725501298904419,
+            0.313725501298904419,
+            0.313725501298904419,
+            0.313725501298904419,
+            0.313725501298904419,
+            0.313725501298904419
+        ],
+        [
+            0.470588237047195435,
+            0.470588237047195435,
+            0.470588237047195435,
+            0.470588237047195435,
+            0.470588237047195435,
+            0.470588237047195435
+        ]
+    ],
+    "presentation": "numeric-channels",
+    "revision": "novel-v1",
+    "rgb_provenance": "\/tmp\/dunia-f1-closure-a0e7766\/cases\/rgb-1.tif",
+    "rgb_unit": "unit-reflectance",
+    "roi": [
+        0,
+        0,
+        3,
+        2
+    ],
+    "roles": [
+        "red",
+        "green",
+        "blue",
+        "nearInfrared"
+    ],
+    "sample_encoding": "u8-divided-by-255",
+    "source": "novel-independent-constant",
+    "spatial_unit": "m",
+    "spectral_formula": "(NIR-red)\/(NIR+red); zero denominator invalid; unit-reflectance inputs",
+    "stage": "coarse",
+    "statistics": {
+        "excluded": 0,
+        "included": 6,
+        "maximum": [
+            40,
+            80,
+            120
+        ],
+        "mean": [
+            40.0,
+            80.0,
+            120.0
+        ],
+        "minimum": [
+            40,
+            80,
+            120
+        ],
+        "unit": "stored u8 code values; divide by 255 for unit-reflectance"
+    },
+    "validity": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+    ],
+    "validity_provenance": "\/tmp\/dunia-f1-closure-a0e7766\/cases\/mask-1.tif",
+    "vegetation_response": [
+        0.728813559322033955,
+        0.728813559322033955,
+        0.728813559322033955,
+        0.728813559322033955,
+        0.728813559322033955,
+        0.728813559322033955
+    ],
+    "width": 3
+}

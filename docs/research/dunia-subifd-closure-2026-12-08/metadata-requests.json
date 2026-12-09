@@ -1,0 +1,30 @@
+[
+  {
+    "name": "rgb-0.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/rgb-0.tif"
+  },
+  {
+    "name": "subifd-real.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/subifd-real.tif"
+  },
+  {
+    "name": "subifd-self.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/subifd-self.tif"
+  },
+  {
+    "name": "subifd-zero-count.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/subifd-zero-count.tif"
+  },
+  {
+    "name": "subifd-zero-count-type-zero.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/subifd-zero-count-type-zero.tif"
+  },
+  {
+    "name": "subifd-next-link-control.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/subifd-next-link-control.tif"
+  },
+  {
+    "name": "nextifd-only.tif",
+    "path": "/tmp/dunia-f1-closure-a0e7766/cases/nextifd-only.tif"
+  }
+]

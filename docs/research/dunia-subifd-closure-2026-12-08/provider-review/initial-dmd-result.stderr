@@ -1,0 +1,5 @@
+object.Exception@source/app.d(18): public path failed: big-be-absent
+----------------
+/home/alexander/dlang/dmd-2.111.0/linux/bin64/../../src/phobos/std/exception.d:521 pure @safe noreturn std.exception.bailOut!(Exception).bailOut(immutable(char)[], ulong, scope const(char)[]) [0x634926ef4763]
+/home/alexander/dlang/dmd-2.111.0/linux/bin64/../../src/phobos/std/exception.d:442 pure @safe bool std.exception.enforce!().enforce!(bool).enforce(bool, lazy const(char)[], immutable(char)[], ulong) [0x634926ef46df]
+source/app.d:18 _Dmain [0x634926ef3ed1]

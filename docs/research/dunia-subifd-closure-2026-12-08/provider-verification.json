@@ -1,0 +1,8 @@
+{
+  "provider_commit": "9ba87c56fee4e2a0a16e4a205dea520e9c000032",
+  "archive_regular_files_compared": 248,
+  "vendor_mismatches": [],
+  "metadata_cases": 7,
+  "metadata_probe": "/tmp/dunia-f1-closure-9ba87c5/metadata-probe-dmd",
+  "metadata_probe_sha256": "99cffe11cedc33ec0775f4a1a4a37f043bbe5723ddb5bb2fdf19176cbc7a8a6c"
+}

@@ -1,0 +1,11 @@
+{
+  "cases": 32,
+  "metadata_paths": [
+    "inspect",
+    "planRegion",
+    "decodeRegion.sourceInfo"
+  ],
+  "all_passed": true,
+  "executable": "/tmp/dunia-f1-closure-9ba87c5/metadata-probe-ldc",
+  "executable_sha256": "d31ea3869bb389a2f37caa42a73be0fcaed8f1a3fea2c0ec2fa79da5399b7d64"
+}

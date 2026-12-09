@@ -1,0 +1,38 @@
+{
+  "DESIGN_PRINCIPLES.md": {
+    "sha256": "e19d8fa9d34130f54aee0c992cb04e477bcf429e1b2bbedc29d7625299156570",
+    "matches_previously_reviewed_policy": true
+  },
+  "DLANG_PRACTICES.md": {
+    "sha256": "f14254f193724b3319c7c82c808c8cff853f86146b330f72aa514567a193f78e",
+    "matches_previously_reviewed_policy": true
+  },
+  "GIT_GITHUB_WORKFLOW.md": {
+    "sha256": "11861f726f71a9f53c19cc6a32a86011ec10c57d538926a01661cbb09ad0c721",
+    "matches_previously_reviewed_policy": true
+  },
+  "QUALITY_GATES.md": {
+    "sha256": "f21e917463cb64be48cbac112dc9d58ed8d4c7eff5e2cb07e8c2b77a57a097e1",
+    "matches_previously_reviewed_policy": true
+  },
+  "README.md": {
+    "sha256": "9742492d58fe7f1dec7fc48b29f9beb71a39aeec3c01dfb7b8b1abd7d16ff3ed",
+    "matches_previously_reviewed_policy": true
+  },
+  "REPOSITORY_STANDARD.md": {
+    "sha256": "546c8f82d8092249c40062e604fe08066185f04153bb2bca439d53fd2f301216",
+    "matches_previously_reviewed_policy": true
+  },
+  "RESEARCH.md": {
+    "sha256": "ddf77df6c74ac4fb050765396bf14bd8fd55ae35a8d7d94cae34a0d9f45dcc50",
+    "matches_previously_reviewed_policy": true
+  },
+  "ROADMAP.md": {
+    "sha256": "059ebe17fa32863e6634f1e5fcea54ebe8b40a5345c3fedcaada7ad64bce9906",
+    "matches_previously_reviewed_policy": true
+  },
+  "TOOLCHAIN_ISSUES.md": {
+    "sha256": "dd44e51872cd62ddfbf4abbcc34806f6ae5aae077a349e2043dd34b210f750dc",
+    "matches_previously_reviewed_policy": true
+  }
+}

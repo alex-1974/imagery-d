@@ -1,0 +1,130 @@
+[
+  {
+    "name": "classic-be-absent",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-absent.tif"
+  },
+  {
+    "name": "classic-be-present-zero",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-present-zero.tif"
+  },
+  {
+    "name": "classic-be-self",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-self.tif"
+  },
+  {
+    "name": "classic-be-unbacked-two",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-unbacked-two.tif"
+  },
+  {
+    "name": "classic-be-duplicate-zero-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-duplicate-zero-first.tif"
+  },
+  {
+    "name": "classic-be-duplicate-three-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-duplicate-three-first.tif"
+  },
+  {
+    "name": "classic-be-invalid-type",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-invalid-type.tif"
+  },
+  {
+    "name": "classic-be-max-raw-count",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-be-max-raw-count.tif"
+  },
+  {
+    "name": "classic-le-absent",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-absent.tif"
+  },
+  {
+    "name": "classic-le-present-zero",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-present-zero.tif"
+  },
+  {
+    "name": "classic-le-self",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-self.tif"
+  },
+  {
+    "name": "classic-le-unbacked-two",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-unbacked-two.tif"
+  },
+  {
+    "name": "classic-le-duplicate-zero-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-duplicate-zero-first.tif"
+  },
+  {
+    "name": "classic-le-duplicate-three-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-duplicate-three-first.tif"
+  },
+  {
+    "name": "classic-le-invalid-type",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-invalid-type.tif"
+  },
+  {
+    "name": "classic-le-max-raw-count",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/classic-le-max-raw-count.tif"
+  },
+  {
+    "name": "big-be-absent",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-absent.tif"
+  },
+  {
+    "name": "big-be-present-zero",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-present-zero.tif"
+  },
+  {
+    "name": "big-be-self",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-self.tif"
+  },
+  {
+    "name": "big-be-unbacked-two",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-unbacked-two.tif"
+  },
+  {
+    "name": "big-be-duplicate-zero-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-duplicate-zero-first.tif"
+  },
+  {
+    "name": "big-be-duplicate-three-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-duplicate-three-first.tif"
+  },
+  {
+    "name": "big-be-invalid-type",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-invalid-type.tif"
+  },
+  {
+    "name": "big-be-max-raw-count",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-be-max-raw-count.tif"
+  },
+  {
+    "name": "big-le-absent",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-absent.tif"
+  },
+  {
+    "name": "big-le-present-zero",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-present-zero.tif"
+  },
+  {
+    "name": "big-le-self",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-self.tif"
+  },
+  {
+    "name": "big-le-unbacked-two",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-unbacked-two.tif"
+  },
+  {
+    "name": "big-le-duplicate-zero-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-duplicate-zero-first.tif"
+  },
+  {
+    "name": "big-le-duplicate-three-first",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-duplicate-three-first.tif"
+  },
+  {
+    "name": "big-le-invalid-type",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-invalid-type.tif"
+  },
+  {
+    "name": "big-le-max-raw-count",
+    "path": "/tmp/dunia-f1-closure-9ba87c5/fixtures/big-le-max-raw-count.tif"
+  }
+]

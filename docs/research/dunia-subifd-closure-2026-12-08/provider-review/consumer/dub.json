@@ -1,0 +1,19 @@
+{
+  "name": "independent-subifd-metadata-closure",
+  "targetType": "executable",
+  "targetName": "metadata-probe",
+  "dependencies": {
+    "imageio-d": {
+      "path": "../provider"
+    }
+  },
+  "buildTypes": {
+    "checked-optimized": {
+      "buildOptions": [
+        "optimize",
+        "inline",
+        "debugInfo"
+      ]
+    }
+  }
+}

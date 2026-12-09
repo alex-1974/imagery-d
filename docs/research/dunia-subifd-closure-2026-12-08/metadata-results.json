@@ -1,0 +1,163 @@
+[
+    {
+        "decodedHasSubIfds": false,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": false,
+        "name": "rgb-0.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": false,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "subifd-real.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "subifd-self.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "subifd-zero-count.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": true,
+        "name": "subifd-zero-count-type-zero.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    },
+    {
+        "decodedHasSubIfds": true,
+        "decodedSubIfdCount": 1,
+        "hasSubIfds": true,
+        "name": "subifd-next-link-control.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": true,
+        "planSubIfdCount": 1,
+        "subIfdCount": 1
+    },
+    {
+        "decodedHasSubIfds": false,
+        "decodedSubIfdCount": 0,
+        "hasSubIfds": false,
+        "name": "nextifd-only.tif",
+        "pixels": [
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120,
+            40,
+            80,
+            120
+        ],
+        "planHasSubIfds": false,
+        "planSubIfdCount": 0,
+        "subIfdCount": 0
+    }
+]

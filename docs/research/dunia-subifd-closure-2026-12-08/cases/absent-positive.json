@@ -1,0 +1,78 @@
+{
+  "schema": "dunia-preview-1",
+  "source": "novel-independent-constant",
+  "revision": "novel-v1",
+  "roles": [
+    "red",
+    "green",
+    "blue",
+    "nearInfrared"
+  ],
+  "rgb_unit": "unit-reflectance",
+  "nir_unit": "unit-reflectance",
+  "sample_encoding": "u8-divided-by-255",
+  "presentation": "numeric-channels",
+  "alpha": "absent",
+  "nodata": "external-binary-mask",
+  "pixel_interpretation": "PixelIsArea",
+  "spatial_unit": "m",
+  "crs": "caller:local-m",
+  "levels": [
+    {
+      "width": 5,
+      "height": 3,
+      "rgb": "rgb-0.tif",
+      "nir": "nir-0.tif",
+      "mask": "mask-0.tif",
+      "grid": "grid-0",
+      "nir_grid": "grid-0",
+      "mask_grid": "grid-0",
+      "revision": "level-0",
+      "nir_revision": "level-0",
+      "mask_revision": "level-0",
+      "affine": [
+        1000000000,
+        6.0,
+        0,
+        -1000000000,
+        0,
+        -4.0
+      ]
+    },
+    {
+      "width": 3,
+      "height": 2,
+      "rgb": "rgb-1.tif",
+      "nir": "nir-1.tif",
+      "mask": "mask-1.tif",
+      "grid": "grid-1",
+      "nir_grid": "grid-1",
+      "mask_grid": "grid-1",
+      "revision": "level-1",
+      "nir_revision": "level-1",
+      "mask_revision": "level-1",
+      "affine": [
+        1000000000,
+        10.0,
+        0,
+        -1000000000,
+        0,
+        -6.0
+      ]
+    }
+  ],
+  "roi": [
+    1,
+    1,
+    3,
+    2
+  ],
+  "coarse_target": [
+    3,
+    2
+  ],
+  "brightness": 0,
+  "contrast": 0,
+  "gamma": 1,
+  "output_directory": "/tmp/dunia-f1-closure-a0e7766/cases/absent-positive-out"
+}

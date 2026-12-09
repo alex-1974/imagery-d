@@ -1,0 +1,8 @@
+coarse-before-read
+coarse-after-read
+coarse-after-statistics
+coarse-after-presentation
+coarse-before-publish
+coarse-published
+fine-before-read
+Embedded SubIFDs require a separately qualified adapter

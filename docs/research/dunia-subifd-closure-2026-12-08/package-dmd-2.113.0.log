@@ -1,0 +1,13 @@
+    Starting Performing "debug" build using /home/alexander/.local/bin/dmd-2.113.0 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.1: building configuration [library]
+    Building color-d 0.4.0: building configuration [library]
+    Building mir-core 1.7.4: building configuration [library]
+    Building mir-algorithm 3.22.5: building configuration [default]
+    Building raster-d 0.5.5: building configuration [library]
+    Building imagery-d 0.5.0: building configuration [default]
+    Building dunia-image-preview ~master: building configuration [application]
+     Linking dunia-preview

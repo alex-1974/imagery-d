@@ -1,0 +1,8 @@
+    Starting Performing "checked-optimized" build using /home/alexander/.local/bin/ldc-1.43.0 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building independent-subifd-metadata-closure ~master: building configuration [application]
+     Linking metadata-probe
